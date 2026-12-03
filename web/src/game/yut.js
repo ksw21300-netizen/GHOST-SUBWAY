@@ -1,0 +1,189 @@
+// 윷놀이 귀신판: 말 4개, 지름길(모서리·방), 잡기, 업기, 원귀 자리
+import GHOSTS from '../data/ghosts.json';
+
+export const THROWS = { 1: '도', 2: '개', 3: '걸', 4: '윷', 5: '모' };
+export const AGAIN = new Set([4, 5]);           // 윷·모는 한 번 더
+export const PIECES = 4;
+
+// 칸 좌표 (0~1). o0 = 출발이자 도착(참먹이, 오른쪽 아래)
+export const NODES = {};
+for (let i = 0; i < 20; i += 1) {
+  let x; let y;
+  if (i <= 5) { x = 1; y = 1 - i / 5; } else if (i <= 10) { x = 1 - (i - 5) / 5; y = 0; } else if (i <= 15) { x = 0; y = (i - 10) / 5; } else { x = (i - 15) / 5; y = 1; }
+  NODES[`o${i}`] = { x, y, corner: i % 5 === 0 };
+}
+Object.assign(NODES, {
+  a1: { x: 1 - 1 / 6, y: 1 / 6 }, a2: { x: 1 - 2 / 6, y: 2 / 6 }, C: { x: 0.5, y: 0.5, corner: true }, a3: { x: 2 / 6, y: 1 - 2 / 6 }, a4: { x: 1 / 6, y: 1 - 1 / 6 },
+  b1: { x: 1 / 6, y: 1 / 6 }, b2: { x: 2 / 6, y: 2 / 6 }, b3: { x: 1 - 2 / 6, y: 1 - 2 / 6 }, b4: { x: 1 - 1 / 6, y: 1 - 1 / 6 },
+});
+export const EDGES = [
+  ...Array.from({ length: 20 }, (_, i) => [`o${i}`, `o${(i + 1) % 20}`]),
+  ['o5', 'a1'], ['a1', 'a2'], ['a2', 'C'], ['C', 'a3'], ['a3', 'a4'], ['a4', 'o15'],
+  ['o10', 'b1'], ['b1', 'b2'], ['b2', 'C'], ['C', 'b3'], ['b3', 'b4'], ['b4', 'o0'],
+];
+
+// 한 칸 앞: route는 대각선을 탄 방향(A: 오른쪽 위→왼쪽 아래, B: 왼쪽 위→출발)
+function step(node, route, first) {
+  if (node === null) return { node: 'o1', route: null };       // 판 밖 → 첫 칸
+  if (first && node === 'o5') return { node: 'a1', route: 'A' };
+  if (first && node === 'o10') return { node: 'b1', route: 'B' };
+  if (first && node === 'C') return { node: 'b3', route: 'B' };
+  const seq = { a1: 'a2', a2: 'C', a3: 'a4', a4: 'o15', b1: 'b2', b2: 'C', b3: 'b4', b4: 'HOME' };
+  if (node === 'C') return { node: route === 'A' ? 'a3' : 'b3', route };
+  if (seq[node]) return { node: seq[node], route };
+  const i = Number(node.slice(1));
+  if (i === 19) return { node: 'HOME', route: null };
+  return { node: `o${i + 1}`, route: i + 1 >= 15 ? null : route };
+}
+
+/** 말을 n칸 옮긴 경로 (마지막이 도착 칸, 'HOME'이면 들어감) */
+export function walk(node, route, n) {
+  const path = []; let cur = node; let r = route;
+  for (let k = 0; k < n; k += 1) {
+    const s = step(cur, r, k === 0);
+    path.push(s.node); cur = s.node; r = s.route;
+    if (cur === 'HOME') break;
+  }
+  return { path, end: cur, route: r };
+}
+
+export function throwYut(rng = Math.random) {
+  const sticks = Array.from({ length: 4 }, () => rng() < 0.5);   // true = 배(평평한 면)
+  const flats = sticks.filter(Boolean).length;
+  const v = flats === 0 ? 5 : flats;
+  return { value: v, name: THROWS[v], sticks, again: AGAIN.has(v) };
+}
+
+export const PERSONAS = {
+  aggressive: { name: '무영', title: '공격형 퇴마사', capture: 70, danger: 6, ghost: 10, shortcut: 10, finish: 40, stack: 6, color: '#ff4a1c' },
+  careful: { name: '서하', title: '신중형 퇴마사', capture: 40, danger: 22, ghost: 12, shortcut: 14, finish: 50, stack: 12, color: '#00d68f' },
+  rush: { name: '두억', title: '돌격형 퇴마사', capture: 30, danger: 2, ghost: 4, shortcut: 18, finish: 60, stack: 2, color: '#00e7ff' },
+};
+
+const HAUNT_NODES = ['o3', 'o8', 'a2', 'b2', 'o13', 'o17', 'C'];
+
+export function newYut({ ai = 'aggressive', rng = Math.random } = {}) {
+  const pool = [...GHOSTS].sort(() => rng() - 0.5);
+  const legend = pool.find((g) => g.rarity === 'legend');
+  const others = pool.filter((g) => g !== legend);
+  const haunts = {};
+  HAUNT_NODES.forEach((n, i) => { haunts[n] = n === 'C' ? legend.code : others[i].code; });
+  const persona = PERSONAS[ai];
+  return {
+    players: [
+      { id: 'me', name: '나', color: '#ff2e88', ai: null, pieces: Array.from({ length: PIECES }, () => ({ node: null, route: null })), ghosts: [] },
+      { id: 'cpu', name: persona.name, title: persona.title, color: persona.color, ai, pieces: Array.from({ length: PIECES }, () => ({ node: null, route: null })), ghosts: [] },
+    ],
+    turn: 0, pending: [], canThrow: true, haunts, winner: null, log: [], encounter: null, round: 1,
+  };
+}
+
+const push = (g, text, extra = {}) => ({ ...g, log: [{ text, ...extra }, ...g.log].slice(0, 60) });
+export const done = (p) => p.pieces.every((x) => x.node === 'HOME');
+
+/** 윷 던지기: 결과를 쌓고, 윷·모면 한 번 더 */
+export function doThrow(g, rng = Math.random, forced) {
+  if (!g.canThrow || g.winner) return { game: g };
+  const t = forced ? { value: forced, name: THROWS[forced], again: AGAIN.has(forced), sticks: [] } : throwYut(rng);
+  const pl = g.players[g.turn];
+  let ng = { ...g, pending: [...g.pending, t.value], canThrow: t.again };
+  ng = push(ng, `${pl.name}: ${t.name}${t.again ? '! 한 번 더' : ''}`, { who: pl.id });
+  return { game: ng, throw: t };
+}
+
+/** 이 결과(steps)로 옮길 수 있는 말 목록 */
+export function options(g, steps) {
+  const pl = g.players[g.turn];
+  const out = []; const seen = new Set();
+  pl.pieces.forEach((p, i) => {
+    if (p.node === 'HOME') return;
+    const key = p.node === null ? 'off' : p.node;
+    if (seen.has(key)) return;                // 같은 칸(업힌 말)은 한 번만
+    seen.add(key);
+    const w = walk(p.node, p.route, steps);
+    out.push({ piece: i, from: p.node, to: w.end, path: w.path, route: w.route });
+  });
+  return out;
+}
+
+/** 말 옮기기 */
+export function move(g, pendingIdx, pieceIdx) {
+  const steps = g.pending[pendingIdx];
+  const me = g.players[g.turn];
+  const p = me.pieces[pieceIdx];
+  const w = walk(p.node, p.route, steps);
+  const group = me.pieces.map((q, i) => (p.node !== null && q.node === p.node ? i : -1)).filter((i) => i >= 0);
+  const movers = p.node === null ? [pieceIdx] : group;
+  const players = g.players.map((pl) => ({ ...pl, pieces: pl.pieces.map((q) => ({ ...q })), ghosts: [...pl.ghosts] }));
+  movers.forEach((i) => { players[g.turn].pieces[i] = { node: w.end, route: w.route }; });
+  let ng = { ...g, players, pending: g.pending.filter((_, i) => i !== pendingIdx) };
+  const name = me.name; const events = [];
+  if (w.end === 'HOME') { ng = push(ng, `${name}의 말 ${movers.length}개가 들어왔어요!`, { who: me.id, good: true }); events.push('home'); }
+  // 잡기
+  if (w.end !== 'HOME') {
+    const opp = 1 - g.turn;
+    const hit = players[opp].pieces.map((q, i) => (q.node === w.end ? i : -1)).filter((i) => i >= 0);
+    if (hit.length) {
+      hit.forEach((i) => { players[opp].pieces[i] = { node: null, route: null }; });
+      ng = { ...ng, canThrow: true };
+      ng = push(ng, `${name}이(가) ${players[opp].name}의 말 ${hit.length}개를 잡았어요! 한 번 더`, { who: me.id, capture: true });
+      events.push('capture');
+    }
+    const stacked = players[g.turn].pieces.filter((q) => q.node === w.end).length;
+    if (stacked > movers.length) { ng = push(ng, `${name}의 말이 업혔어요 (${stacked}개)`, { who: me.id }); events.push('stack'); }
+    if (ng.haunts[w.end]) events.push('haunt');
+  }
+  if (done(players[g.turn])) { ng = push({ ...ng, winner: me.id, canThrow: false, pending: [] }, `${name} 승리!`, { who: me.id, good: true }); events.push('win'); }
+  return { game: ng, events, end: w.end, path: w.path };
+}
+
+/** 원귀 자리 처리: caught면 도감·점수에 */
+export function resolveHaunt(g, node, caught) {
+  const code = g.haunts[node]; if (!code) return g;
+  const players = g.players.map((pl, i) => (i === g.turn && caught ? { ...pl, ghosts: [...pl.ghosts, code] } : pl));
+  const haunts = { ...g.haunts }; if (caught) delete haunts[node];
+  const gname = GHOSTS.find((x) => x.code === code)?.name;
+  return push({ ...g, players, haunts, encounter: null }, caught ? `${g.players[g.turn].name}이(가) ${gname}을(를) 잡았어요` : `${gname}이(가) 버티고 있어요`, { who: g.players[g.turn].id, ghost: code, good: caught });
+}
+
+/** 차례 넘기기: 던질 것도 옮길 것도 없을 때 */
+export function endTurnIfDone(g) {
+  if (g.winner || g.canThrow) return g;
+  if (g.pending.length) {
+    const any = g.pending.some((v) => options(g, v).length > 0);
+    if (any) return g;
+  }
+  const turn = 1 - g.turn;
+  return { ...g, turn, pending: [], canThrow: true, round: turn === 0 ? g.round + 1 : g.round };
+}
+
+const dist = (node) => {                    // 도착까지 남은 칸(대충)
+  if (node === null) return 21; if (node === 'HOME') return 0;
+  const m = { a1: 10, a2: 9, C: 3, a3: 7, a4: 6, b1: 5, b2: 4, b3: 2, b4: 1 };
+  if (m[node] !== undefined) return m[node];
+  return 20 - Number(node.slice(1));
+};
+
+/** 컴퓨터 퇴마사: 남은 결과 중 하나와 말 하나 고르기 */
+export function aiChoose(g) {
+  const pl = g.players[g.turn]; const P = PERSONAS[pl.ai] || PERSONAS.aggressive; const opp = g.players[1 - g.turn];
+  let best = null;
+  g.pending.forEach((v, pi) => {
+    options(g, v).forEach((o) => {
+      let s = (dist(o.from) - dist(o.to)) * 3;
+      if (o.to === 'HOME') s += P.finish;
+      if (o.to !== 'HOME' && opp.pieces.some((q) => q.node === o.to)) s += P.capture;
+      if (['o5', 'o10', 'C'].includes(o.to)) s += P.shortcut;
+      if (g.haunts[o.to]) s += P.ghost;
+      if (o.to !== 'HOME' && pl.pieces.some((q, i) => i !== o.piece && q.node === o.to)) s += P.stack;
+      // 위험: 상대 말이 1~5칸 뒤에 있으면
+      const threat = opp.pieces.filter((q) => q.node !== 'HOME' && [1, 2, 3, 4, 5].some((n) => walk(q.node, q.route, n).end === o.to)).length;
+      s -= threat * P.danger;
+      if (o.from === null) s += 4;
+      if (!best || s > best.s) best = { s, pi, piece: o.piece };
+    });
+  });
+  return best;
+}
+
+export const aiCatchChance = { common: 0.7, rare: 0.5, legend: 0.3 };

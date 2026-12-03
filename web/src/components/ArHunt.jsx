@@ -1,0 +1,231 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { GHOST_BY_CODE } from '../game/board.js';
+import { ghostImg } from '../lib/route.js';
+import { sfx } from '../lib/sound.js';
+import { buzz } from '../lib/haptics.js';
+import { celebrate } from '../lib/celebrate.js';
+import { RLABEL } from './GhostCard.jsx';
+import { IconX, SealCircle, Talisman } from './Icons.jsx';
+
+const FOV = 62;              // 가로 시야각(도)
+const COLOR = { common: '#00e7ff', rare: '#ff2e88', legend: '#ffcc00' };
+const wrap = (a) => ((a + 540) % 360) - 180;
+
+/**
+ * AR 포획. 카메라 위에 귀신을 띄우고, 화면 아래 부적을 귀신 쪽으로 밀어 던져 맞혀요.
+ * 맞힐 때마다 결계가 한 겹씩 쳐지고, 필요한 만큼 맞히면 결계가 닫히며 포획.
+ */
+export default function ArHunt({ encounter, onDone }) {
+  const g = GHOST_BY_CODE[encounter.code];
+  const need = encounter.hits - (encounter.preset || 0);
+  const [phase, setPhase] = useState('intro');       // intro → search → fight → won | lost
+  const [cam, setCam] = useState(null);              // true | false | null
+  const [hits, setHits] = useState(0);
+  const [used, setUsed] = useState(0);
+  const [hint, setHint] = useState('');
+  const [fx, setFx] = useState([]);                  // 불타는 부적 효과
+  const [flash, setFlash] = useState(false);
+  const [hitAnim, setHitAnim] = useState(false);
+  const [dragging, setDragging] = useState(false);
+
+  const root = useRef(null); const video = useRef(null); const spirit = useRef(null); const seal = useRef(null);
+  const arrow = useRef(null); const flyEl = useRef(null); const talEl = useRef(null);
+  const S = useRef({ vy: 0, vp: 0, gy: 28, gp: 4, sensor: false, base: null, t0: performance.now(), fly: null, x: -999, y: -999, seen: false, drag: null, throwStart: null });
+  const live = useRef({ hits: 0, used: 0, phase: 'intro' });
+  live.current.phase = phase;
+
+  // 카메라
+  const startCam = useCallback(async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      video.current.srcObject = stream; await video.current.play().catch(() => {});
+      setCam(true);
+    } catch { setCam(false); }
+  }, []);
+  useEffect(() => () => { video.current?.srcObject?.getTracks?.().forEach((t) => t.stop()); }, []);
+
+  // 기울기 센서 (아이폰은 권한 요청 필요)
+  useEffect(() => {
+    const on = (e) => {
+      if (e.alpha == null || e.beta == null) return;
+      const s = S.current; s.sensor = true;
+      const yaw = -e.alpha; const pitch = e.beta - 90;
+      if (s.base == null) { s.base = yaw; s.gy = yaw + (Math.random() < .5 ? -1 : 1) * (24 + Math.random() * 12); }
+      s.vy = s.vy + wrap(yaw - s.vy) * 0.25; s.vp = s.vp + (pitch - s.vp) * 0.25;
+    };
+    window.addEventListener('deviceorientation', on);
+    return () => window.removeEventListener('deviceorientation', on);
+  }, []);
+
+  const begin = async () => {
+    sfx.unlock();
+    try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch { /* 거부해도 손가락으로 둘러볼 수 있어요 */ }
+    startCam();
+    buzz('near');
+    setPhase('search');
+    setHint('휴대폰을 들고 천천히 둘러보세요. 화면 가장자리 화살표가 귀신 쪽이에요.');
+  };
+
+  // 매 프레임: 귀신·결계 위치, 날아가는 부적
+  useEffect(() => {
+    let raf;
+    const tick = (now) => {
+      const s = S.current; const el = root.current; if (!el) return;
+      const W = el.clientWidth; const H = el.clientHeight; const t = (now - s.t0) / 1000;
+      const wobY = Math.sin(t * .7) * 5 + Math.sin(t * 1.9) * 2; const wobP = Math.sin(t * 1.1) * 3;
+      const dx = wrap(s.gy + wobY - s.vy); const dp = s.gp + wobP - s.vp;
+      const fovV = FOV * H / W;
+      const x = W / 2 + (dx / FOV) * W; const y = H * .42 - (dp / fovV) * H;
+      s.x = x; s.y = y;
+      const scale = Math.min(1.25, Math.max(.7, W / 420));
+      const tr = `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
+      if (spirit.current) spirit.current.style.transform = tr;
+      if (seal.current) seal.current.style.transform = tr;
+      const inView = Math.abs(dx) < FOV / 2 - 4 && y > 40 && y < H - 120;
+      if (arrow.current) {
+        const show = !inView && live.current.phase !== 'won' && live.current.phase !== 'intro';
+        arrow.current.style.display = show ? 'grid' : 'none';
+        if (show) {
+          const ax = Math.max(40, Math.min(W - 40, x)); const ay = Math.max(110, Math.min(H - 200, y));
+          const ang = Math.atan2(y - ay, x - ax) * 180 / Math.PI;
+          arrow.current.style.transform = `translate(${ax}px, ${ay}px) rotate(${ang}deg)`;
+        }
+      }
+      if (inView && !s.seen && live.current.phase === 'search') {
+        s.seen = true; setPhase('fight'); buzz('appear'); sfx.apparition();
+        setHint(<><b>{g.name}</b> 발견! 아래 부적을 귀신 쪽으로 휙 밀어 던지세요.</>);
+      }
+      // 날아가는 부적
+      const f = s.fly;
+      if (f && flyEl.current) {
+        const k = Math.min(1, (now - f.start) / f.dur); const e = 1 - (1 - k) * (1 - k);
+        const bx = (1 - e) * (1 - e) * f.sx + 2 * (1 - e) * e * f.cx + e * e * f.tx;
+        const by = (1 - e) * (1 - e) * f.sy + 2 * (1 - e) * e * f.cy + e * e * f.ty;
+        flyEl.current.style.transform = `translate3d(${bx}px, ${by}px, 0) rotate(${f.spin * e}deg) scale(${1 - .62 * e})`;
+        flyEl.current.style.display = 'block';
+        if (k >= 1) { s.fly = null; flyEl.current.style.display = 'none'; land(f.tx, f.ty, scale); }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const finish = (result, delay) => setTimeout(() => onDone(result), delay);
+
+  function land(tx, ty, scale) {
+    const s = S.current; const L = live.current;
+    const R = 120 * scale;
+    const d = Math.hypot(tx - s.x, ty - (s.y - 20 * scale));
+    const used2 = L.used + 1; L.used = used2; setUsed(used2);
+    if (d < R && L.phase === 'fight') {
+      const h = L.hits + 1; L.hits = h; setHits(h);
+      sfx.seal(h); buzz('hit'); setHitAnim(true); setTimeout(() => setHitAnim(false), 450);
+      s.gy += (Math.random() < .5 ? -1 : 1) * 5;
+      if (h >= need) {
+        L.phase = 'won'; setPhase('won'); setHint('결계가 닫힙니다…');
+        setTimeout(() => { setFlash(true); sfx.fanfare(g.rarity); buzz('caught'); celebrate({ rarity: g.rarity, title: '포획!', subtitle: `${RLABEL[g.rarity]} ${g.name}` }); }, 1100);
+        finish({ hits: h + (encounter.preset || 0), used: used2 }, 3600);
+      } else setHint(`명중! 결계 ${h + (encounter.preset || 0)}겹. 한 번 더!`);
+    } else {
+      setFx((a) => [...a, { id: Math.random(), x: tx, y: ty }]); setTimeout(() => setFx((a) => a.slice(1)), 700);
+      sfx.miss(); buzz('miss');
+      s.gy += (Math.random() < .5 ? -1 : 1) * (8 + Math.random() * 8);
+      if (used2 >= encounter.throws && L.hits < need) {
+        L.phase = 'lost'; setPhase('lost'); setHint(`${g.name}이(가) 어둠 속으로 사라졌어요.`); sfx.lose();
+        finish({ hits: L.hits + (encounter.preset || 0), used: used2 }, 2200);
+      } else setHint('빗나갔어요! 귀신이 자리를 옮겼어요.');
+    }
+  }
+
+  // 부적 끌어 던지기
+  const tDown = (e) => {
+    if (phase !== 'fight' || S.current.fly) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    S.current.throwStart = { x: e.clientX, y: e.clientY, t: performance.now(), pts: [{ x: e.clientX, y: e.clientY, t: performance.now() }] };
+    e.stopPropagation(); setDragging(true); sfx.unlock();
+  };
+  const tMove = (e) => {
+    const st = S.current.throwStart; if (!st) return;
+    e.stopPropagation();
+    st.pts.push({ x: e.clientX, y: e.clientY, t: performance.now() }); if (st.pts.length > 6) st.pts.shift();
+    if (talEl.current) talEl.current.style.transform = `translate(${(e.clientX - st.x) * .5}px, ${Math.min(0, e.clientY - st.y) * .5}px) rotate(${(e.clientX - st.x) * .1}deg)`;
+  };
+  const tUp = (e) => {
+    e.stopPropagation();
+    const st = S.current.throwStart; S.current.throwStart = null; setDragging(false);
+    if (talEl.current) talEl.current.style.transform = '';
+    if (!st) return;
+    const dx = e.clientX - st.x; const dy = e.clientY - st.y;
+    if (dy > -30 || live.current.used >= encounter.throws) { if (dy > -30) setHint('위쪽으로 휙 밀어 던져야 해요.'); return; }
+    const first = st.pts[0]; const dt = Math.max(16, performance.now() - first.t);
+    const vx = (e.clientX - first.x) / dt; const vy = (e.clientY - first.y) / dt; const sp = Math.hypot(vx, vy);
+    const el = root.current; const W = el.clientWidth; const H = el.clientHeight;
+    const r = talEl.current.getBoundingClientRect(); const rr = el.getBoundingClientRect();
+    const sx = r.left + r.width / 2 - rr.left; const sy = r.top + r.height / 2 - rr.top;
+    const ux = (sp > .05 ? vx : dx) ; const uy = (sp > .05 ? vy : dy); const n = Math.hypot(ux, uy) || 1;
+    const L = Math.max(180, Math.min(H * .95, (sp > .05 ? sp * 560 : Math.hypot(dx, dy) * 2.6)));
+    let tx = sx + ux / n * L; let ty = sy + uy / n * L;
+    tx = Math.max(10, Math.min(W - 10, tx)); ty = Math.max(60, ty);
+    S.current.fly = { start: performance.now(), dur: 430, sx, sy, tx, ty, cx: (sx + tx) / 2, cy: Math.min(sy, ty) - 70, spin: (dx > 0 ? 1 : -1) * 540 };
+    sfx.whoosh();
+  };
+
+  // 손가락으로 둘러보기 (센서 없을 때)
+  const bgDown = (e) => { if (S.current.sensor) return; S.current.drag = { x: e.clientX, y: e.clientY, vy: S.current.vy, vp: S.current.vp }; };
+  const bgMove = (e) => { const d = S.current.drag; if (!d) return; const W = root.current.clientWidth; S.current.vy = d.vy - (e.clientX - d.x) / W * FOV; S.current.vp = Math.max(-30, Math.min(30, d.vp + (e.clientY - d.y) / W * FOV)); };
+  const bgUp = () => { S.current.drag = null; };
+
+  const left = encounter.throws - used;
+  const color = COLOR[g.rarity];
+  return (
+    <div className="ar" ref={root} onPointerDown={bgDown} onPointerMove={bgMove} onPointerUp={bgUp} onPointerCancel={bgUp} role="dialog" aria-modal="true" aria-label={`${g.name} 포획`}>
+      <video ref={video} className="cam" playsInline muted style={{ display: cam ? 'block' : 'none' }} />
+      {!cam && <div className="fake-cam" aria-hidden="true" />}
+      <div className="scan" aria-hidden="true" />
+      <div ref={spirit} className={`spirit r-${g.rarity}${cam ? '' : ' cam-off'}${hitAnim ? ' hit' : ''}${phase === 'won' ? ' bound' : ''}${phase === 'lost' ? ' fled' : ''}`} style={{ visibility: phase === 'intro' ? 'hidden' : 'visible' }}>
+        <div className="aura" /><img src={ghostImg(g.code)} alt={g.name} draggable="false" />
+      </div>
+      {hits + (encounter.preset || 0) > 0 && (
+        <div ref={seal} className={`seal${phase === 'won' ? ' closing' : ''}`}><SealCircle level={hits + (encounter.preset || 0)} color={color} /></div>
+      )}
+      <div ref={arrow} className="arrow-hint" aria-hidden="true" style={{ display: 'none' }}><svg width="26" height="26" viewBox="0 0 24 24"><path d="M5 12 H19 M13 6 L19 12 L13 18" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" /></svg></div>
+      {fx.map((b) => <span key={b.id} className="burn" style={{ left: b.x, top: b.y }} />)}
+      <div ref={flyEl} className="flying" style={{ display: 'none' }}><Talisman glow /></div>
+      {flash && <div className="flash" />}
+
+      <div className="ar-top">
+        <button type="button" className="x" aria-label="포획 그만두기" onClick={() => onDone({ hits: live.current.hits + (encounter.preset || 0), used: live.current.used, gaveUp: true })}><IconX size={20} /></button>
+        <div className="who"><b>{g.name}</b><small>{RLABEL[g.rarity]} 원귀 · 결계 {need + (encounter.preset || 0)}겹 필요</small></div>
+        <div className="pips" aria-label={`결계 ${hits + (encounter.preset || 0)}겹 / ${encounter.hits}겹`}>{Array.from({ length: encounter.hits }, (_, i) => <i key={i} className={i < hits + (encounter.preset || 0) ? 'on' : ''} />)}</div>
+      </div>
+
+      {phase === 'intro' ? (
+        <div className="modal-back" style={{ position: 'absolute' }}>
+          <div className="modal" style={{ width: 'min(420px, 100%)' }}>
+            <div className="modal-body" style={{ textAlign: 'center', justifyItems: 'center' }}>
+              <p className="kicker bad">원귀의 기척</p>
+              <h2>{g.name}</h2>
+              <p style={{ color: 'var(--muted)', lineHeight: 1.6 }}>카메라와 움직임 센서를 켜고 주변을 둘러보세요. 귀신이 시야에 들어오면 휴대폰이 떨려요. 부적 {encounter.throws}장, 결계 {encounter.hits}겹이 필요해요.{encounter.preset ? ' 도깨비 친구가 결계 한 겹을 먼저 쳐 뒀어요.' : ''}{encounter.mudang ? ' 무녀 덕분에 부적이 2장 더 있어요.' : ''}</p>
+              <button type="button" className="btn btn-hot btn-big" onClick={begin}>카메라 켜고 찾기</button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
+          {hint && <p className="ar-hint" role="status">{hint}</p>}
+          {cam === false && <p className="ar-hint" style={{ bottom: 'auto', top: 76, fontSize: '.85rem' }}>카메라를 쓸 수 없어 연습 화면으로 진행해요. 화면을 끌어 둘러보세요.</p>}
+          {phase === 'fight' && !dragging && <div className="swipe-guide" aria-hidden="true" />}
+          <button type="button" ref={talEl} className={`talisman${phase === 'fight' && !dragging ? ' ready' : ''}${dragging ? ' dragging' : ''}`}
+            aria-label="부적 던지기: 위로 밀어 올리세요" disabled={phase !== 'fight' || left <= 0}
+            onPointerDown={tDown} onPointerMove={tMove} onPointerUp={tUp} onPointerCancel={tUp}
+            style={{ visibility: left > 0 && phase !== 'won' ? 'visible' : 'hidden' }}>
+            <Talisman />
+          </button>
+          <div className="ar-side"><span className="chip f">부적 <b>{Math.max(0, left)}</b></span></div>
+        </>
+      )}
+    </div>
+  );
+}

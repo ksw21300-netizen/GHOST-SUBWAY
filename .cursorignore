@@ -1,0 +1,11 @@
+# Cursor AI 색인에서 뺄 큰 바이너리 (코드 이해에 도움이 안 돼요)
+web/public/ghosts/
+web/public/media/
+assets-src/
+**/*.mp4
+**/*.webp
+**/*.png
+**/*.pdf
+# 비밀값은 AI 에게 보이지 않게
+.env
+**/.env

@@ -1,0 +1,26 @@
+---
+description: Ghost Treasure 프로젝트 전체 개요와 작업 원칙
+alwaysApply: true
+---
+
+# Ghost Treasure (고스트 트레저)
+
+서울 지하철 역마다 깃든 한국 원귀 175종을, AI 퇴마사와 겨루며 AR로 잡아 모으는 성인용 보드게임 웹.
+
+## 구조
+- `web/` 새 프론트엔드 (React 19 + Vite, 해시 라우팅). **주로 고치는 곳.**
+  - `src/game/` 순수 규칙 엔진: `engine.js`(2호선 마블 + AI 라이벌), `yut.js`(윷놀이·AI 성격), `ladder.js`(이무기 사다리), `board.js`(2호선 52칸, 역별 상주 원귀와 그 이유)
+  - `src/pages/` 화면, `src/components/` 공용 부품(`ArHunt.jsx` = 카메라·부적 던지기·진동)
+  - `src/data/ghosts.json` 도감 175종 (코드 `g001`~`g175` = 원본 파일 번호)
+  - `src/lib/store.js` localStorage 저장 (`ghost-treasure-save-v2`)
+- `server/` Express + MongoDB API (포획 기록, 순위, AI 무당 `/api/ai/narrate`, 예전 어린이판 API)
+  - `src/middleware/security.js` 보안 헤더·속도 제한·주입 방지
+- `client/` 예전 어린이판 화면 (유지만 함, 새 기능은 넣지 않음)
+- `tools/` 데이터 생성 파이썬 스크립트, `assets-src/` 원본 자료
+
+## 원칙
+- 화면 문구는 한국어 존댓말 "~해요"체. 사용자 입장의 쉬운 말로.
+- 게임 규칙은 `src/game/*.js` 순수 함수에만 두고, 바꾸면 같은 폴더의 `*.test.mjs` 를 고치거나 늘린다. `npm test` 로 확인.
+- 도감 내용은 `assets-src/한국_귀신_요괴_괴물_총람.pdf` 근거만 쓴다. 근거 없는 설정을 지어내지 않는다.
+- `ghosts.json`, `server/src/data/*.json` 은 생성물이다. 손으로 고치기보다 `tools/` 스크립트를 고친 뒤 다시 만든다.
+- 큰 그림·영상(`web/public/ghosts`, `web/public/media`)은 열지 말 것.
