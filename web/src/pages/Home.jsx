@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import InstallButton from '../components/InstallButton.jsx';
 import GHOSTS from '../data/ghosts.json';
 import { TILES, GHOST_BY_CODE, gridPos } from '../game/board.js';
 import Embers from '../components/Embers.jsx';
@@ -27,18 +28,19 @@ function Hero({ onTrailer }) {
   }, []);
   const src = vertical ? media('hero_m.mp4') : media('hero.mp4');
   return (
-    <section className="hero" aria-label="Ghost Treasure 소개">
+    <section className="hero" aria-label="Ghost Subway 소개">
       <video key={src} className="hero-video" src={src} poster={media(vertical ? 'hero_m_poster.jpg' : 'hero_poster.jpg')} autoPlay muted loop playsInline aria-hidden="true" />
       <div className="hero-tint" />
       <div className="hero-fog" />
       <Embers />
       <div className="hero-inner">
-        <p className="hero-kicker">고스트 트레저 · 서울 지하철 귀신 사냥</p>
-        <h1 className="hero-title" ref={titleRef}>Ghost Treasure<span>2호선, 자정 이후</span></h1>
+        <p className="hero-kicker">고스트 서브웨이 · 서울 지하철 귀신 사냥</p>
+        <h1 className="hero-title" ref={titleRef}>Ghost Subway<span>2호선, 자정 이후</span></h1>
         <p className="hero-lead">막차가 끊긴 뒤 2호선에는 다른 승객이 탄다. 주사위를 던져 역에 내리고, 휴대폰이 떨리면 고개를 들어라. 부적을 던져 결계를 쳐라.</p>
         <div className="hero-cta">
           <button type="button" className="btn btn-hot btn-big" onClick={() => go('/games')}>게임 시작</button>
           <a className="btn btn-ghost btn-big" href="#cast" onClick={(e) => { e.preventDefault(); document.getElementById('cast')?.scrollIntoView({ behavior: 'smooth' }); }}>출몰 귀신 보기</a>
+          <InstallButton className="btn btn-ghost btn-install" />
         </div>
       </div>
       <button type="button" className="trailer" onClick={onTrailer}>
@@ -145,7 +147,7 @@ function AiSec() {
 }
 
 const STEPS = [
-  { c: 'var(--magenta)', t: '게임 시작', d: '버튼을 누르면 2호선 52칸 보드판이 펼쳐져요. 승차권 10장, 부적 5장을 들고 트레저 본부에서 출발해요.', i: <IconDice size={54} /> },
+  { c: 'var(--magenta)', t: '게임 시작', d: '버튼을 누르면 2호선 52칸 보드판이 펼쳐져요. 승차권 10장, 부적 5장을 들고 서브웨이 본부에서 출발해요.', i: <IconDice size={54} /> },
   { c: 'var(--cyan)', t: '주사위 두 개', d: '나온 눈의 합만큼 역을 지나요. 같은 눈이 나오면 한 번 더. 함정, 역주행, 지옥행, 도우미 칸을 조심하세요.', i: <IconDice size={54} /> },
   { c: 'var(--gold)', t: '진동이 울리면', d: '역에 내리면 원귀가 깨어나요. 휴대폰이 두근두근 떨리면 카메라를 들고 주변을 둘러보세요.', i: <IconVibe size={54} /> },
   { c: 'var(--fire)', t: '부적을 던져라', d: '화면 아래 부적을 귀신 쪽으로 휙 밀어 던지세요. 맞히면 결계가 쳐지고, 결계가 닫히면 포획!', i: <svg viewBox="0 0 72 112" width="40" height="54" aria-hidden="true"><rect x="6" y="6" width="60" height="100" rx="3" fill="none" stroke="currentColor" strokeWidth="5" /><path d="M20 24 H52 M36 16 V100 M22 60 H50" stroke="currentColor" strokeWidth="5" /></svg> },
@@ -164,7 +166,7 @@ function MiniBoard() {
             </div>
           );
         })}
-        <div style={{ gridRow: '2 / 14', gridColumn: '2 / 14', display: 'grid', placeItems: 'center', fontFamily: 'var(--serif)', fontSize: 'clamp(28px, 6vw, 54px)', textAlign: 'center', textShadow: '-2px 0 #ff2e88, 2px 0 #00e7ff', lineHeight: 1 }}>Ghost<br />Treasure</div>
+        <div style={{ gridRow: '2 / 14', gridColumn: '2 / 14', display: 'grid', placeItems: 'center', fontFamily: 'var(--serif)', fontSize: 'clamp(28px, 6vw, 54px)', textAlign: 'center', textShadow: '-2px 0 #ff2e88, 2px 0 #00e7ff', lineHeight: 1 }}>Ghost<br />Subway</div>
       </div>
     </div>
   );

@@ -187,3 +187,20 @@ export function aiChoose(g) {
 }
 
 export const aiCatchChance = { common: 0.7, rare: 0.5, legend: 0.3 };
+
+// ── 이어하기 저장 검사: 저장본이 망가졌거나 예전 형식이면 버리고 새 판으로 ──
+const CODES = new Set(GHOSTS.map((g) => g.code));
+const isPiece = (q) => q && (q.node === null || q.node === 'HOME' || Object.hasOwn(NODES, q.node)) && (q.route === null || q.route === 'A' || q.route === 'B' || q.route === undefined);
+/** 저장해 둔 윷놀이 판 { ai, g, haunt } 이 그대로 이어서 쓸 수 있는지 */
+export function isValidYutSave(s) {
+  if (!s || typeof s !== 'object' || !Object.hasOwn(PERSONAS, s.ai)) return false;
+  const g = s.g;
+  if (!g || !Array.isArray(g.players) || g.players.length !== 2 || g.winner) return false;
+  if (!g.players.every((p) => p && Array.isArray(p.pieces) && p.pieces.length === PIECES && p.pieces.every(isPiece) && Array.isArray(p.ghosts) && p.ghosts.every((c) => CODES.has(c)))) return false;
+  if (g.turn !== 0 && g.turn !== 1) return false;
+  if (!Array.isArray(g.pending) || !g.pending.every((v) => Object.hasOwn(THROWS, v))) return false;
+  if (typeof g.canThrow !== 'boolean' || !Array.isArray(g.log) || !g.haunts || typeof g.haunts !== 'object') return false;
+  if (!Object.entries(g.haunts).every(([n, c]) => Object.hasOwn(NODES, n) && CODES.has(c))) return false;
+  if (s.haunt != null && !(Object.hasOwn(NODES, s.haunt.node) && g.haunts[s.haunt.node] === s.haunt.code)) return false;
+  return true;
+}

@@ -5,7 +5,7 @@ export default function Top({ route }) {
   useEffect(() => { const f = () => setSolid(window.scrollY > 40); f(); window.addEventListener('scroll', f, { passive: true }); return () => window.removeEventListener('scroll', f); }, []);
   return (
     <header className={`top${solid || route !== '/' ? ' solid' : ''}`}>
-      <a className="brand" href="#/" aria-label="Ghost Treasure 홈"><Logo /><span>Ghost Treasure<small>고스트 트레저</small></span></a>
+      <a className="brand" href="#/" aria-label="Ghost Subway 홈"><Logo /><span>Ghost Subway<small>고스트 서브웨이</small></span></a>
       <nav className="nav" aria-label="주 메뉴">
         <a className="hide-m" href="#/" aria-current={route === '/' ? 'page' : undefined}>홈</a>
         <a href="#/games" aria-current={route === '/games' ? 'page' : undefined}>게임</a>

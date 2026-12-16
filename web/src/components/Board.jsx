@@ -90,7 +90,7 @@ export default function Board({ pos, trail = [], caught = {}, transform, origin,
         ))}
         <div className="board-center" aria-hidden="true">
           <div className="seal-bg"><SealCircle level={3} color="#ffcc00" /></div>
-          <p className="logo">Ghost<br />Treasure<small>{dir === -1 ? '내선순환 ↺' : '외선순환 ↻'}</small></p>
+          <p className="logo">Ghost<br />Subway<small>{dir === -1 ? '내선순환 ↺' : '외선순환 ↻'}</small></p>
         </div>
       </div>
       <Ring dir={dir} />

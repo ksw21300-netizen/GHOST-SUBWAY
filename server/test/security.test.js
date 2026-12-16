@@ -35,7 +35,13 @@ test('보안 헤더가 붙고 x-powered-by 가 없다', { skip: !appModule && 'n
     assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
     assert.equal(r.headers.get('x-frame-options'), 'DENY');
     assert.equal(r.headers.get('x-powered-by'), null);
+    // 깨진 JSON 은 400 + 한국어 고정 문구 (파서의 영어 내부 메시지가 새지 않아야 해요)
     const bad = await fetch(`http://127.0.0.1:${port}/api/health`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"a":' });
-    assert.equal(bad.status, 404);
+    assert.equal(bad.status, 400);
+    assert.deepEqual(await bad.json(), { message: '요청 형식이 올바르지 않아요.' });
+    // 너무 큰 본문(20kb 초과)은 413 + 한국어 고정 문구
+    const big = await fetch(`http://127.0.0.1:${port}/api/health`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ a: 'x'.repeat(30_000) }) });
+    assert.equal(big.status, 413);
+    assert.deepEqual(await big.json(), { message: '보낸 내용이 너무 커요.' });
   } finally { server.close(); }
 });

@@ -25,12 +25,12 @@ export function localNarration({ code, place = '이곳', event = 'appear' }) {
 }
 
 export async function narrate({ code, place, event }) {
-  const g = GHOST_BY_CODE[code];
   try {
     const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 4000);
+    // 원귀 코드만 보내요. 설명은 서버가 자기 도감에서 찾아 써요 (보안: 남이 엉뚱한 글을 Claude에게 쓰게 하지 못하게)
     const r = await fetch('/api/ai/narrate', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
-      body: JSON.stringify({ code, name: g?.name, place, event, what: g?.what, looks: g?.looks, does: g?.does, story: g?.story }),
+      body: JSON.stringify({ code, place, event }),
     });
     clearTimeout(tm);
     if (r.ok) { const j = await r.json(); if (j.text) return { text: j.text, by: 'ai' }; }

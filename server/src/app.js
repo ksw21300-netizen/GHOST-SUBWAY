@@ -16,7 +16,7 @@ export function createApp({ clientOrigin } = {}) {
 
   const origins = (clientOrigin || 'http://localhost:5173,http://localhost:5174').split(',').map((o) => o.trim()).filter(Boolean);
   app.use(securityHeaders());
-  app.use(cors({ origin: origins, methods: ['GET', 'POST'], allowedHeaders: ['Content-Type', 'x-player-token'], maxAge: 600 }));
+  app.use(cors({ origin: origins, methods: ['GET', 'POST'], allowedHeaders: ['Content-Type', 'x-player-token', 'x-hunter-token'], maxAge: 600 }));
   app.use(express.json({ limit: '20kb' }));
   app.use(sanitizeInput);
   // 전체 API: IP당 1분에 120번
@@ -35,11 +35,19 @@ export function createApp({ clientOrigin } = {}) {
   app.use('/api', (_req, res) => res.status(404).json({ message: '없는 주소예요.' }));
 
   // 오류 응답 형식을 { message } 로 통일
+  // 요청 본문 읽기 오류(express.json)는 err.type 이 붙고 메시지가 영어 내부 문구라서, 한국어 고정 문구로 바꿔 보내요.
+  const BODY_ERRORS = {
+    'entity.parse.failed': '요청 형식이 올바르지 않아요.',
+    'entity.too.large': '보낸 내용이 너무 커요.',
+  };
   // eslint-disable-next-line no-unused-vars
   app.use((err, _req, res, _next) => {
     const status = err.status || (err.type === 'entity.parse.failed' ? 400 : 500);
     if (status >= 500) console.error(err);
-    res.status(status).json({ message: status >= 500 ? '서버에 문제가 생겼어요. 잠시 뒤에 다시 해 주세요.' : err.message });
+    let message = err.message;
+    if (status >= 500) message = '서버에 문제가 생겼어요. 잠시 뒤에 다시 해 주세요.';
+    else if (err.type) message = BODY_ERRORS[err.type] || '요청을 처리할 수 없어요.';
+    res.status(status).json({ message });
   });
 
   return app;

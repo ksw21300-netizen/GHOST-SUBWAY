@@ -3,11 +3,14 @@ import GHOSTS from '../data/ghosts.json';
 import { canVibrate, buzz } from '../lib/haptics.js';
 import { sfx } from '../lib/sound.js';
 import { localNarration } from '../lib/narrator.js';
+import { useInstall } from '../lib/install.js';
+import InstallButton from '../components/InstallButton.jsx';
 
 // 테스트 센터: 이 기기에서 되는 것과 각 화면 바로가기
 export default function TestCenter() {
   const [checks, setChecks] = useState([]);
   const [api, setApi] = useState('확인 중…');
+  const inst = useInstall();
   useEffect(() => {
     const c = [
       ['보안 연결(https)', window.isSecureContext, '카메라·센서는 https나 localhost에서만 켜져요'],
@@ -35,8 +38,8 @@ export default function TestCenter() {
       <div className="tc-grid">
         <section className="tc-card">
           <h2>이 기기 점검</h2>
-          <ul className="tc-checks">{checks.map(([k, ok, note]) => <li key={k}><b className={ok ? 'ok' : 'no'}>{ok ? '가능' : '불가'}</b><span>{k}<small>{note}</small></span></li>)}<li><b className="ok">서버</b><span>{api}</span></li></ul>
-          <div className="modal-actions"><button type="button" className="btn btn-hot" onClick={() => { sfx.unlock(); sfx.fanfare('legend'); buzz('caught'); }}>팡파르·진동 시험</button><button type="button" className="btn btn-ghost" onClick={() => { sfx.unlock(); sfx.apparition(); buzz('appear'); }}>출몰 진동 시험</button></div>
+          <ul className="tc-checks">{checks.map(([k, ok, note]) => <li key={k}><b className={ok ? 'ok' : 'no'}>{ok ? '가능' : '불가'}</b><span>{k}<small>{note}</small></span></li>)}<li><b className={inst.installed || inst.show ? 'ok' : 'no'}>{inst.installed ? '설치됨' : inst.show ? '가능' : '불가'}</b><span>홈 화면 앱<small>{inst.installed ? '지금 앱으로 열려 있어요' : '배포 주소(https)에서 안드로이드 크롬·아이폰 사파리로 열면 설치할 수 있어요'}</small></span></li><li><b className="ok">서버</b><span>{api}</span></li></ul>
+          <div className="modal-actions"><InstallButton /><button type="button" className="btn btn-hot" onClick={() => { sfx.unlock(); sfx.fanfare('legend'); buzz('caught'); }}>팡파르·진동 시험</button><button type="button" className="btn btn-ghost" onClick={() => { sfx.unlock(); sfx.apparition(); buzz('appear'); }}>출몰 진동 시험</button></div>
         </section>
         <section className="tc-card">
           <h2>화면 바로가기</h2>

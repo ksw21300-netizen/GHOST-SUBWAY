@@ -1,12 +1,12 @@
 {
-  "name": "ghost-treasure",
+  "name": "ghost-subway",
   "private": true,
   "version": "1.1.0",
-  "description": "Ghost Treasure (고스트 트레저): 서울 지하철 역마다 깃든 한국 원귀를 AI와 겨루며 AR로 잡는 보드게임",
+  "description": "Ghost Subway (고스트 서브웨이): 서울 지하철 역마다 깃든 한국 원귀를 AI와 겨루며 AR로 잡는 보드게임",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=20.19" },
   "scripts": {
-    "setup": "npm install --prefix server && npm install --prefix web",
+    "setup": "npm ci --prefix server && npm ci --prefix web",
     "dev": "node scripts/dev.mjs",
     "dev:web": "npm run dev --prefix web",
     "dev:phone": "npm run dev:phone --prefix web",

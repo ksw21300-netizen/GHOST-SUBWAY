@@ -3,7 +3,8 @@ import * as Y from '../game/yut.js';
 import { makeEncounter, newGame } from '../game/engine.js';
 import { GHOST_BY_CODE } from '../game/board.js';
 import ArHunt from '../components/ArHunt.jsx';
-import { GameTop, HauntSheet, Review, summarize } from '../components/GameBits.jsx';
+import { GameTop, HauntSheet, NewGameButton, Review, resumedLog, summarize } from '../components/GameBits.jsx';
+import { clearSave, loadSave, writeSave } from '../lib/saves.js';
 import { ghostImg } from '../lib/route.js';
 import { sfx } from '../lib/sound.js';
 import { buzz } from '../lib/haptics.js';
@@ -24,16 +25,24 @@ function Sticks({ t, spin }) {
 }
 
 export default function Yut() {
-  const [ai, setAi] = useState(null);
-  const [g, setG] = useState(null);
+  const [saved] = useState(() => loadSave('yut', Y.isValidYutSave)); // 이어하기
+  const [ai, setAi] = useState(saved?.ai ?? null);
+  const [g, setG] = useState(saved ? resumedLog(saved.g) : null);
   const [sel, setSel] = useState(0);
   const [anim, setAnim] = useState(null);
   const [toss, setToss] = useState(null);
   const [spin, setSpin] = useState(false);
-  const [haunt, setHaunt] = useState(null);
+  const [haunt, setHaunt] = useState(saved?.haunt ?? null);
   const [hunt, setHunt] = useState(null);
   const [busy, setBusy] = useState(false);
   const gRef = useRef(g); gRef.current = g;
+
+  // 판이 바뀔 때마다 저장, 끝나면 지워요
+  useEffect(() => {
+    if (!g) return;
+    if (g.winner) clearSave('yut'); else writeSave('yut', { ai, g, haunt });
+  }, [ai, g, haunt]);
+  const reset = () => { clearSave('yut'); setG(null); setHaunt(null); setHunt(null); setToss(null); };
 
   const start = (a) => { setAi(a); setG(Y.newYut({ ai: a })); setSel(0); setHaunt(null); };
 
@@ -181,6 +190,7 @@ export default function Yut() {
               <span>대기 {off(p)} · 골인 {home(p)} · 원귀 {p.ghosts.length}</span>
             </div>
           ))}
+          {!g.winner && <NewGameButton onConfirm={reset} disabled={busy} />}
           <div className="log" aria-live="polite">{g.log.slice(0, 6).map((l, i) => <p key={i} className={l.good ? 'good' : l.good === false ? 'bad' : ''}>{l.text}</p>)}</div>
         </aside>
       </div>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Ghost Subway 탭 아이콘: 밤 바탕 위의 노란 부적 -->
+  <rect width="64" height="64" rx="14" fill="#0d0418"/>
+  <rect x="18" y="6" width="28" height="52" rx="3" fill="#ffd84a" stroke="#c8141e" stroke-width="3"/>
+  <rect x="22.5" y="10.5" width="19" height="43" rx="1.5" fill="none" stroke="#c8141e" stroke-width="1.6"/>
+  <g fill="none" stroke="#c8141e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 15v34"/>
+    <path d="M25.5 19h13"/>
+    <path d="M25 27c4-4 10-4 14 0c-4 4-10 4-14 0z"/>
+    <path d="M25.5 35h13"/>
+    <path d="M26 42l6 5l6-5"/>
+  </g>
+  <circle cx="32" cy="27" r="1.8" fill="#c8141e"/>
+</svg>

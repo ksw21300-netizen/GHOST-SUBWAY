@@ -1,9 +1,9 @@
 ---
-description: Ghost Treasure 프로젝트 전체 개요와 작업 원칙
+description: Ghost Subway 프로젝트 전체 개요와 작업 원칙
 alwaysApply: true
 ---
 
-# Ghost Treasure (고스트 트레저)
+# Ghost Subway (고스트 서브웨이)
 
 서울 지하철 역마다 깃든 한국 원귀 175종을, AI 퇴마사와 겨루며 AR로 잡아 모으는 성인용 보드게임 웹.
 
@@ -12,7 +12,7 @@ alwaysApply: true
   - `src/game/` 순수 규칙 엔진: `engine.js`(2호선 마블 + AI 라이벌), `yut.js`(윷놀이·AI 성격), `ladder.js`(이무기 사다리), `board.js`(2호선 52칸, 역별 상주 원귀와 그 이유)
   - `src/pages/` 화면, `src/components/` 공용 부품(`ArHunt.jsx` = 카메라·부적 던지기·진동)
   - `src/data/ghosts.json` 도감 175종 (코드 `g001`~`g175` = 원본 파일 번호)
-  - `src/lib/store.js` localStorage 저장 (`ghost-treasure-save-v2`)
+  - `src/lib/store.js` localStorage 저장 (`ghost-subway-save-v1`, 소리 설정은 `ghost-subway-muted`)
 - `server/` Express + MongoDB API (포획 기록, 순위, AI 무당 `/api/ai/narrate`, 예전 어린이판 API)
   - `src/middleware/security.js` 보안 헤더·속도 제한·주입 방지
 - `client/` 예전 어린이판 화면 (유지만 함, 새 기능은 넣지 않음)

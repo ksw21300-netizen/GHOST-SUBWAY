@@ -68,3 +68,18 @@ export function nextTurn(g) {
   const turn = (g.turn + 1) % g.players.length;
   return { ...g, turn, round: turn === 0 ? g.round + 1 : g.round };
 }
+
+// ── 이어하기 저장 검사: 저장본이 망가졌거나 예전 형식이면 버리고 새 판으로 ──
+const CODES = new Set(GHOSTS.map((g) => g.code));
+const isInt = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
+/** 저장해 둔 사다리 판 { cfg, g, haunt } 이 그대로 이어서 쓸 수 있는지 */
+export function isValidLadderSave(s) {
+  if (!s || typeof s !== 'object' || !Array.isArray(s.cfg) || !s.cfg.every((a) => Object.hasOwn(PERSONAS, a))) return false;
+  const g = s.g;
+  if (!g || !Array.isArray(g.players) || g.players.length !== s.cfg.length + 1 || g.winner) return false;
+  if (!g.players.every((p) => p && isInt(p.pos, 0, SIZE - 1) && Array.isArray(p.ghosts) && p.ghosts.every((c) => CODES.has(c)))) return false;
+  if (!isInt(g.turn, 0, g.players.length - 1) || !isInt(g.round, 1, 100000) || !Array.isArray(g.log)) return false;
+  if (!g.ghosts || typeof g.ghosts !== 'object' || !Object.entries(g.ghosts).every(([sq, c]) => GHOST_SQ.includes(Number(sq)) && CODES.has(c))) return false;
+  if (s.haunt != null && !(g.turn === 0 && g.ghosts[g.players[0].pos] === s.haunt.code)) return false;
+  return true;
+}

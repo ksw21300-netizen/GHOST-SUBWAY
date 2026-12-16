@@ -5,7 +5,8 @@ import { makeEncounter, newGame } from '../game/engine.js';
 import { GHOST_BY_CODE } from '../game/board.js';
 import ArHunt from '../components/ArHunt.jsx';
 import Dice3D from '../components/Dice3D.jsx';
-import { GameTop, HauntSheet, Review, summarize } from '../components/GameBits.jsx';
+import { GameTop, HauntSheet, NewGameButton, Review, resumedLog, summarize } from '../components/GameBits.jsx';
+import { clearSave, loadSave, writeSave } from '../lib/saves.js';
 import { ghostImg } from '../lib/route.js';
 import { sfx } from '../lib/sound.js';
 import { buzz } from '../lib/haptics.js';
@@ -42,13 +43,21 @@ function Overlay() {
 }
 
 export default function Ladder() {
-  const [cfg, setCfg] = useState(null);
-  const [g, setG] = useState(null);
-  const [shown, setShown] = useState([]);
+  const [saved] = useState(() => loadSave('ladder', L.isValidLadderSave)); // 이어하기
+  const [cfg, setCfg] = useState(saved?.cfg ?? null);
+  const [g, setG] = useState(saved ? resumedLog(saved.g) : null);
+  const [shown, setShown] = useState(saved ? saved.g.players.map((p) => p.pos) : []);
   const [dice, setDice] = useState([0, 0]); const [spinKey, setSpinKey] = useState(0); const [diceOn, setDiceOn] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [haunt, setHaunt] = useState(null); const [hunt, setHunt] = useState(null);
+  const [busy, setBusy] = useState(!!saved?.haunt); // 원귀 포획 중에 나갔으면 그 창부터 다시
+  const [haunt, setHaunt] = useState(saved?.haunt ?? null); const [hunt, setHunt] = useState(null);
   const gRef = useRef(g); gRef.current = g;
+
+  // 판이 바뀔 때마다 저장, 끝나면 지워요
+  useEffect(() => {
+    if (!g) return;
+    if (g.winner) clearSave('ladder'); else writeSave('ladder', { cfg, g, haunt });
+  }, [cfg, g, haunt]);
+  const reset = () => { clearSave('ladder'); setG(null); setHaunt(null); setHunt(null); setBusy(false); };
 
   const start = (ais) => { const ng = L.newLadder({ ais }); setCfg(ais); setG(ng); setShown(ng.players.map(() => 0)); };
 
@@ -137,6 +146,7 @@ export default function Ladder() {
               <b>{p.name}</b><small>{p.title || '퇴치단원'}</small><span>{p.pos}칸 · 원귀 {p.ghosts.length}</span>
             </div>
           ))}
+          {!g.winner && <NewGameButton onConfirm={reset} disabled={busy} />}
           <div className="log" aria-live="polite">{g.log.slice(0, 7).map((l, i) => <p key={i} className={l.good ? 'good' : l.good === false ? 'bad' : ''}>{l.text}</p>)}</div>
         </aside>
       </div>

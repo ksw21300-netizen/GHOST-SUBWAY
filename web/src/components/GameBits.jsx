@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { IconBack2, IconSound } from './Icons.jsx';
 import { isMuted, setMuted } from '../lib/sound.js';
 import { GHOST_BY_CODE } from '../game/board.js';
@@ -19,6 +19,20 @@ export function GameTop({ title, children }) {
     </div>
   );
 }
+
+/** 새 판 시작: 진행 중인 판이 지워지니 두 번 눌러야 해요 (3초 안에) */
+export function NewGameButton({ onConfirm, disabled }) {
+  const [ask, setAsk] = useState(false);
+  useEffect(() => { if (!ask) return undefined; const t = setTimeout(() => setAsk(false), 3000); return () => clearTimeout(t); }, [ask]);
+  return (
+    <button type="button" className="btn btn-ghost btn-small" disabled={disabled} onClick={() => (ask ? (setAsk(false), onConfirm()) : setAsk(true))}>
+      {ask ? '한 번 더 누르면 새 판' : '새 판 시작'}
+    </button>
+  );
+}
+
+/** 이어하기 안내 문장을 기록 맨 위에 붙여요 */
+export const resumedLog = (g) => ({ ...g, log: [{ text: '지난 판을 이어서 해요.', good: true }, ...g.log] });
 
 /** 원귀 자리에 섰을 때 창 */
 export function HauntSheet({ code, place, onHunt, onSkip }) {

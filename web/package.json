@@ -1,5 +1,5 @@
 {
-  "name": "ghost-treasure-web",
+  "name": "ghost-subway-web",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -8,7 +8,7 @@
     "dev:phone": "vite --host --mode phone",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --import ./test/register.mjs --test src/game/engine.test.mjs src/game/yut.test.mjs src/game/ladder.test.mjs"
+    "test": "node --import ./test/register.mjs --test src/game/engine.test.mjs src/game/yut.test.mjs src/game/ladder.test.mjs test/hosting.test.mjs"
   },
   "dependencies": {
     "react": "^19.1.0",

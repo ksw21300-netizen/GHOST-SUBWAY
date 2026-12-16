@@ -44,7 +44,7 @@ router.post('/:id/finish', async (req, res, next) => {
     const session = await GameSession.findOneAndUpdate(
       { _id: req.params.id, player: req.player._id, finished: false },
       { $set: { finished: true } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!session) throw httpError(404, '이미 끝났거나 없는 게임이에요.');
 

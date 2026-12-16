@@ -48,3 +48,19 @@ test('컴퓨터는 잡기를 고른다', () => {
   const c = Y.aiChoose(g);
   assert.equal(c.piece, 0);
 });
+
+test('이어하기 저장 검사', () => {
+  const g = Y.newYut({ ai: 'careful', rng: seq(0.3, 0.7) });
+  assert.equal(Y.isValidYutSave({ ai: 'careful', g, haunt: null }), true);
+  const node = Object.keys(g.haunts)[0];
+  assert.equal(Y.isValidYutSave({ ai: 'careful', g, haunt: { node, code: g.haunts[node] } }), true);
+  assert.equal(Y.isValidYutSave({ ai: 'careful', g, haunt: { node, code: 'g000' } }), false);
+  assert.equal(Y.isValidYutSave({ ai: 'nobody', g }), false);
+  assert.equal(Y.isValidYutSave({ ai: 'careful', g: { ...g, winner: 'me' } }), false);
+  assert.equal(Y.isValidYutSave({ ai: 'careful', g: { ...g, turn: 5 } }), false);
+  assert.equal(Y.isValidYutSave({ ai: 'careful', g: { ...g, pending: [9] } }), false);
+  const bad = { ...g, players: g.players.map((p, i) => (i === 0 ? { ...p, pieces: [{ node: 'zz', route: null }, ...p.pieces.slice(1)] } : p)) };
+  assert.equal(Y.isValidYutSave({ ai: 'careful', g: bad }), false);
+  assert.equal(Y.isValidYutSave(JSON.parse(JSON.stringify({ ai: 'careful', g }))), true); // 저장(JSON) 뒤에도 그대로
+  assert.equal(Y.isValidYutSave(null), false);
+});

@@ -26,3 +26,16 @@ test('원귀를 잡으면 3칸 앞으로', () => {
   assert.equal(r.game.players[0].ghosts.length, 1);
   assert.equal(r.game.ghosts[9], undefined);
 });
+
+test('이어하기 저장 검사', () => {
+  const g = L.newLadder({ ais: ['careful', 'rush'], rng: seq(0.4) });
+  assert.equal(L.isValidLadderSave({ cfg: ['careful', 'rush'], g, haunt: null }), true);
+  assert.equal(L.isValidLadderSave({ cfg: ['careful'], g }), false);                     // 인원 불일치
+  assert.equal(L.isValidLadderSave({ cfg: ['careful', 'rush'], g: { ...g, winner: 'me' } }), false);
+  const at = L.GHOST_SQ[0];
+  const g2 = { ...g, players: g.players.map((p, i) => (i === 0 ? { ...p, pos: at } : p)) };
+  assert.equal(L.isValidLadderSave({ cfg: ['careful', 'rush'], g: g2, haunt: { code: g.ghosts[at], sq: at } }), true);
+  assert.equal(L.isValidLadderSave({ cfg: ['careful', 'rush'], g, haunt: { code: g.ghosts[at], sq: at } }), false); // 내 말이 원귀 칸에 없음
+  assert.equal(L.isValidLadderSave({ cfg: ['careful', 'rush'], g: { ...g, players: g.players.map((p) => ({ ...p, pos: 150 })) } }), false);
+  assert.equal(L.isValidLadderSave(JSON.parse(JSON.stringify({ cfg: ['careful', 'rush'], g }))), true);
+});

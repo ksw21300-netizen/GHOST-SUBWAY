@@ -1,5 +1,5 @@
 // 효과음: 소리 파일 없이 브라우저(Web Audio)로 직접 만듭니다
-const KEY = 'sgh-muted';
+const KEY = 'ghost-subway-muted';
 let ctx = null;
 let muted = (() => {
   try {

@@ -130,7 +130,7 @@ router.post('/encounters/:id/finish', async (req, res, next) => {
     const session = await GameSession.findOneAndUpdate(
       { _id: req.params.id, player: player._id, gameType: 'catch', finished: false },
       { $set: { finished: true } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!session) throw httpError(404, '이미 끝났거나 없는 귀신이에요.');
     if (player.board.pending === session._id.toString()) player.board.pending = null;

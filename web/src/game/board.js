@@ -54,7 +54,7 @@ const STATIONS = [
 ];
 
 export const SPECIALS = {
-  start: { name: '트레저 본부', short: '출발', desc: '지나갈 때마다 승차권 +2', corner: true },
+  start: { name: '서브웨이 본부', short: '출발', desc: '지나갈 때마다 승차권 +2', corner: true },
   hell: { name: '저승 대기실', short: '홍살문', desc: '더블이 나오거나 부적 3장을 바쳐야 나와요', corner: true },
   shrine: { name: '만신당', short: '도우미', desc: '무녀가 도우미 카드를 내줘요', corner: true },
   lasttrain: { name: '막차', short: '자정 열차', desc: '다음 턴엔 원하는 역으로 바로 가요', corner: true },
