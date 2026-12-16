@@ -29,7 +29,7 @@ function Overlay() {
         );
       })}
       {Object.entries(L.SERPENTS).map(([a, b]) => {
-        const A = center(+a); const B = center(b); const mx = (A.x + B.x) / 2; const my = (A.y + B.y) / 2; const w = (+a % 2 ? 9 : -9);
+        const A = center(+a); const B = center(b); const mx = (A.x + B.x) / 2; const w = (+a % 2 ? 9 : -9);
         const d = `M ${A.x} ${A.y} C ${mx + w} ${A.y + (B.y - A.y) * 0.25}, ${mx - w} ${A.y + (B.y - A.y) * 0.75}, ${B.x} ${B.y}`;
         return (
           <g key={a} className="serpent">

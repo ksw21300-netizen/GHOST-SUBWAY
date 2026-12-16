@@ -40,8 +40,7 @@ export function createApp({ clientOrigin } = {}) {
     'entity.parse.failed': '요청 형식이 올바르지 않아요.',
     'entity.too.large': '보낸 내용이 너무 커요.',
   };
-  // eslint-disable-next-line no-unused-vars
-  app.use((err, _req, res, _next) => {
+  app.use((err, _req, res, _next) => { // Express 오류 처리기는 인자 4개가 있어야 해요
     const status = err.status || (err.type === 'entity.parse.failed' ? 400 : 500);
     if (status >= 500) console.error(err);
     let message = err.message;

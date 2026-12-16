@@ -6,6 +6,7 @@ import { buzz } from '../lib/haptics.js';
 import { celebrate } from '../lib/celebrate.js';
 import { RLABEL } from './GhostCard.jsx';
 import { IconX, SealCircle, Talisman } from './Icons.jsx';
+import { jo } from '../lib/josa.js';
 
 const FOV = 62;              // 가로 시야각(도)
 const COLOR = { common: '#00e7ff', rare: '#ff2e88', legend: '#ffcc00' };
@@ -133,7 +134,7 @@ export default function ArHunt({ encounter, onDone }) {
       sfx.miss(); buzz('miss');
       s.gy += (Math.random() < .5 ? -1 : 1) * (8 + Math.random() * 8);
       if (used2 >= encounter.throws && L.hits < need) {
-        L.phase = 'lost'; setPhase('lost'); setHint(`${g.name}이(가) 어둠 속으로 사라졌어요.`); sfx.lose();
+        L.phase = 'lost'; setPhase('lost'); setHint(`${jo(g.name, '이/가')} 어둠 속으로 사라졌어요.`); sfx.lose();
         finish({ hits: L.hits + (encounter.preset || 0), used: used2 }, 2200);
       } else setHint('빗나갔어요! 귀신이 자리를 옮겼어요.');
     }

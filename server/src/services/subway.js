@@ -88,7 +88,7 @@ export function treasureHint(line, pos, owned, creatureMap) {
     }
   });
   if (!best) return null;
-  const { score, ...hint } = best;
+  const { score: _score, ...hint } = best; // 점수는 고를 때만 쓰고 돌려주지 않아요
   return hint;
 }
 

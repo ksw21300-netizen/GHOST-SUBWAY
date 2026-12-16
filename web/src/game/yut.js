@@ -1,5 +1,6 @@
 // 윷놀이 귀신판: 말 4개, 지름길(모서리·방), 잡기, 업기, 원귀 자리
 import GHOSTS from '../data/ghosts.json';
+import { jo } from '../lib/josa.js';
 
 export const THROWS = { 1: '도', 2: '개', 3: '걸', 4: '윷', 5: '모' };
 export const AGAIN = new Set([4, 5]);           // 윷·모는 한 번 더
@@ -126,7 +127,7 @@ export function move(g, pendingIdx, pieceIdx) {
     if (hit.length) {
       hit.forEach((i) => { players[opp].pieces[i] = { node: null, route: null }; });
       ng = { ...ng, canThrow: true };
-      ng = push(ng, `${name}이(가) ${players[opp].name}의 말 ${hit.length}개를 잡았어요! 한 번 더`, { who: me.id, capture: true });
+      ng = push(ng, `${jo(name, '이/가')} ${players[opp].name}의 말 ${hit.length}개를 잡았어요! 한 번 더`, { who: me.id, capture: true });
       events.push('capture');
     }
     const stacked = players[g.turn].pieces.filter((q) => q.node === w.end).length;
@@ -143,7 +144,7 @@ export function resolveHaunt(g, node, caught) {
   const players = g.players.map((pl, i) => (i === g.turn && caught ? { ...pl, ghosts: [...pl.ghosts, code] } : pl));
   const haunts = { ...g.haunts }; if (caught) delete haunts[node];
   const gname = GHOSTS.find((x) => x.code === code)?.name;
-  return push({ ...g, players, haunts, encounter: null }, caught ? `${g.players[g.turn].name}이(가) ${gname}을(를) 잡았어요` : `${gname}이(가) 버티고 있어요`, { who: g.players[g.turn].id, ghost: code, good: caught });
+  return push({ ...g, players, haunts, encounter: null }, caught ? `${jo(g.players[g.turn].name, '이/가')} ${jo(gname, '을/를')} 잡았어요` : `${jo(gname, '이/가')} 버티고 있어요`, { who: g.players[g.turn].id, ghost: code, good: caught });
 }
 
 /** 차례 넘기기: 던질 것도 옮길 것도 없을 때 */

@@ -1,6 +1,7 @@
 // 이무기 사다리: 100칸, 승천 사다리는 오르고 이무기에게 물리면 미끄러짐
 import GHOSTS from '../data/ghosts.json';
 import { PERSONAS } from './yut.js';
+import { jo } from '../lib/josa.js';
 
 export const SIZE = 100;
 export const LADDERS = { 4: 25, 13: 46, 33: 49, 42: 63, 50: 69, 62: 81, 74: 92 };
@@ -35,12 +36,12 @@ export function roll(g, rng = Math.random, forced) {
   if (to > SIZE) to = SIZE - (to - SIZE);
   let ng = push({ ...g, lastRoll: d }, `${pl.name}: ${d}`, { who: pl.id });
   const ev = { roll: d, path, from: pl.pos, landed: to, to };
-  if (LADDERS[to]) { ev.ladder = [to, LADDERS[to]]; ev.to = LADDERS[to]; ng = push(ng, `${pl.name}이(가) 승천 사다리를 타고 ${to} → ${ev.to}`, { who: pl.id, good: true }); }
-  else if (SERPENTS[to]) { ev.serpent = [to, SERPENTS[to]]; ev.to = SERPENTS[to]; ng = push(ng, `${pl.name}이(가) 이무기에게 물려 ${to} → ${ev.to}`, { who: pl.id, good: false }); }
+  if (LADDERS[to]) { ev.ladder = [to, LADDERS[to]]; ev.to = LADDERS[to]; ng = push(ng, `${jo(pl.name, '이/가')} 승천 사다리를 타고 ${to} → ${ev.to}`, { who: pl.id, good: true }); }
+  else if (SERPENTS[to]) { ev.serpent = [to, SERPENTS[to]]; ev.to = SERPENTS[to]; ng = push(ng, `${jo(pl.name, '이/가')} 이무기에게 물려 ${to} → ${ev.to}`, { who: pl.id, good: false }); }
   if (ng.ghosts[ev.to]) ev.ghost = ng.ghosts[ev.to];
   const players = ng.players.map((p, i) => (i === g.turn ? { ...p, pos: ev.to } : p));
   ng = { ...ng, players };
-  if (ev.to === SIZE) { ng = push({ ...ng, winner: pl.id }, `${pl.name}이(가) 100칸에 올라 승천했어요!`, { who: pl.id, good: true }); ev.win = true; }
+  if (ev.to === SIZE) { ng = push({ ...ng, winner: pl.id }, `${jo(pl.name, '이/가')} 100칸에 올라 승천했어요!`, { who: pl.id, good: true }); ev.win = true; }
   return { game: ng, ev };
 }
 
@@ -49,10 +50,10 @@ export function resolveGhost(g, caught) {
   const pl = g.players[g.turn]; const code = g.ghosts[pl.pos];
   if (!code) return { game: g };
   const gname = GHOSTS.find((x) => x.code === code)?.name;
-  if (!caught) return { game: push(g, `${pl.name}이(가) ${gname}을(를) 놓쳤어요`, { who: pl.id, ghost: code }) };
+  if (!caught) return { game: push(g, `${jo(pl.name, '이/가')} ${jo(gname, '을/를')} 놓쳤어요`, { who: pl.id, ghost: code }) };
   const ghosts = { ...g.ghosts }; delete ghosts[pl.pos];
   let to = Math.min(SIZE, pl.pos + BONUS);
-  let ng = push({ ...g, ghosts }, `${pl.name}이(가) ${gname} 포획! ${BONUS}칸 앞으로`, { who: pl.id, ghost: code, good: true });
+  let ng = push({ ...g, ghosts }, `${jo(pl.name, '이/가')} ${gname} 포획! ${BONUS}칸 앞으로`, { who: pl.id, ghost: code, good: true });
   const ev = { from: pl.pos, to };
   if (LADDERS[to]) { ev.ladder = [to, LADDERS[to]]; to = LADDERS[to]; ng = push(ng, `이어서 승천 사다리! → ${to}`, { who: pl.id, good: true }); }
   else if (SERPENTS[to]) { ev.serpent = [to, SERPENTS[to]]; to = SERPENTS[to]; ng = push(ng, `하필 이무기 자리… → ${to}`, { who: pl.id, good: false }); }

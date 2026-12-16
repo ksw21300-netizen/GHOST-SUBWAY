@@ -1,6 +1,7 @@
 // 게임 규칙 (순수 함수). 상태는 그대로 두고 새 상태를 돌려줘요.
 import { TILES, N, HELL, START, WANDERERS, GHOST_BY_CODE, shortcutAt, isTransfer } from './board.js';
 import { PERSONAS, aiCatchChance } from './yut.js';
+import { jo } from '../lib/josa.js';
 
 export const RULES = {
   tickets: 10, talismans: 5, passStart: 2, rest: 1, hellTurns: 3, hellBail: 3, trapTalisman: 1, backSteps: 3,
@@ -71,11 +72,11 @@ export function moveRival(s, rng = Math.random) {
     if (rng() < chance) {
       rv.caught = { ...rv.caught, [t.ghost]: (rv.caught[t.ghost] || 0) + 1 };
       taken[rv.pos] = RIVAL.takenTurns;
-      ev = { tile: rv.pos, text: `AI ${P.name}이(가) ${t.name}역에서 ${g.name}을(를) 잡아 갔어요. 한동안 그 역엔 떠돌이만 나와요.`, good: false, rival: true, rivalCatch: true, ghost: t.ghost };
-    } else ev = { tile: rv.pos, text: `AI ${P.name}이(가) ${t.name}역에서 ${g.name}을(를) 놓쳤어요.`, good: true, rival: true };
+      ev = { tile: rv.pos, text: `AI ${jo(P.name, '이/가')} ${t.name}역에서 ${jo(g.name, '을/를')} 잡아 갔어요. 한동안 그 역엔 떠돌이만 나와요.`, good: false, rival: true, rivalCatch: true, ghost: t.ghost };
+    } else ev = { tile: rv.pos, text: `AI ${jo(P.name, '이/가')} ${t.name}역에서 ${jo(g.name, '을/를')} 놓쳤어요.`, good: true, rival: true };
   } else if (t.type === 'hellgo') {
     rv.skip = 2;
-    ev = { tile: rv.pos, text: `AI ${P.name}이(가) 지옥행에 걸려 두 턴 쉬어요.`, good: true, rival: true };
+    ev = { tile: rv.pos, text: `AI ${jo(P.name, '이/가')} 지옥행에 걸려 두 턴 쉬어요.`, good: true, rival: true };
   } else ev = { tile: rv.pos, text: `AI ${P.name}: ${t.name}${t.station ? '역' : ''}까지 이동`, rival: true };
   const st = checkOver(push({ ...s, taken, rival: rv }, ev));
   return { state: st, path: p, event: ev };
@@ -85,7 +86,7 @@ function giveHelper(s, rng) {
   const k = HELPER_KEYS[Math.floor(rng() * HELPER_KEYS.length)];
   return { ...s, helpers: [...s.helpers, k] };
 }
-const useHelper = (s, k) => { const i = s.helpers.indexOf(k); return i < 0 ? s : { ...s, helpers: s.helpers.filter((_, j) => j !== i) }; };
+const spendHelper = (s, k) => { const i = s.helpers.indexOf(k); return i < 0 ? s : { ...s, helpers: s.helpers.filter((_, j) => j !== i) }; };
 const push = (s, e) => ({ ...s, log: [e, ...s.log].slice(0, 30) });
 
 export function rollDice(rng = Math.random) { return [1 + Math.floor(rng() * 6), 1 + Math.floor(rng() * 6)]; }
@@ -129,7 +130,7 @@ export function land(s, idx, rng = Math.random) {
     case 'rest': return push({ ...st, tickets: st.tickets + RULES.rest }, { ...ev, text: '쉼터에서 숨을 돌렸어요. 승차권 +1', good: true });
     case 'start': return push({ ...st, tickets: st.tickets + RULES.passStart }, { ...ev, text: '본부 도착. 승차권 +2', good: true });
     case 'trap':
-      if (st.helpers.includes('monk')) return push(useHelper(st, 'monk'), { ...ev, text: '스님이 함정을 풀어 줬어요.', good: true });
+      if (st.helpers.includes('monk')) return push(spendHelper(st, 'monk'), { ...ev, text: '스님이 함정을 풀어 줬어요.', good: true });
       return push({ ...st, pendingTrap: true }, { ...ev, text: '선로 함정에 걸렸어요!', good: false });
     case 'back': {
       const to = (((idx - RULES.backSteps * (st.dir || 1)) % N) + N) % N;
@@ -245,7 +246,7 @@ export function takeTurn(s, rng = Math.random, dice = rollDice(rng), opts = {}) 
 
 export function payBail(s) {
   if (s.hell <= 0) return s;
-  if (s.helpers.includes('baksu')) return push({ ...useHelper(s, 'baksu'), hell: 0 }, { text: '박수무당의 굿으로 저승에서 나왔어요.', good: true });
+  if (s.helpers.includes('baksu')) return push({ ...spendHelper(s, 'baksu'), hell: 0 }, { text: '박수무당의 굿으로 저승에서 나왔어요.', good: true });
   if (s.talismans < RULES.hellBail) throw new Error('부적이 모자라요');
   return push({ ...s, hell: 0, talismans: s.talismans - RULES.hellBail }, { text: '부적 3장을 바치고 나왔어요.', good: true });
 }
@@ -265,7 +266,7 @@ export function rideLastTrain(s, idx, rng = Math.random) {
   const passed = passesStart(path(s.pos, d, s.dir || 1));
   let st = { ...s, lastTrain: false };
   if (passed) st = { ...st, tickets: st.tickets + RULES.passStart, laps: st.laps + 1 };
-  return land(push(st, { text: `막차를 타고 ${TILES[idx].name}(으)로!`, good: true }), idx, rng);
+  return land(push(st, { text: `막차를 타고 ${jo(TILES[idx].name, '으로/로')}!`, good: true }), idx, rng);
 }
 
 
@@ -276,15 +277,15 @@ export function finishEncounter(s, { hits, used }) {
   const ok = hits + (e.preset || 0) >= e.hits;
   const spent = Math.max(0, used - (e.mudang ? 2 : 0));
   let st = { ...s, encounter: null, talismans: Math.max(0, s.talismans - spent) };
-  if (e.mudang) st = useHelper(st, 'mudang');
-  if (e.dokkaebi) st = useHelper(st, 'dokkaebi');
+  if (e.mudang) st = spendHelper(st, 'mudang');
+  if (e.dokkaebi) st = spendHelper(st, 'dokkaebi');
   const g = GHOST_BY_CODE[e.code];
   if (ok) {
     const reward = RULES.catch[e.rarity].reward;
     st = { ...st, caught: { ...st.caught, [e.code]: (st.caught[e.code] || 0) + 1 }, talismans: st.talismans + reward };
     return checkOver(push(st, { text: `${g.name} 포획! 부적 +${reward}`, good: true, ghost: e.code, caught: true }));
   }
-  return push(st, { text: `${g.name}이(가) 달아났어요.`, good: false, ghost: e.code });
+  return push(st, { text: `${jo(g.name, '이/가')} 달아났어요.`, good: false, ghost: e.code });
 }
 export function skipEncounter(s) { return s.encounter ? push({ ...s, encounter: null }, { text: '귀신을 그냥 보냈어요.' }) : s; }
 

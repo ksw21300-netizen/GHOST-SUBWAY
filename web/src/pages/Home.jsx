@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import InstallButton from '../components/InstallButton.jsx';
 import GHOSTS from '../data/ghosts.json';
-import { TILES, GHOST_BY_CODE, gridPos } from '../game/board.js';
+import { TILES, gridPos } from '../game/board.js';
 import Embers from '../components/Embers.jsx';
 import GhostCard, { RLABEL } from '../components/GhostCard.jsx';
 import GhostDetail from '../components/GhostDetail.jsx';

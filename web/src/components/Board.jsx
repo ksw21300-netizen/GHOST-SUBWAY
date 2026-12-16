@@ -1,6 +1,7 @@
 import { TILES, LINE_COLORS, gridPos, SHORTCUTS } from '../game/board.js';
 import { ghostImg } from '../lib/route.js';
 import { IconBack, IconBells, IconHell, IconHellGo, IconHelper, IconOmen, IconRest, IconStart, IconTrain, IconTrap, Pawn, Reaper, SealCircle } from './Icons.jsx';
+import { jo } from '../lib/josa.js';
 
 export const B = 1300; const CW = 150; const SIDE = (B - 2 * CW) / 12;
 const axis = (k) => (k === 1 ? CW / 2 : k === 14 ? B - CW / 2 : CW + (k - 2) * SIDE + SIDE / 2);
@@ -73,7 +74,7 @@ function Tile({ t, here, trail, caught, taken, pick, onPick }) {
       {lines.length > 0 && <span className="lines" style={{ background: 'transparent' }}>{lines}</span>}
     </>
   );
-  if (pick) return <button type="button" className={cls.join(' ') + ' spec-btn'} style={{ ...style, border: 0, padding: 0 }} onClick={() => onPick(t.index)} aria-label={`${label}(으)로 이동`}>{inner}</button>;
+  if (pick) return <button type="button" className={cls.join(' ') + ' spec-btn'} style={{ ...style, border: 0, padding: 0 }} onClick={() => onPick(t.index)} aria-label={`${jo(label, '으로/로')} 이동`}>{inner}</button>;
   return <div className={cls.join(' ') + (t.type === 'ghost' ? '' : ' spec')} style={style} title={label}>{inner}</div>;
 }
 
