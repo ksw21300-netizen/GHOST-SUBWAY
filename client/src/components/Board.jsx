@@ -1,4 +1,4 @@
-import { TILES, LINE_COLORS, gridPos, SHORTCUTS } from '../game/board.js';
+import { TILES, LINE_COLORS, LINE_SHORT, LINE_NAME, gridPos, SHORTCUTS } from '../game/board.js';
 import { ghostImg } from '../lib/route.js';
 import { IconBack, IconBells, IconHell, IconHellGo, IconHelper, IconOmen, IconRest, IconStart, IconTrain, IconTrap, Reaper, SealCircle } from './Icons.jsx';
 import Puppy, { breedOf } from './Puppy.jsx';
@@ -40,7 +40,7 @@ function Chords({ active, riding }) {
   );
 }
 
-// 진행 방향을 보여 주는 2호선 고리 (흐르는 점선)
+// 진행 방향을 보여 주는 순환 고리 (흐르는 점선)
 function Ring({ dir }) {
   const i = 142;
   return (
@@ -59,7 +59,9 @@ function Tile({ t, here, trail, caught, taken, pick, onPick }) {
   if (t.rarity) cls.push(`r-${t.rarity}`);
   if (here) cls.push('here'); if (taken) cls.push('taken'); if (trail) cls.push('trail'); if (caught) cls.push('caught'); if (pick) cls.push('pick');
   const Ico = ICON[t.type];
-  const lines = (t.lines || []).map((l) => <i key={l} style={{ background: LINE_COLORS[l] }}>{l}</i>);
+  // 노선 표시: 많으면 셋까지만 (+n)
+  const all = t.lines || [];
+  const lines = all.slice(0, 3).map((l) => <i key={l} style={{ background: LINE_COLORS[l] }} title={LINE_NAME[l]}>{LINE_SHORT[l]}</i>).concat(all.length > 3 ? [<i key="more" className="more">+{all.length - 3}</i>] : []);
   const label = t.type === 'ghost' ? `${t.name}역, 귀신 출몰` : t.station ? `${t.name}역, ${t.type === 'omen' ? '점괘' : '쉼터'}` : `${t.name}: ${t.desc}`;
   const style = { gridRow: p.r, gridColumn: p.c };
   const inner = t.type === 'ghost' ? (

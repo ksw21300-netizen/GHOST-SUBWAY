@@ -8,8 +8,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0d0418",
-  "theme_color": "#0d0418",
+  "background_color": "#b3c4ff",
+  "theme_color": "#9a8cff",
   "categories": ["games", "entertainment"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
@@ -17,7 +17,7 @@
     { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "2호선 귀신 마블", "url": "./#/play", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "전 노선 귀신 마블", "url": "./#/play", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "원귀 도감", "url": "./#/dex", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

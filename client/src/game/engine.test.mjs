@@ -88,16 +88,16 @@ test('막차로 원하는 역 이동', () => {
 
 import { SHORTCUTS, shortcutAt, START } from './board.js';
 test('내선(반시계)으로 이동하고 본부를 지나면 보너스', () => {
-  let s = { ...E.newGame(), pos: 3 };          // 을지로3가: 3호선 환승역 → 공짜
+  let s = { ...E.newGame(), pos: 3 };          // 종로3가: 1·3·5호선 환승역 → 공짜
   s = E.setDirection(s, -1);
   assert.equal(s.dir, -1);
   assert.equal(s.tickets, 10);
   const r = E.takeTurn(s, seq(0.9), [2, 2]); // 3 → 51
   assert.equal(r.state.pos, 51);
   assert.equal(r.state.laps, 1);
-  const paid = E.setDirection({ ...E.newGame(), pos: 2 }, -1); // 을지로입구: 환승역 아님 → 승차권 1장
+  const paid = E.setDirection({ ...E.newGame(), pos: 4 }, -1); // 선로 함정 칸: 환승역 아님 → 승차권 1장
   assert.equal(paid.tickets, 9);
-  assert.throws(() => E.setDirection({ ...E.newGame(), pos: 2, tickets: 1 }, -1));
+  assert.throws(() => E.setDirection({ ...E.newGame(), pos: 4, tickets: 1 }, -1));
 });
 test('역주행은 진행 방향의 반대로 세 칸', () => {
   const s = { ...E.newGame(), pos: 20, dir: -1, reaper: 45 };
@@ -159,9 +159,11 @@ test('보물 점수가 목표에 먼저 닿으면 대결이 끝난다', () => {
   assert.equal(over.over.winner, 'me');
   assert.equal(E.canRoll(over).ok, false);
 });
-test('2호선 상주 원귀는 모두 그림이 있고 이 역에 있는 이유가 적혀 있다', () => {
+test('전 노선 순환판: 상주 원귀 39종은 모두 그림이 있고 이 역에 있는 이유가 적혀 있다', () => {
   const st = TILES.filter((t) => t.type === 'ghost');
-  assert.equal(st.length, 37);
+  assert.equal(st.length, 39);
+  const rar = (r) => st.filter((t) => t.rarity === r).length;
+  assert.ok(rar('legend') >= 8 && rar('rare') >= 12, '전설·희귀가 많아 2호선판보다 어려워요');
   for (const t of st) { assert.ok(GHOST_BY_CODE[t.ghost], t.name); assert.ok(t.why && t.why.length > 8, t.name); }
   assert.equal(new Set(st.map((t) => t.ghost)).size, st.length);
 });

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import InstallButton from '../components/InstallButton.jsx';
+import HomeTheater from '../components/HomeTheater.jsx';
 import GHOSTS from '../data/ghosts.json';
 import { TILES, gridPos } from '../game/board.js';
 import Embers from '../components/Embers.jsx';
@@ -35,8 +36,8 @@ function Hero({ onTrailer }) {
       <Embers />
       <div className="hero-inner">
         <p className="hero-kicker">고스트 서브웨이 · 서울 지하철 귀신 사냥</p>
-        <h1 className="hero-title" ref={titleRef}>Ghost Subway<span>2호선, 자정 이후</span></h1>
-        <p className="hero-lead">막차가 끊긴 뒤 2호선에는 다른 승객이 탄다. 주사위를 던져 역에 내리고, 휴대폰이 떨리면 고개를 들어라. 부적을 던져 결계를 쳐라.</p>
+        <h1 className="hero-title" ref={titleRef}>Ghost Subway<span>전 노선, 자정 이후</span></h1>
+        <p className="hero-lead">막차가 끊긴 뒤 서울 지하철에는 다른 승객이 탄다. 주사위를 던져 역에 내리고, 휴대폰이 떨리면 고개를 들어라. 부적을 던져 결계를 쳐라.</p>
         <div className="hero-cta">
           <button type="button" className="btn btn-hot btn-big" onClick={() => go('/games')}>게임 시작</button>
           <a className="btn btn-ghost btn-big" href="#cast" onClick={(e) => { e.preventDefault(); document.getElementById('cast')?.scrollIntoView({ behavior: 'smooth' }); }}>출몰 귀신 보기</a>
@@ -48,7 +49,7 @@ function Hero({ onTrailer }) {
         <p>예고편 보기</p><small>{GHOSTS.length}종 원귀 · 보드게임 3종</small>
       </button>
       <div className="scroll-cue" aria-hidden="true" />
-      <div className="marquee" aria-hidden="true"><div>막차가 끊긴 뒤, 2호선에는 다른 승객이 탄다 <b>✦</b> 휴대폰이 떨리면 고개를 들어라 <b>✦</b> 부적을 던져 결계를 쳐라 <b>✦</b> 시청에서 충정로까지, 마흔세 개의 역 <b>✦</b></div></div>
+      <div className="marquee" aria-hidden="true"><div>막차가 끊긴 뒤, 지하철에는 다른 승객이 탄다 <b>✦</b> 휴대폰이 떨리면 고개를 들어라 <b>✦</b> 부적을 던져 결계를 쳐라 <b>✦</b> 서울 17개 노선, 마흔세 개의 역 <b>✦</b></div></div>
     </section>
   );
 }
@@ -73,7 +74,7 @@ function Cast({ onOpen }) {
             <article key={g.code} className={`cast-row r-${g.rarity}`}>
               <button type="button" className="cast-pic" onClick={() => onOpen(g)} aria-label={`${g.name} 이야기 보기`} style={{ padding: 0, border: 0 }}><img src={ghostImg(g.code)} alt="" loading="lazy" /></button>
               <div className="cast-text">
-                {at && <span className="where"><IconPin size={16} /> 2호선 {at.name}역</span>}
+                {at && <span className="where"><IconPin size={16} /> {at.name}역</span>}
                 <span className="rar">{RLABEL[g.rarity]}</span>
                 <h3>{g.name}</h3>
                 <p>{g.what}</p>
@@ -109,7 +110,7 @@ function Film() {
 }
 
 const MODES = [
-  { href: '#/play', tag: '대표 게임', t: '2호선 귀신 마블', d: 'AI 퇴마사와 2호선 52칸을 돌며 원귀(보물)를 먼저 12점 모으는 대결이에요. 역에 내리면 진동과 함께 원귀가 깨어나고, AR 카메라로 부적을 던져 잡아요. 저승사자가 뒤를 쫓고, 환승 지름길로 판을 가로질러요.', code: '강림차사', c: 'var(--magenta)' },
+  { href: '#/play', tag: '대표 게임', t: '전 노선 귀신 마블', d: 'AI 퇴마사와 서울 17개 노선이 지나는 순환판 52칸을 돌며 원귀(보물)를 먼저 12점 모으는 대결이에요. 역에 내리면 진동과 함께 원귀가 깨어나고, AR 카메라로 부적을 던져 잡아요. 저승사자가 뒤를 쫓고, 환승 지름길로 판을 가로질러요.', code: '강림차사', c: 'var(--magenta)' },
   { href: '#/yut', tag: '전통 보드게임', t: '윷놀이 귀신판', d: '윷가락 네 개를 던져 말 네 개를 먼저 들여보내면 이겨요. 원귀가 붙은 자리에 서면 포획전이 벌어지고, 성격이 다른 AI 퇴마사가 상대로 나와요.', code: '도깨비', c: 'var(--gold)' },
   { href: '#/ladder', tag: '파티 게임', t: '이무기 사다리', d: '100칸 판에서 승천 사다리를 타고 오르고, 이무기에게 물리면 미끄러져요. AI 퇴마사 1~3명과 겨루며, 원귀 칸에서는 잡을수록 앞으로 더 갈 수 있어요.', code: '교룡', c: 'var(--cyan)' },
   { href: '#/ar-test', tag: '바로 체험', t: 'AR 포획 시험장', d: '판 없이 카메라·진동·부적 던지기만 바로 해 봐요. 휴대폰에서 https 주소로 열면 진짜 카메라가 켜져요.', code: '홍콩할매귀신', c: 'var(--jade)' },
@@ -139,7 +140,7 @@ function AiSec() {
       <div className="sec-head"><h2 id="ai-h">AI가 함께<br />노는 판</h2><p>판마다 상대와 이야기꾼이 달라져요. 서버에 Claude API 키를 넣으면 AI 무당이 그 자리에서 이야기를 지어 들려줘요.</p></div>
       <div className="ai-grid">
         <div className="ai-card"><h3>AI 무당</h3><p>원귀를 만나거나 잡을 때, 그 역과 그 원귀에 맞춘 한마디를 들려줘요. 서버에 키가 없으면 도감 내용을 엮은 기본 문장으로 들려줘요.</p></div>
-        <div className="ai-card"><h3>AI 퇴마사</h3><p>모든 게임은 AI와 겨뤄요. 2호선 마블에서는 보물 점수 경쟁, 윷놀이와 사다리에서는 말 싸움을 벌여요. 잡기를 노리는 공격형, 안전하게 가는 신중형, 무작정 달리는 돌격형이 있어요.</p></div>
+        <div className="ai-card"><h3>AI 퇴마사</h3><p>모든 게임은 AI와 겨뤄요. 귀신 마블에서는 보물 점수 경쟁, 윷놀이와 사다리에서는 말 싸움을 벌여요. 잡기를 노리는 공격형, 안전하게 가는 신중형, 무작정 달리는 돌격형이 있어요.</p></div>
         <div className="ai-card"><h3>판 되돌아보기</h3><p>게임이 끝나면 누가 어디서 무엇을 잡았는지, 승부가 갈린 순간을 짧게 정리해 줘요.</p></div>
       </div>
     </section>
@@ -147,7 +148,7 @@ function AiSec() {
 }
 
 const STEPS = [
-  { c: 'var(--magenta)', t: '게임 시작', d: '버튼을 누르면 2호선 52칸 보드판이 펼쳐져요. 승차권 10장, 부적 5장을 들고 서브웨이 본부에서 출발해요.', i: <IconDice size={54} /> },
+  { c: 'var(--magenta)', t: '게임 시작', d: '버튼을 누르면 전 노선 순환판 52칸이 펼쳐져요. 승차권 10장, 부적 5장을 들고 서브웨이 본부에서 출발해요.', i: <IconDice size={54} /> },
   { c: 'var(--cyan)', t: '주사위 두 개', d: '나온 눈의 합만큼 역을 지나요. 같은 눈이 나오면 한 번 더. 함정, 역주행, 지옥행, 도우미 칸을 조심하세요.', i: <IconDice size={54} /> },
   { c: 'var(--gold)', t: '진동이 울리면', d: '역에 내리면 원귀가 깨어나요. 휴대폰이 두근두근 떨리면 카메라를 들고 주변을 둘러보세요.', i: <IconVibe size={54} /> },
   { c: 'var(--fire)', t: '부적을 던져라', d: '화면 아래 부적을 귀신 쪽으로 휙 밀어 던지세요. 맞히면 결계가 쳐지고, 결계가 닫히면 포획!', i: <svg viewBox="0 0 72 112" width="40" height="54" aria-hidden="true"><rect x="6" y="6" width="60" height="100" rx="3" fill="none" stroke="currentColor" strokeWidth="5" /><path d="M20 24 H52 M36 16 V100 M22 60 H50" stroke="currentColor" strokeWidth="5" /></svg> },
@@ -181,16 +182,21 @@ export default function Home() {
   return (
     <main>
       <Hero onTrailer={() => setTrailer(true)} />
+      <HomeTheater />
       <Cast onOpen={setOpen} />
       <Film />
       <Modes />
+      <section className="sec fortune-teaser">
+        <div className="sec-head"><h2>잡으면 열리는<br /><span className="accent">오늘의 운세</span></h2><p>마블·윷놀이·사다리에서 원귀를 잡으면 그 원귀가 좋은 운세 카드 한 장을 남겨요. 원귀 {GHOSTS.length}종, 카드도 {GHOSTS.length}장 모두 달라요.</p></div>
+        <a className="btn btn-hot btn-big" href="#/fortune">운세 카드 모음 보기</a>
+      </section>
       <section className="sec how">
         <div className="sec-head"><h2>퇴치는<br />이렇게</h2><p>보드게임처럼 움직이고, 현실의 역에서 카메라로 잡아요. 진동은 안드로이드 휴대폰에서 울리고, 아이폰은 화면이 흔들려요.</p></div>
         <div className="steps">{STEPS.map((s) => <div key={s.t} className="step" style={{ '--sc': s.c }}>{s.i}<h3>{s.t}</h3><p>{s.d}</p></div>)}</div>
       </section>
       <AiSec />
       <section className="sec preview">
-        <div className="sec-head"><h2>2호선<br /><span style={{ color: '#5a12d6' }}>52칸</span> 보드판</h2><p>시청에서 시작해 한 바퀴. 역 43개와 특수 칸 9개가 시계 방향으로 이어져요. 본부를 지날 때마다 승차권 2장.</p></div>
+        <div className="sec-head"><h2>전 노선<br /><span className="accent">52칸</span> 순환판</h2><p>서울역에서 시작해 17개 노선이 모두 지나는 역 43개와 특수 칸 9개를 한 바퀴. 전설 원귀 9종이 숨어 있어 예전 2호선판보다 어려워요. 본부를 지날 때마다 승차권 2장.</p></div>
         <div className="preview-stage"><MiniBoard /></div>
       </section>
       <section className="sec" style={{ paddingLeft: 0, paddingRight: 0 }}>

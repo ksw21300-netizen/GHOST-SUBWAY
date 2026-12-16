@@ -8,7 +8,8 @@ import { clearSave, loadSave, writeSave } from '../lib/saves.js';
 import { ghostImg } from '../lib/route.js';
 import { sfx } from '../lib/sound.js';
 import { buzz } from '../lib/haptics.js';
-import { setState, reportCatch } from '../lib/store.js';
+import { setState, reportCatch, addFortune } from '../lib/store.js';
+import FortuneSheet from '../components/Fortune.jsx';
 import Puppy, { BREEDS, breedOf } from '../components/Puppy.jsx';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -35,6 +36,7 @@ export default function Yut() {
   const [spin, setSpin] = useState(false);
   const [haunt, setHaunt] = useState(saved?.haunt ?? null);
   const [hunt, setHunt] = useState(null);
+  const [fortune, setFortune] = useState(null); // 포획하면 보여 줄 오늘의 운세 (원귀 코드)
   const [busy, setBusy] = useState(false);
   const gRef = useRef(g); gRef.current = g;
 
@@ -77,14 +79,14 @@ export default function Yut() {
 
   function afterHaunt(caught) {
     const node = haunt.node; const code = haunt.code; setHaunt(null); setHunt(null);
-    if (caught) { setState((s) => ({ ...s, dex: { ...s.dex, [code]: (s.dex[code] || 0) + 1 } })); reportCatch(code, `윷판 ${NODE_NAME[node] || node}`); }
+    if (caught) { setState((s) => ({ ...s, dex: { ...s.dex, [code]: (s.dex[code] || 0) + 1 } })); reportCatch(code, gRef.current.stations?.[node] ? `${gRef.current.stations[node]}역` : `윷판 ${NODE_NAME[node] || node}`); addFortune(code); setFortune(code); }
     const ng = Y.resolveHaunt(gRef.current, node, caught);
     setG(Y.endTurnIfDone(ng));
   }
 
   // 컴퓨터 차례
   useEffect(() => {
-    if (!g || g.winner || g.turn !== 1 || busy || haunt) return;
+    if (!g || g.winner || g.turn !== 1 || busy || haunt || fortune) return;
     let alive = true;
     (async () => {
       setBusy(true);
@@ -115,7 +117,7 @@ export default function Yut() {
     })();
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g?.turn, g?.winner, haunt]);
+  }, [g?.turn, g?.winner, haunt, fortune]);
 
   if (!g) {
     return (
@@ -161,7 +163,7 @@ export default function Yut() {
             return (
               <div key={id} className={`ynode${n.corner ? ' corner' : ''}${d ? ' dest' : ''}${anim?.node === id ? ' anim' : ''}`} style={{ left: `${6 + n.x * 88}%`, top: `${6 + n.y * 88}%`, '--ac': anim?.color }}>
                 {hc && <img src={ghostImg(hc, true)} alt={`${GHOST_BY_CODE[hc].name} 출몰 자리`} className={`yghost r-${GHOST_BY_CODE[hc].rarity}`} />}
-                {NODE_NAME[id] && <small className="ylabel">{NODE_NAME[id]}</small>}
+                {(NODE_NAME[id] || (hc && g.stations?.[id])) && <small className={`ylabel${hc && g.stations?.[id] ? ' yst' : ''}`}>{[NODE_NAME[id], hc && g.stations?.[id]].filter(Boolean).join(' · ')}</small>}
                 {(byNode[id] || []).length > 0 && (() => {
                   const list = byNode[id]; const pi = list[0].pi; const p = g.players[pi];
                   const o = pi === 0 ? opts.find((x) => x.from === id) : null;
@@ -195,8 +197,9 @@ export default function Yut() {
           <div className="log" aria-live="polite">{g.log.slice(0, 6).map((l, i) => <p key={i} className={l.good ? 'good' : l.good === false ? 'bad' : ''}>{l.text}</p>)}</div>
         </aside>
       </div>
-      {haunt && !hunt && <HauntSheet code={haunt.code} place={`윷판 ${NODE_NAME[haunt.node] || '자리'}`} onHunt={() => setHunt(makeEncounter(haunt.code, 0, { ...newGame(), talismans: 5 }))} onSkip={() => afterHaunt(false)} />}
+      {haunt && !hunt && <HauntSheet code={haunt.code} place={g.stations?.[haunt.node] ? `윷판 ${g.stations[haunt.node]}역` : `윷판 ${NODE_NAME[haunt.node] || '자리'}`} onHunt={() => setHunt(makeEncounter(haunt.code, 0, { ...newGame(), talismans: 5 }))} onSkip={() => afterHaunt(false)} />}
       {hunt && <ArHunt encounter={hunt} onDone={(r) => afterHaunt(r.hits >= hunt.hits)} />}
+      {fortune && <FortuneSheet code={fortune} onClose={() => setFortune(null)} />}
       {g.winner && <Review title={g.winner === 'me' ? '승리! 말 네 개가 모두 들어왔어요' : `${cpu.name}의 승리`} players={g.players} lines={summarize(g.log, g.players)} onAgain={() => start(ai)} />}
     </div>
   );

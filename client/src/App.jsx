@@ -12,6 +12,7 @@ import Games from './pages/Games.jsx';
 import TestCenter from './pages/TestCenter.jsx';
 import Stations from './pages/Stations.jsx';
 import VideoCheck from './pages/VideoCheck.jsx';
+import FortunePage from './pages/FortunePage.jsx';
 import Login from './pages/Login.jsx';
 import Signup from './pages/Signup.jsx';
 import MyPage from './pages/MyPage.jsx';
@@ -19,7 +20,7 @@ import AdminDashboard from './pages/admin/AdminDashboard.jsx';
 
 // 화면 주소 목록 (#/주소). member() 는 로그인이 필요한 화면, admin() 은 관리자 전용
 const PAGES = {
-  '/': Home, '/dex': Dex, '/ar-test': ArTest, '/games': Games, '/test': TestCenter, '/stations': Stations, '/check': VideoCheck,
+  '/': Home, '/dex': Dex, '/ar-test': ArTest, '/games': Games, '/test': TestCenter, '/stations': Stations, '/check': VideoCheck, '/fortune': FortunePage,
   '/login': Login, '/signup': Signup,
 };
 const MEMBER = { '/me': MyPage };

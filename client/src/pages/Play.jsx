@@ -6,7 +6,8 @@ import { RLABEL } from '../components/GhostCard.jsx';
 import { IconBack2, IconMap, IconSound, IconCam } from '../components/Icons.jsx';
 import { TILES, GHOST_BY_CODE, HELL, LINE_COLORS, isTransfer } from '../game/board.js';
 import * as E from '../game/engine.js';
-import { useStore, setGame, startGame, reportCatch } from '../lib/store.js';
+import { useStore, setGame, startGame, reportCatch, addFortune } from '../lib/store.js';
+import { FortuneCard } from '../components/Fortune.jsx';
 import { sfx, isMuted, setMuted } from '../lib/sound.js';
 import { buzz, canVibrate } from '../lib/haptics.js';
 import { ghostImg } from '../lib/route.js';
@@ -70,7 +71,7 @@ export default function Play() {
     const next = E.finishEncounter(g0, { hits, used });
     setGame(next);
     const ok = enc && next.caught[enc.code] > (g0.caught[enc.code] || 0);
-    if (ok) { reportCatch(enc.code, TILES[enc.tile].name); setSheet({ kind: 'caught', code: enc.code }); }
+    if (ok) { reportCatch(enc.code, TILES[enc.tile].name); addFortune(enc.code); setSheet({ kind: 'caught', code: enc.code }); }
     else setSheet({ kind: 'info', title: '놓쳤어요', text: next.log[0].text, bad: true });
   }, []);
 
@@ -241,7 +242,7 @@ function SheetBody({ sheet, game, close, hunt, skip, trap, lastTrain, newMatch }
       <div className="modal-body">
         <p className="kicker good">AI 대결</p>
         <h2>누구와 보물을 다툴까요?</h2>
-        <p style={{ color: '#e7dcff', lineHeight: 1.7 }}>AI 퇴마사도 같은 2호선을 돌며 원귀를 잡아요. 보통 1점, 희귀 2점, 전설 3점. 보물 점수 {E.RIVAL.goal}점을 먼저 모으면 이겨요. AI가 잡아 간 역에는 한동안 떠돌이 원귀만 나와요.</p>
+        <p style={{ color: '#e7dcff', lineHeight: 1.7 }}>AI 퇴마사도 같은 전 노선 순환판을 돌며 원귀를 잡아요. 보통 1점, 희귀 2점, 전설 3점. 보물 점수 {E.RIVAL.goal}점을 먼저 모으면 이겨요. AI가 잡아 간 역에는 한동안 떠돌이 원귀만 나와요.</p>
         <div className="persona-row">
           {Object.entries(PERSONAS).map(([k, p]) => (
             <button key={k} type="button" className="persona" style={{ '--pc': p.color }} aria-pressed={game.rival?.persona === k} onClick={() => newMatch(k)}>
@@ -304,7 +305,9 @@ function SheetBody({ sheet, game, close, hunt, skip, trap, lastTrain, newMatch }
           <p className="kicker good">포획 성공 · 도감에 기록됨</p>
           <h2>{g.name}</h2>
           <Shaman code={g.code} place="결계 안" event="caught" />
-          <div className="modal-actions"><button type="button" className="btn btn-hot" onClick={close}>판으로 돌아가기</button><a className="btn btn-ghost" href="#/dex">도감 보기</a></div>
+          <p className="ft-top">원귀가 오늘의 운세를 남기고 갔어요</p>
+          <FortuneCard code={g.code} compact />
+          <div className="modal-actions"><button type="button" className="btn btn-hot" onClick={close}>판으로 돌아가기</button><a className="btn btn-ghost" href="#/fortune">오늘 받은 운세</a></div>
         </div>
       </>
     );
@@ -327,7 +330,7 @@ function SheetBody({ sheet, game, close, hunt, skip, trap, lastTrain, newMatch }
       <div className="modal-body">
         <p className="kicker good">막차</p>
         <h2>자정 열차에 올라탔다</h2>
-        <p style={{ color: '#e7dcff', lineHeight: 1.7 }}>주사위 대신 2호선의 아무 역으로나 곧장 갈 수 있어요. 본부를 지나치면 승차권도 받아요.</p>
+        <p style={{ color: '#e7dcff', lineHeight: 1.7 }}>주사위 대신 순환판의 아무 역으로나 곧장 갈 수 있어요. 본부를 지나치면 승차권도 받아요.</p>
         <div className="modal-actions"><button type="button" className="btn btn-hot" onClick={lastTrain}>판에서 역 고르기</button></div>
       </div>
     );

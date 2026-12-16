@@ -35,7 +35,7 @@ export default function Stations() {
       <div className="dex-head">
         <div style={{ display: 'grid', gap: 12 }}>
           <h1>서울 지하철 역 안내도</h1>
-          <p className="st-lead">서울을 지나는 {ROUTED.length}개 노선, {NAMES.length}개 역마다 역 이름의 유래와 동네 이야기에 맞춰 원귀를 배치했어요. 보드게임은 2호선 순환선을 달리고, 다른 노선의 원귀는 AR 사냥과 도감에서 만나요.</p>
+          <p className="st-lead">서울을 지나는 {ROUTED.length}개 노선, {NAMES.length}개 역마다 역 이름의 유래와 동네 이야기에 맞춰 원귀를 배치했어요. 귀신 마블은 17개 노선이 모두 지나는 순환판을 달리고, 윷놀이·사다리의 원귀 자리도 전 노선의 역에서 골라요.</p>
         </div>
         <div className="st-stat"><b>{caught}</b><span>/ {NAMES.filter((n) => METRO.stations[n].ghost).length}개 역의 원귀를 잡았어요</span></div>
       </div>

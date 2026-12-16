@@ -1,4 +1,4 @@
-/* ═══ Ghost Subway (고스트 서브웨이) — 네온 단청 ═══ */
+/* ═══ Ghost Subway (고스트 서브웨이) — 하늘빛·보랏빛 오로라 ═══ */
 :root {
   --void: #0d0418;
   --night: #170830;
@@ -12,13 +12,17 @@
   --jade: #00d68f;
   --paper: #fff3d6;
   --ink: #12061f;
-  --muted: #33520a;
+  --muted: #3b2c78;
   --muted-l: #c9b6ef;
-  /* 노랑 바탕 */
-  --bg: #ffd60a;
-  --bg2: #ffc300;
-  --bg3: #fff27a;
-  --text: #15200a;
+  /* 하늘색·보라색 바탕 (오로라처럼 겹친 그라데이션) */
+  --sky: #7fd6ff;
+  --sky-2: #a8e4ff;
+  --lilac: #b9a4ff;
+  --purple: #8b5cf6;
+  --bg: #a9b8ff;       /* 화면 이음새(페이드)에 쓰는 가운데 색 */
+  --bg2: #c2b2ff;
+  --bg3: #d8f1ff;
+  --text: #170b3e;
   --line2: #00a84d;
   --serif: 'Song Myung', 'Nanum Myeongjo', serif;
   --sans: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
@@ -28,13 +32,30 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+html { background: linear-gradient(165deg, #9edcff 0%, #b3c4ff 32%, #bfa6ff 64%, #9a74ff 100%) fixed; }
+html, body { margin: 0; color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+body { background: transparent; }
+/* 화면 전체에 흐르는 오로라 빛 (휴대폰 사파리도 고정되게 따로 그려요) */
+body::before { content: ''; position: fixed; inset: -25%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(38% 30% at 18% 22%, rgba(126,224,255,.75), transparent 70%),
+    radial-gradient(34% 28% at 82% 18%, rgba(196,140,255,.7), transparent 70%),
+    radial-gradient(40% 32% at 70% 78%, rgba(139,92,246,.55), transparent 70%),
+    radial-gradient(36% 30% at 22% 80%, rgba(56,189,248,.5), transparent 70%),
+    radial-gradient(22% 18% at 50% 50%, rgba(255,140,220,.28), transparent 70%);
+  animation: aurora 26s ease-in-out infinite alternate; }
+body::after { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
+  background-image: radial-gradient(1.4px 1.4px at 12% 18%, #fff, transparent), radial-gradient(1.2px 1.2px at 68% 12%, #fff, transparent), radial-gradient(1.6px 1.6px at 84% 64%, #fff, transparent), radial-gradient(1.2px 1.2px at 32% 72%, #fff, transparent), radial-gradient(1.4px 1.4px at 52% 38%, #fff, transparent), radial-gradient(1px 1px at 92% 30%, #fff, transparent), radial-gradient(1.3px 1.3px at 6% 54%, #fff, transparent);
+  background-size: 640px 640px; animation: twinkle 7s ease-in-out infinite alternate; }
+@keyframes aurora { 0% { transform: translate3d(0, 0, 0) rotate(0deg); } 50% { transform: translate3d(4%, -3%, 0) rotate(8deg) scale(1.05); } 100% { transform: translate3d(-4%, 3%, 0) rotate(-6deg) scale(1.08); } }
+@keyframes twinkle { from { opacity: .25; } to { opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { body::before, body::after { animation: none; } }
 body { overflow-x: hidden; word-break: keep-all; }
 h1, h2, h3, h4, p { margin: 0; }
 h1, h2, h3 { font-family: var(--serif); font-weight: 400; }
 img { display: block; max-width: 100%; }
 button { font: inherit; color: inherit; cursor: pointer; }
-a { color: #5a12d6; }
+a { color: #4a1fd6; }
 /* 어두운 판 위에서는 밝은 글씨 */
 .modal, .sheet, .ar, .step, .gcard, .tile, .hero, .chip, .board { --muted: var(--muted-l); color: var(--paper); }
 .modal a, .sheet a, .ar a { color: var(--cyan); }
@@ -57,7 +78,7 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 /* 머리띠 */
 .top { position: fixed; inset: 0 0 auto; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px clamp(16px, 4vw, 48px); transition: background .3s, backdrop-filter .3s; }
 .top { color: var(--paper); }
-.top.solid { color: var(--text); background: rgba(255,214,10,.88); backdrop-filter: blur(14px); box-shadow: 0 1px 0 rgba(42,28,0,.15); }
+.top.solid { color: var(--text); background: linear-gradient(90deg, rgba(196,232,255,.78), rgba(214,200,255,.78)); backdrop-filter: blur(16px) saturate(1.4); box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 10px 30px -18px rgba(40,16,120,.6); }
 .brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-family: var(--serif); font-size: 1.25rem; }
 .brand svg { filter: drop-shadow(0 0 8px rgba(255,46,136,.8)); }
 .brand span { display: grid; line-height: 1; letter-spacing: .01em; }
@@ -96,7 +117,7 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 .hero-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -3; } /* 확대(scale)하면 영상이 흐려져서 원래 크기로 */
 .hero-tint { position: absolute; inset: 0; z-index: -2; pointer-events: none; background:
   radial-gradient(60% 46% at 50% 50%, rgba(8,3,20,.55), transparent 75%),
-  linear-gradient(180deg, rgba(8,3,20,.55), rgba(8,3,20,.12) 28%, rgba(8,3,20,.12) 70%, rgba(255,214,10,.5) 90%, var(--bg)); }
+  linear-gradient(180deg, rgba(8,3,20,.55), rgba(8,3,20,.12) 28%, rgba(8,3,20,.12) 70%, rgba(150,170,255,.55) 90%, var(--bg)); }
 /* 영상 위 색 안개는 그림을 뿌옇게 만들어서 뺐어요. 글씨 뒤만 살짝 어둡게 해 또렷하게 읽혀요 */
 .embers { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .hero-inner { position: relative; width: min(1200px, 100% - 32px); display: grid; justify-items: center; text-align: center; gap: 18px; padding: 120px 0 140px; }
@@ -117,11 +138,11 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 .trailer p { margin-top: 10px; font-family: var(--serif); font-size: 1.05rem; }
 .trailer small { color: var(--text); opacity: .75; }
 @media (max-width: 820px) { .trailer { display: none; } }
-.marquee { position: absolute; left: 0; right: 0; bottom: 34px; overflow: hidden; white-space: nowrap; font-family: var(--serif); font-size: clamp(1.4rem, 4vw, 2.6rem); color: transparent; -webkit-text-stroke: 1.2px rgba(42,28,0,.7); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.marquee { position: absolute; left: 0; right: 0; bottom: 34px; overflow: hidden; white-space: nowrap; font-family: var(--serif); font-size: clamp(1.4rem, 4vw, 2.6rem); color: transparent; -webkit-text-stroke: 1.2px rgba(40,16,120,.55); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
 .marquee div { display: inline-block; animation: marquee 40s linear infinite; padding-left: 100%; }
 .marquee b { color: var(--magenta); -webkit-text-stroke: 0; font-weight: 400; }
 @keyframes marquee { to { transform: translateX(-100%); } }
-.scroll-cue { position: absolute; bottom: 96px; left: 50%; transform: translateX(-50%); width: 26px; height: 42px; border-radius: 14px; box-shadow: 0 0 0 1.5px rgba(42,28,0,.6) inset; }
+.scroll-cue { position: absolute; bottom: 96px; left: 50%; transform: translateX(-50%); width: 26px; height: 42px; border-radius: 14px; box-shadow: 0 0 0 1.5px rgba(40,16,120,.6) inset; }
 .scroll-cue::after { content: ''; position: absolute; left: 50%; top: 8px; width: 4px; height: 8px; margin-left: -2px; border-radius: 2px; background: var(--magenta); animation: cue 1.8s infinite; }
 @keyframes cue { to { transform: translateY(14px); opacity: 0; } }
 
@@ -133,7 +154,7 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 .glow-m { color: var(--magenta); text-shadow: 0 0 24px rgba(255,46,136,.6); }
 
 /* 출몰 귀신 (레퍼런스의 주인공 캐릭터 줄) */
-.cast { background: linear-gradient(180deg, var(--bg), var(--bg2) 50%, var(--bg)); overflow: hidden; }
+.cast { background: linear-gradient(180deg, transparent, rgba(255,255,255,.22) 50%, transparent); overflow: hidden; }
 .cast::before { content: ''; position: absolute; inset: 0; background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400"><path d="M0 400 V300 h60 v-80 h40 v80 h50 v-140 h30 v-30 h20 v30 h30 v170 h60 v-110 h80 v110 h40 v-200 h20 v-40 h10 v40 h20 v200 h70 v-90 h60 v90 h50 v-160 h40 v160 h60 v-60 h90 v60 h40 v-120 h30 v-50 h10 v50 h30 v120 h70 v-80 h50 v180 Z" fill="%235f9e0e" opacity=".45"/></svg>') bottom / 1200px repeat-x; opacity: .9; pointer-events: none; }
 .cast-list { position: relative; max-width: 1200px; margin: 0 auto; display: grid; gap: clamp(28px, 5vw, 56px); }
 .cast-row { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: clamp(20px, 4vw, 56px); }
@@ -145,25 +166,25 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 .cast-text { display: grid; gap: 14px; align-content: center; }
 .cast-text .where { color: var(--paper); background: var(--ink) !important; display: inline-flex; align-items: center; gap: 8px; width: fit-content; padding: 6px 12px; border-radius: 999px; background: rgba(0,168,77,.18); box-shadow: 0 0 0 1px rgba(0,168,77,.7) inset; font-size: .9rem; }
 .cast-text h3 { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1; color: var(--text); text-shadow: 3px 3px 0 var(--rc, var(--cyan)); }
-.cast-text p { color: #22330a; line-height: 1.75; max-width: 34em; }
+.cast-text p { color: #2a1f5c; line-height: 1.75; max-width: 34em; }
 .rar { box-shadow: 0 0 0 1.5px var(--ink); display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: .8rem; font-weight: 700; letter-spacing: .1em; color: var(--ink); background: var(--rc); width: fit-content; }
 .r-common { --rc: var(--r-common); }
 .r-rare { --rc: var(--r-rare); }
 .r-legend { --rc: var(--r-legend); }
 
 /* 게임 방법 */
-.how { background: radial-gradient(80% 60% at 50% 0%, var(--bg3), transparent 70%), var(--bg); }
+.how { background: radial-gradient(80% 60% at 50% 0%, rgba(216,241,255,.7), transparent 70%); }
 .steps { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; counter-reset: st; }
 @media (max-width: 980px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .steps { grid-template-columns: 1fr; } }
-.step { position: relative; padding: 26px 22px 24px; border-radius: 22px; background: linear-gradient(160deg, #24104a, #12061f); box-shadow: 0 20px 40px -20px rgba(42,28,0,.6); overflow: hidden; }
+.step { position: relative; padding: 26px 22px 24px; border-radius: 22px; background: linear-gradient(160deg, #24104a, #12061f); box-shadow: 0 20px 40px -20px rgba(40,16,120,.6); overflow: hidden; }
 .step::before { counter-increment: st; content: counter(st); position: absolute; right: 14px; top: -8px; font-family: var(--serif); font-size: 6rem; line-height: 1; color: var(--sc); opacity: .22; }
 .step svg { width: 54px; height: 54px; color: var(--sc); filter: drop-shadow(0 0 12px var(--sc)); }
 .step h3 { margin-top: 18px; font-size: 1.6rem; }
 .step p { margin-top: 10px; color: var(--muted); line-height: 1.65; font-size: .95rem; }
 
 /* 보드 미리보기 */
-.preview { overflow: hidden; background: linear-gradient(180deg, var(--bg), var(--bg2) 50%, var(--bg)); }
+.preview { overflow: hidden; background: linear-gradient(180deg, transparent, rgba(139,92,246,.18) 50%, transparent); }
 .preview-stage { height: clamp(360px, 60vw, 620px); perspective: 1200px; display: grid; place-items: center; }
 .preview-board { width: 640px; height: 640px; transform: rotateX(58deg) rotateZ(0deg); animation: spin 40s linear infinite; transform-style: preserve-3d; }
 @keyframes spin { to { transform: rotateX(58deg) rotateZ(360deg); } }
@@ -173,7 +194,7 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 .strip { display: flex; gap: 14px; overflow-x: auto; padding: 8px clamp(16px, 4vw, 48px) 24px; scroll-snap-type: x mandatory; }
 .strip > * { scroll-snap-align: start; flex: none; }
 .strip > .gcard { width: 180px; }
-.footer { padding: 64px clamp(16px, 4vw, 48px) 48px; text-align: center; display: grid; justify-items: center; gap: 18px; background: radial-gradient(70% 80% at 50% 100%, rgba(255,46,136,.3), transparent 70%), var(--bg); }
+.footer { padding: 64px clamp(16px, 4vw, 48px) 48px; text-align: center; display: grid; justify-items: center; gap: 18px; background: radial-gradient(70% 80% at 50% 100%, rgba(139,92,246,.45), transparent 70%), linear-gradient(180deg, transparent, rgba(60,20,140,.18)); }
 .footer h2 { font-size: clamp(2.2rem, 7vw, 4.6rem); }
 .footer small { color: var(--muted); max-width: 46em; line-height: 1.7; }
 
@@ -214,7 +235,7 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 .lore p { color: #e7dcff; line-height: 1.75; font-size: .95rem; }
 
 /* ═══ 게임 화면 ═══ */
-.play { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr auto; background: radial-gradient(120% 80% at 50% 0%, var(--bg3), var(--bg) 55%, var(--bg2)); overflow: hidden; }
+.play { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr auto; background: radial-gradient(70% 50% at 15% 10%, rgba(126,224,255,.9), transparent 70%), radial-gradient(60% 50% at 90% 20%, rgba(196,140,255,.85), transparent 70%), linear-gradient(170deg, #9edcff, #b3c4ff 45%, #a787ff); overflow: hidden; }
 .hud { position: relative; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 12px clamp(10px, 3vw, 24px); flex-wrap: wrap; }
 .hud .back { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--ink); display: grid; place-items: center; text-decoration: none; color: var(--paper); }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: var(--ink); box-shadow: 0 0 0 1px rgba(255,255,255,.1) inset; font-size: .9rem; white-space: nowrap; }
@@ -279,13 +300,15 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 .tile.pick { cursor: pointer; animation: pulse 1.2s infinite; }
 @keyframes pulse { 50% { filter: brightness(1.4); } }
 .lines { position: relative; z-index: 1; display: flex; justify-content: center; gap: 2px; padding-bottom: 6px; background: rgba(13,4,24,.92); }
-.lines i { width: 14px; height: 14px; border-radius: 50%; font-size: 9px; font-style: normal; font-weight: 700; line-height: 14px; text-align: center; color: #fff; }
+.lines i { min-width: 14px; height: 14px; padding: 0 3px; border-radius: 999px; font-size: 9px; font-style: normal; font-weight: 700; line-height: 14px; text-align: center; color: #fff; }
+.lines i.more { background: #12061f; }
 .pawn { position: absolute; left: 0; top: 0; width: 64px; height: 76px; transform-origin: 50% 100%; transition: transform .28s cubic-bezier(.3,1.6,.5,1); pointer-events: none; z-index: 5; }
-.pawn .puppy { filter: drop-shadow(0 0 8px rgba(255,46,136,.8)) drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
+/* 3D로 기운 판 위에서 filter 를 쓰면 네모난 얼룩이 생겨서, 발밑 빛은 따로 그려요 */
+.pawn::before { content: ''; position: absolute; left: 50%; bottom: -4px; width: 78px; height: 26px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255,46,136,.75), transparent); pointer-events: none; }
 .pawn.hop { animation: hop .28s ease-out; }
-.ctl { position: relative; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, rgba(255,214,10,.95) 40%); flex-wrap: wrap; }
+.ctl { position: relative; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, rgba(186,176,255,.92) 40%); flex-wrap: wrap; }
 .ctl .msg { width: 100%; text-align: center; color: var(--muted); font-size: .92rem; min-height: 1.3em; }
-.ctl .msg.good { color: #0a6b3a; font-weight: 700; }
+.ctl .msg.good { color: #065f46; font-weight: 700; }
 .ctl .msg.bad { color: #b32200; font-weight: 700; }
 
 /* 3D 주사위 */
@@ -299,7 +322,7 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 .die3 .f2 { transform: rotateY(90deg) translateZ(42px); } .die3 .f5 { transform: rotateY(-90deg) translateZ(42px); }
 .die3 .f3 { transform: rotateX(90deg) translateZ(42px); } .die3 .f4 { transform: rotateX(-90deg) translateZ(42px); }
 .dice-sum { margin-top: 18px; text-align: center; font-family: var(--serif); font-size: 3rem; color: var(--text); text-shadow: 3px 3px 0 var(--magenta); animation: pop .4s; }
-.dice-sum small { display: block; font-family: var(--sans); font-size: 1rem; color: #5a12d6; text-shadow: none; font-weight: 700; }
+.dice-sum small { display: block; font-family: var(--sans); font-size: 1rem; color: #4a1fd6; text-shadow: none; font-weight: 700; }
 
 /* 칸 결과 시트 */
 .sheet-back.fixed { position: fixed; z-index: 30; }
@@ -375,10 +398,10 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 .dex-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 26px; }
 .dex-head h1 { font-size: clamp(2.6rem, 7vw, 4.6rem); }
 .filters { display: flex; flex-wrap: wrap; gap: 6px; }
-.filters button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: rgba(42,28,0,.1); color: var(--text); font-size: .9rem; }
+.filters button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: rgba(40,16,120,.1); color: var(--text); font-size: .9rem; }
 .filters button[aria-pressed='true'] { background: var(--magenta); color: var(--ink); font-weight: 700; }
 .dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, 44vw), 1fr)); gap: 14px; }
-.progress { height: 8px; border-radius: 4px; background: rgba(42,28,0,.15); overflow: hidden; width: min(360px, 100%); }
+.progress { height: 8px; border-radius: 4px; background: rgba(40,16,120,.15); overflow: hidden; width: min(360px, 100%); }
 .progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--magenta), var(--gold)); }
 
 /* 축하 (lib/celebrate.js) */
@@ -397,13 +420,13 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 @keyframes hop2 { 40% { translate: 0 -26px; } }
 .pawn.hop-0 { animation: hop .26s ease-out; }
 .pawn.rival { z-index: 4; }
-.pawn.rival .puppy { filter: drop-shadow(0 0 8px var(--rc)) drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
+.pawn.rival::before { background: radial-gradient(closest-side, var(--rc), transparent); opacity: .8; }
 .tile.taken .pic { filter: grayscale(1) brightness(.45); }
 .tile.taken::after { content: 'AI 포획'; position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%) rotate(-12deg); padding: 2px 8px; border: 2px solid #fff; border-radius: 6px; font-size: 13px; font-weight: 800; color: #fff; background: rgba(0,0,0,.55); white-space: nowrap; pointer-events: none; }
 .pawn.hop-1 { animation: hop2 .26s ease-out; }
 
 /* 영상 섹션 */
-.film { background: linear-gradient(180deg, var(--bg), #12061f 18%, #12061f 82%, var(--bg)); color: var(--paper); --muted: var(--muted-l); }
+.film { background: linear-gradient(180deg, transparent, #12061f 18%, #12061f 82%, transparent); color: var(--paper); --muted: var(--muted-l); }
 .film-frame { position: relative; max-width: 1200px; margin: 0 auto; border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 2px rgba(255,204,0,.5), 0 40px 100px rgba(0,0,0,.7); }
 .film-frame video { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #000; }
 .film-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; background: linear-gradient(180deg, transparent, rgba(0,0,0,.75)); color: var(--paper); font-size: .9rem; flex-wrap: wrap; }
@@ -411,7 +434,7 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 .mode-grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 1000px) { .mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .mode-grid { grid-template-columns: 1fr; } }
-.mode { position: relative; display: flex; min-height: 420px; border-radius: 22px; overflow: hidden; text-decoration: none; color: var(--paper); background: #12061f; box-shadow: 0 0 0 2px var(--mc), 0 24px 50px -20px rgba(42,28,0,.6); transition: transform .2s; }
+.mode { position: relative; display: flex; min-height: 420px; border-radius: 22px; overflow: hidden; text-decoration: none; color: var(--paper); background: #12061f; box-shadow: 0 0 0 2px var(--mc), 0 24px 50px -20px rgba(40,16,120,.6); transition: transform .2s; }
 .mode:hover { transform: translateY(-6px); }
 .mode img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; opacity: .75; transition: transform .6s; }
 .mode:hover img { transform: scale(1.06); }
@@ -437,7 +460,7 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 .picker p { color: var(--muted); line-height: 1.7; max-width: 44em; }
 .picker-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 720px) { .picker-grid { grid-template-columns: 1fr; } }
-.persona { display: grid; gap: 6px; text-align: left; padding: 22px 20px; border: 0; border-radius: 20px; background: #12061f; color: var(--paper); box-shadow: inset 0 0 0 2px var(--pc), 0 18px 40px -18px rgba(42,28,0,.6); transition: transform .15s; }
+.persona { display: grid; gap: 6px; text-align: left; padding: 22px 20px; border: 0; border-radius: 20px; background: #12061f; color: var(--paper); box-shadow: inset 0 0 0 2px var(--pc), 0 18px 40px -18px rgba(40,16,120,.6); transition: transform .15s; }
 .persona:hover { transform: translateY(-4px); }
 .persona b { font-family: var(--serif); font-weight: 400; font-size: 1.8rem; color: var(--pc); }
 .persona small { color: var(--muted-l); font-weight: 700; }
@@ -450,10 +473,10 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 .yplayer b { font-family: var(--serif); font-weight: 400; font-size: 1.3rem; color: var(--pc); }
 .yplayer small { color: var(--muted-l); }
 .yplayer span { font-size: .9rem; }
-.yut-side .log { background: rgba(18,6,31,.08); border-radius: 14px; padding: 10px 12px; color: var(--text); max-height: 180px; }
+.yut-side .log { background: rgba(255,255,255,.35); border-radius: 14px; padding: 10px 12px; color: var(--text); max-height: 180px; }
 .yut-side .log .good { color: #0a6b3a; } .yut-side .log .bad { color: #b32200; }
 /* 윷판 */
-.yut-board { position: relative; width: min(100%, 620px, calc(100svh - 160px)); aspect-ratio: 1; margin: 0 auto; border-radius: 24px; background: radial-gradient(70% 70% at 50% 50%, #7a2bff, #3a0f9c 70%); box-shadow: 0 0 0 6px var(--magenta), 0 0 0 10px #12061f, 0 30px 80px rgba(42,28,0,.5); }
+.yut-board { position: relative; width: min(100%, 620px, calc(100svh - 160px)); aspect-ratio: 1; margin: 0 auto; border-radius: 24px; background: radial-gradient(70% 70% at 50% 50%, #7a2bff, #3a0f9c 70%); box-shadow: 0 0 0 6px var(--magenta), 0 0 0 10px #12061f, 0 30px 80px rgba(40,16,120,.5); }
 .yut-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
 .yut-lines line { stroke: rgba(255,243,214,.55); stroke-width: .7; stroke-dasharray: 1.2 1.2; }
 .ynode { position: absolute; width: 8.5%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #1d0a44; box-shadow: inset 0 0 0 2px rgba(255,243,214,.55); display: grid; place-items: center; }
@@ -477,7 +500,7 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 .pending button { min-height: 44px; min-width: 60px; border-radius: 999px; border: 0; background: rgba(18,6,31,.12); color: var(--text); font-family: var(--serif); font-size: 1.2rem; }
 .pending button[aria-pressed='true'] { background: var(--gold); color: var(--ink); box-shadow: 0 0 0 2px #12061f inset; }
 /* 사다리 판 */
-.lad-board { position: relative; width: min(100%, 640px, calc(100svh - 150px)); aspect-ratio: 1; margin: 0 auto; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); grid-template-rows: repeat(10, minmax(0, 1fr)); border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 6px var(--magenta), 0 0 0 10px #12061f, 0 30px 80px rgba(42,28,0,.5); }
+.lad-board { position: relative; width: min(100%, 640px, calc(100svh - 150px)); aspect-ratio: 1; margin: 0 auto; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); grid-template-rows: repeat(10, minmax(0, 1fr)); border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 6px var(--magenta), 0 0 0 10px #12061f, 0 30px 80px rgba(40,16,120,.5); }
 .lcell { position: relative; background: #3a0f9c; color: rgba(255,243,214,.7); font-size: clamp(8px, 1.5vw, 12px); font-weight: 700; }
 .lcell.alt { background: #4f17c4; }
 .lcell span { position: absolute; left: 4px; top: 2px; z-index: 1; }
@@ -577,3 +600,11 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
   .hero-inner { padding-bottom: 28px; align-self: end; }
   .trailer { position: relative; left: auto; bottom: auto; justify-self: center; margin: 0 auto 130px; width: min(300px, 80vw); }
 }
+
+.ylabel.yst { padding: 1px 6px; border-radius: 999px; background: rgba(18,6,31,.85); color: #fff; font-size: clamp(8px, 1.3vw, 11px); font-weight: 600; z-index: 3; }
+.sec-head h2 .accent { background: linear-gradient(90deg, #2563eb, #7c3aed, #c026d3); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* 밝은 바탕 위 제목에 은은한 빛 */
+.sec-head h2, .dex-head h1 { text-shadow: 0 2px 0 rgba(255,255,255,.55), 0 10px 30px rgba(124,58,237,.25); }
+
+.fortune-teaser { display: grid; justify-items: start; gap: 4px; }
+.fortune-teaser .sec-head { margin-bottom: 14px; }

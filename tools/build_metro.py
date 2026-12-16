@@ -172,9 +172,10 @@ for k, v in old['stations'].items():
     if v.get('ghost'):
         ghost_of[n] = v['ghost']
 
-# 2호선은 보드 칸 설명을 그대로
-board_src = open(f'{ROOT}/client/src/game/board.js', encoding='utf8').read()
-for name, who, why in re.findall(r"\['([^']+)', \[[^\]]*\], '([^']+)'(?:, '([^']*)')?\]", board_src):
+# 2호선 역은 예전 2호선 보드의 배치와 설명을 그대로
+# (예전 2호선 보드의 배치를 tools/line2_board.json 에 그대로 남겨 두었어요. 지금 보드는 전 노선 순환판이에요)
+for row in json.load(open(f'{ROOT}/tools/line2_board.json', encoding='utf8')):
+    name, who, why = row['name'], row['who'], row['why']
     if who in ('omen', 'rest'):  # 보드의 점괘 칸·쉼터 칸
         kind_of[name] = 'event' if who == 'omen' else 'rest'
         ghost_of.pop(name, None)

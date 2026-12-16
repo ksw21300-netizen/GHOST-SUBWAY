@@ -1,6 +1,7 @@
 // 윷놀이 귀신판: 말 4개, 지름길(모서리·방), 잡기, 업기, 원귀 자리
 import GHOSTS from '../data/ghosts.json';
 import { jo } from '../lib/josa.js';
+import { pickStations, STATION_NAMES } from './network.js';
 
 export const THROWS = { 1: '도', 2: '개', 3: '걸', 4: '윷', 5: '모' };
 export const AGAIN = new Set([4, 5]);           // 윷·모는 한 번 더
@@ -61,21 +62,23 @@ export const PERSONAS = {
   rush: { name: '두억', title: '돌격형 퇴마사', capture: 30, danger: 2, ghost: 4, shortcut: 18, finish: 60, stack: 2, color: '#00e7ff' },
 };
 
-const HAUNT_NODES = ['o3', 'o8', 'a2', 'b2', 'o13', 'o17', 'C'];
+// 원귀 자리 12곳 (예전 7곳보다 많아요). 가운데 '방'은 늘 전설, 그 밖에 전설 2·희귀 4·보통 5
+export const HAUNT_NODES = ['o2', 'o4', 'o7', 'o9', 'a2', 'b2', 'o12', 'o14', 'o17', 'o19', 'a3', 'C'];
 
 export function newYut({ ai = 'aggressive', rng = Math.random } = {}) {
-  const pool = [...GHOSTS].sort(() => rng() - 0.5);
-  const legend = pool.find((g) => g.rarity === 'legend');
-  const others = pool.filter((g) => g !== legend);
-  const haunts = {};
-  HAUNT_NODES.forEach((n, i) => { haunts[n] = n === 'C' ? legend.code : others[i].code; });
+  // 서울 전 노선의 역에서 원귀를 골라 윷판 자리에 앉혀요
+  const picks = pickStations(HAUNT_NODES.length, rng, { legend: 3, rare: 4 });
+  const legend = picks.find((p) => p.rarity === 'legend');
+  const others = picks.filter((p) => p !== legend).sort(() => rng() - 0.5);
+  const haunts = {}; const stations = {};
+  HAUNT_NODES.forEach((n) => { const p = n === 'C' ? legend : others.pop(); haunts[n] = p.code; stations[n] = p.name; });
   const persona = PERSONAS[ai];
   return {
     players: [
       { id: 'me', name: '나', color: '#ff2e88', ai: null, pieces: Array.from({ length: PIECES }, () => ({ node: null, route: null })), ghosts: [] },
       { id: 'cpu', name: persona.name, title: persona.title, color: persona.color, ai, pieces: Array.from({ length: PIECES }, () => ({ node: null, route: null })), ghosts: [] },
     ],
-    turn: 0, pending: [], canThrow: true, haunts, winner: null, log: [], encounter: null, round: 1,
+    turn: 0, pending: [], canThrow: true, haunts, stations, winner: null, log: [], encounter: null, round: 1,
   };
 }
 
@@ -202,6 +205,7 @@ export function isValidYutSave(s) {
   if (!Array.isArray(g.pending) || !g.pending.every((v) => Object.hasOwn(THROWS, v))) return false;
   if (typeof g.canThrow !== 'boolean' || !Array.isArray(g.log) || !g.haunts || typeof g.haunts !== 'object') return false;
   if (!Object.entries(g.haunts).every(([n, c]) => Object.hasOwn(NODES, n) && CODES.has(c))) return false;
+  if (g.stations != null && (typeof g.stations !== 'object' || !Object.entries(g.stations).every(([n, st]) => Object.hasOwn(NODES, n) && STATION_NAMES.has(st)))) return false;
   if (s.haunt != null && !(Object.hasOwn(NODES, s.haunt.node) && g.haunts[s.haunt.node] === s.haunt.code)) return false;
   return true;
 }

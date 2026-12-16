@@ -69,3 +69,11 @@ export async function reportCatch(code, station) {
     }
   } catch { /* 서버 없이도 게임은 계속돼요 */ }
 }
+
+// 오늘 받은 운세: 원귀를 잡을 때마다 한 장씩 (날이 바뀌면 새로 모아요)
+export function addFortune(code, day = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)) {
+  setState((s) => {
+    const cur = s.fortunes?.day === day ? s.fortunes.list : [];
+    return { ...s, fortunes: { day, list: cur.includes(code) ? cur : [...cur, code].slice(-30) } };
+  });
+}

@@ -2,11 +2,13 @@
 import GHOSTS from '../data/ghosts.json';
 import { PERSONAS } from './yut.js';
 import { jo } from '../lib/josa.js';
+import { pickStations, STATION_NAMES } from './network.js';
 
 export const SIZE = 100;
 export const LADDERS = { 4: 25, 13: 46, 33: 49, 42: 63, 50: 69, 62: 81, 74: 92 };
 export const SERPENTS = { 27: 5, 40: 3, 43: 18, 54: 31, 66: 45, 76: 58, 89: 53, 99: 41 };
-export const GHOST_SQ = [9, 17, 23, 36, 47, 58, 71, 84, 95];
+// 원귀 칸 14곳 (예전 9곳보다 많아요). 서울 전 노선의 역에서 골라요: 전설 3·희귀 5·보통 6
+export const GHOST_SQ = [7, 9, 17, 23, 29, 36, 47, 52, 58, 68, 71, 79, 84, 95];
 export const BONUS = 3;          // 원귀를 잡으면 앞으로 3칸
 
 // 칸 번호 → 격자 위치 (1은 왼쪽 아래, 지그재그)
@@ -17,12 +19,15 @@ export function cell(n) {
 }
 
 export function newLadder({ ais = ['careful'], rng = Math.random } = {}) {
-  const pool = [...GHOSTS].sort(() => rng() - 0.5);
-  const ghosts = {};
-  GHOST_SQ.forEach((sq, i) => { ghosts[sq] = pool[i].code; });
+  const picks = pickStations(GHOST_SQ.length, rng, { legend: 3, rare: 5 });
+  // 위로 갈수록 센 원귀 (전설은 높은 칸에)
+  const order = { common: 0, rare: 1, legend: 2 };
+  picks.sort((a, b) => order[a.rarity] - order[b.rarity] || rng() - 0.5);
+  const ghosts = {}; const stations = {};
+  GHOST_SQ.forEach((sq, i) => { ghosts[sq] = picks[i].code; stations[sq] = picks[i].name; });
   const players = [{ id: 'me', name: '나', color: '#ff2e88', ai: null, pos: 0, ghosts: [] },
     ...ais.map((a, i) => ({ id: `cpu${i}`, name: PERSONAS[a].name, title: PERSONAS[a].title, color: PERSONAS[a].color, ai: a, pos: 0, ghosts: [] }))];
-  return { players, turn: 0, ghosts, winner: null, log: [], lastRoll: null, round: 1 };
+  return { players, turn: 0, ghosts, stations, winner: null, log: [], lastRoll: null, round: 1 };
 }
 const push = (g, text, extra = {}) => ({ ...g, log: [{ text, ...extra }, ...g.log].slice(0, 80) });
 
@@ -81,6 +86,7 @@ export function isValidLadderSave(s) {
   if (!g.players.every((p) => p && isInt(p.pos, 0, SIZE - 1) && Array.isArray(p.ghosts) && p.ghosts.every((c) => CODES.has(c)))) return false;
   if (!isInt(g.turn, 0, g.players.length - 1) || !isInt(g.round, 1, 100000) || !Array.isArray(g.log)) return false;
   if (!g.ghosts || typeof g.ghosts !== 'object' || !Object.entries(g.ghosts).every(([sq, c]) => GHOST_SQ.includes(Number(sq)) && CODES.has(c))) return false;
+  if (g.stations != null && (typeof g.stations !== 'object' || !Object.entries(g.stations).every(([sq, st]) => GHOST_SQ.includes(Number(sq)) && STATION_NAMES.has(st)))) return false;
   if (s.haunt != null && !(g.turn === 0 && g.ghosts[g.players[0].pos] === s.haunt.code)) return false;
   return true;
 }

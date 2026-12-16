@@ -25,7 +25,7 @@ export default function GhostDetail({ g, count, onClose }) {
         {g.pending
           ? <p className="station-why">맞는 그림이 아직 없어 게임에는 나오지 않아요. 새 그림이 들어오면 바로 출몰해요.</p>
           : at
-            ? <p className="station-why"><b>2호선 {at.name}역 상주</b>{at.why && <span>{at.why}</span>}</p>
+            ? <p className="station-why"><b>{at.name}역 상주</b>{at.why && <span>{at.why}</span>}</p>
             : <p className="station-why"><b>떠돌이 원귀</b><span>어느 역에서든 불쑥 나타나요.</span></p>}
         <div className="lore">
           {[['정체', g.what], ['생김새', g.looks], ['하는 짓', g.does], ['전해지는 이야기', g.story], ['알아 두기', g.tip]].filter(([, v]) => v).map(([k, v]) => (

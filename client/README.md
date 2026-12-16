@@ -1,5 +1,7 @@
 # Ghost Subway (고스트 서브웨이) · 화면 (client/)
 
+> 12월 16일 (4): 원귀를 잡으면 **오늘의 운세** 카드가 열려요 (원귀 175종마다 다른 카드, `lib/fortune.js`, `data/fortunes.json`, `#/fortune`). 마블은 **서울 17개 노선이 모두 지나는 순환판**으로 바꾸고(`game/board.js` 가 `data/metro.json` 에서 만들어요), 윷놀이(원귀 자리 7→12)·사다리(9→14)는 판마다 전 노선의 역에서 원귀를 뽑아요(`game/network.js`). 전설·희귀 비중을 높여 더 어려워졌어요. 모든 페이지를 하늘색·보라색 오로라 배경으로 바꾸고, 메인에 **퇴마단 영상관**(영상 4편, `components/HomeTheater.jsx`)을 넣었어요.
+
 > 12월 16일 (3): 웹사이트 구축 스킬 기본형(회원제)으로 재구성. 폴더를 `server/`(models·controllers·routes) + `client/` 로 정리하고 예전 어린이판은 `archive/` 로 옮겼어요. 회원가입·로그인(자동 로그인)·내 기록·관리자 대시보드를 넣고, 로그인하면 도감이 계정에 저장돼요(`api/client.js`, `context/AuthContext.jsx`). 역 안내도를 서울을 지나는 17개 노선 323개 역의 전체 노선도로 다시 만들었어요(`pages/Stations.jsx`, `components/MetroMap.jsx`, `data/metro.json`). 보드게임 말을 견종이 다른 강아지 네 마리로 바꿨어요(`components/Puppy.jsx`). 홈 영상을 1080p 로 다시 만들고, 글씨의 색 번짐·깜빡임과 영상 위 색 안개를 걷어 또렷하게 했어요.
 
 > 12월 16일 (2): 영상 없던 7종과 틀린 영상 3종(구미호·이수약우·인두조수)을 새로 만들어 175종 모두 영상이 있어요. 게임 문장의 '이(가)·을(를)' 을 받침에 맞게 고쳤어요(`lib/josa.js`).

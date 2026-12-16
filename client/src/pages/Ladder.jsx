@@ -10,7 +10,8 @@ import { clearSave, loadSave, writeSave } from '../lib/saves.js';
 import { ghostImg } from '../lib/route.js';
 import { sfx } from '../lib/sound.js';
 import { buzz } from '../lib/haptics.js';
-import { setState, reportCatch } from '../lib/store.js';
+import { setState, reportCatch, addFortune } from '../lib/store.js';
+import FortuneSheet from '../components/Fortune.jsx';
 import Puppy, { BREEDS, breedOf } from '../components/Puppy.jsx';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -51,6 +52,7 @@ export default function Ladder() {
   const [dice, setDice] = useState([0, 0]); const [spinKey, setSpinKey] = useState(0); const [diceOn, setDiceOn] = useState(false);
   const [busy, setBusy] = useState(!!saved?.haunt); // 원귀 포획 중에 나갔으면 그 창부터 다시
   const [haunt, setHaunt] = useState(saved?.haunt ?? null); const [hunt, setHunt] = useState(null);
+  const [fortune, setFortune] = useState(null); // 포획하면 보여 줄 오늘의 운세 (원귀 코드)
   const gRef = useRef(g); gRef.current = g;
 
   // 판이 바뀔 때마다 저장, 끝나면 지워요
@@ -88,19 +90,19 @@ export default function Ladder() {
 
   async function afterHaunt(caught) {
     const { code } = haunt; setHaunt(null); setHunt(null);
-    if (caught) { setState((s) => ({ ...s, dex: { ...s.dex, [code]: (s.dex[code] || 0) + 1 } })); reportCatch(code, '이무기 사다리'); }
+    if (caught) { setState((s) => ({ ...s, dex: { ...s.dex, [code]: (s.dex[code] || 0) + 1 } })); reportCatch(code, gRef.current.stations?.[haunt.sq] ? `${gRef.current.stations[haunt.sq]}역` : '이무기 사다리'); addFortune(code); setFortune(code); }
     const rr = L.resolveGhost(gRef.current, caught);
     if (rr.ev) await moveVisual(0, { path: [], ...rr.ev });
     setG(L.nextTurn(rr.game)); setBusy(false);
   }
 
   useEffect(() => {
-    if (!g || g.winner || g.turn === 0 || haunt) return;
+    if (!g || g.winner || g.turn === 0 || haunt || fortune) return;
     let alive = true;
     (async () => { setBusy(true); await sleep(700); if (alive) { await turnFor(gRef.current.turn); setBusy(false); } })();
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g?.turn, g?.round, g?.winner]);
+  }, [g?.turn, g?.round, g?.winner, fortune]);
 
   if (!g) {
     return (
@@ -131,7 +133,7 @@ export default function Ladder() {
             const n = 100 - k; const c = L.cell(n); const gc = g.ghosts[n];
             return (
               <div key={n} className={`lcell${(c.row + c.col) % 2 ? ' alt' : ''}${L.LADDERS[n] ? ' up' : ''}${L.SERPENTS[n] ? ' down' : ''}`} style={{ gridRow: c.row + 1, gridColumn: c.col + 1 }}>
-                {gc && <img src={ghostImg(gc, true)} alt={`${GHOST_BY_CODE[gc].name} 칸`} className={`r-${GHOST_BY_CODE[gc].rarity}`} />}
+                {gc && <img src={ghostImg(gc, true)} alt={`${GHOST_BY_CODE[gc].name} 칸${g.stations?.[n] ? ` (${g.stations[n]}역)` : ''}`} title={g.stations?.[n] ? `${g.stations[n]}역 · ${GHOST_BY_CODE[gc].name}` : GHOST_BY_CODE[gc].name} className={`r-${GHOST_BY_CODE[gc].rarity}`} />}
                 <span>{n}</span>
               </div>
             );
@@ -151,8 +153,9 @@ export default function Ladder() {
           <div className="log" aria-live="polite">{g.log.slice(0, 7).map((l, i) => <p key={i} className={l.good ? 'good' : l.good === false ? 'bad' : ''}>{l.text}</p>)}</div>
         </aside>
       </div>
-      {haunt && !hunt && <HauntSheet code={haunt.code} place={`사다리 ${haunt.sq}칸`} onHunt={() => setHunt(makeEncounter(haunt.code, 0, { ...newGame(), talismans: 5 }))} onSkip={() => afterHaunt(false)} />}
+      {haunt && !hunt && <HauntSheet code={haunt.code} place={g.stations?.[haunt.sq] ? `사다리 ${haunt.sq}칸 · ${g.stations[haunt.sq]}역` : `사다리 ${haunt.sq}칸`} onHunt={() => setHunt(makeEncounter(haunt.code, 0, { ...newGame(), talismans: 5 }))} onSkip={() => afterHaunt(false)} />}
       {hunt && <ArHunt encounter={hunt} onDone={(r) => afterHaunt(r.hits >= hunt.hits)} />}
+      {fortune && <FortuneSheet code={fortune} onClose={() => setFortune(null)} />}
       {g.winner && <Review title={g.winner === 'me' ? '승천! 100칸에 가장 먼저 올랐어요' : `${g.players.find((p) => p.id === g.winner).name}의 승천`} players={g.players} lines={summarize(g.log, g.players)} onAgain={() => start(cfg)} />}
     </div>
   );

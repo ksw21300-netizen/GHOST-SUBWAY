@@ -27,14 +27,24 @@ test('원귀 175종이 모두 어느 역엔가 산다', () => {
   for (const s of Object.values(ST)) if (s.kind === 'ghost') assert.ok(GHOSTS.some((g) => g.code === s.ghost));
 });
 
-test('2호선 순환선은 보드게임 칸과 같은 순서·같은 원귀', () => {
+test('보드게임 전 노선 순환판: 역·원귀가 역 안내도와 같고, 서울 17개 노선이 모두 지난다', () => {
   const board = TILES.filter((t) => t.station);
-  const loop = METRO.lines.find((l) => l.id === '2').paths[0];
-  assert.deepEqual(loop.slice(0, -1), board.map((t) => t.name));
+  assert.equal(board.length, 43);
   for (const t of board) {
+    assert.ok(ST[t.name], t.name);
+    assert.deepEqual(t.lines, ST[t.name].lines, t.name);
     if (t.type === 'ghost') assert.equal(ST[t.name].ghost, t.ghost, t.name);
     else assert.equal(ST[t.name].kind, t.type === 'omen' ? 'event' : 'rest', t.name);
   }
+  const lines = new Set(board.flatMap((t) => t.lines));
+  for (const l of METRO.lines.filter((x) => x.paths.length)) assert.ok(lines.has(l.id), l.name);
+});
+
+test('2호선 역의 원귀 배치는 예전 2호선 보드와 같다', () => {
+  const loop = METRO.lines.find((l) => l.id === '2').paths[0];
+  assert.equal(loop.length, 44); // 시청 → … → 충정로 → 시청
+  assert.equal(ST['신촌'].ghost, GHOSTS.find((g) => g.catalogName === '빨간 마스크').code);
+  assert.equal(ST['상왕십리'].kind, 'event');
 });
 
 test('이름 바뀐 역·같은 이름 다른 역을 바로잡았다', () => {
