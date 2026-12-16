@@ -44,7 +44,7 @@ export default function Top({ route }) {
             )}
           </span>
         ) : <a className="nav-d nav-login" href="#/login" aria-current={cur('/login')}>로그인</a>}
-        <a className="btn btn-hot" href="#/games">게임 시작</a>
+        <a className="btn btn-hot" href="#/lines">게임 시작</a>
         <button type="button" className="nav-burger" aria-expanded={menu} aria-controls="nav-links" aria-label={menu ? '메뉴 닫기' : '메뉴 열기'} onClick={() => setMenu((v) => !v)}>
           <span aria-hidden="true" />
         </button>

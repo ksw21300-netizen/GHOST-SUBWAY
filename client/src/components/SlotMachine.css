@@ -1,0 +1,38 @@
+/* ═══ 행운 슬롯 ═══ */
+.sl { --h: 92px; text-align: center; }
+.sl h2 { margin-bottom: 4px; }
+.sl-cabinet { position: relative; margin: 10px auto 4px; width: min(100%, 360px); padding: 30px 18px 22px; border-radius: 26px;
+  background: linear-gradient(160deg, #7c3aed, #3b0f9c 55%, #1c0752); box-shadow: inset 0 0 0 3px #ffcc00, inset 0 0 0 7px rgba(255,255,255,.18), 0 24px 60px -18px rgba(124,58,237,.9); }
+.sl-lights { position: absolute; inset: 8px 14px auto; display: flex; justify-content: space-between; }
+.sl-lights i { width: 9px; height: 9px; border-radius: 50%; background: #ffe38a; box-shadow: 0 0 8px #ffcc00; animation: sl-blink 1s steps(2) infinite; animation-delay: calc(var(--i) * 80ms); }
+@keyframes sl-blink { 50% { background: #ff2e88; box-shadow: 0 0 8px #ff2e88; } }
+.sl-reels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.sl-window { height: var(--h); overflow: hidden; border-radius: 14px; background: linear-gradient(180deg, #d9d2ff, #fff 30%, #fff 70%, #d9d2ff); box-shadow: inset 0 6px 12px rgba(0,0,0,.35), inset 0 -6px 12px rgba(0,0,0,.35); }
+.sl-strip { display: flex; flex-direction: column; }
+.sl-strip.run { animation: sl-roll var(--ms) cubic-bezier(.2,.7,.25,1.04) forwards; }
+@keyframes sl-roll { from { transform: translateY(0); } to { transform: translateY(calc(var(--n) * var(--h) * -1)); } }
+.sl-sym { height: var(--h); display: grid; place-items: center; font-size: 52px; line-height: 1; }
+.sl-sym.s-miss { font-family: var(--serif); font-size: 36px; color: #5b5b70; }
+.sl-line { position: absolute; left: 10px; right: 10px; top: calc(30px + var(--h) / 2); height: 2px; background: rgba(255,46,136,.55); pointer-events: none; }
+.sl-cabinet.win { box-shadow: inset 0 0 0 3px #00d68f, inset 0 0 0 7px rgba(255,255,255,.18), 0 0 40px rgba(0,214,143,.6); }
+.sl-cabinet.jackpot { animation: sl-jack 0.6s ease-in-out 3; box-shadow: inset 0 0 0 3px #ffcc00, inset 0 0 0 7px rgba(255,255,255,.3), 0 0 60px rgba(255,204,0,.9); }
+@keyframes sl-jack { 50% { transform: scale(1.04) rotate(-1deg); } }
+.sl-cabinet.bad { box-shadow: inset 0 0 0 3px #ff5a4f, inset 0 0 0 7px rgba(255,255,255,.12), 0 0 40px rgba(255,90,79,.6); }
+.sl-cabinet.miss { filter: saturate(.7); }
+.sl-result { min-height: 1.6em; margin: 10px 0 6px; font-weight: 700; font-size: 1.05rem; color: #fff; }
+.sl-table { list-style: none; margin: 6px auto 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; max-width: 420px; text-align: left; }
+.sl-table li { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.07); color: #f4e9ff; font-size: .85rem; }
+.sl-table li b { font-size: 1.15rem; }
+.sl-table li small { margin-left: auto; color: #c9b6ef; font-size: .74rem; text-align: right; }
+.sl-table li.bad small { color: #ffc58f; }
+@media (prefers-reduced-motion: reduce) { .sl-lights i, .sl-cabinet.jackpot { animation: none; } }
+
+/* 판 위 슬롯·꽝 칸 */
+.tile.t-slot { background: linear-gradient(160deg, #ff2e88, #7c3aed); --tc: #fff3a8; box-shadow: 0 0 0 3px #ffcc00 inset, 0 0 22px rgba(255,46,136,.6); }
+.tile.t-slot svg { color: #fff3a8; }
+.tile.t-blank { background: repeating-linear-gradient(135deg, #2a2440 0 10px, #221c36 10px 20px); color: #a59cc4; --tc: #8a80ad; }
+.tile.t-blank svg { color: #6f6690; }
+.board-center .line-logo { font-size: 70px; display: grid; justify-items: center; gap: 10px; }
+.board-center .line-logo .line-badge { display: grid; place-items: center; min-width: 120px; height: 120px; padding: 0 22px; border-radius: 999px; background: var(--lc); color: #fff; font-family: var(--sans); font-weight: 700; font-size: 58px; box-shadow: 0 0 0 8px #fff, 0 0 50px var(--lc); text-shadow: none; }
+.line-chip { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: inherit; }
+.line-chip i { font-style: normal; display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--lc); color: #fff; font-weight: 700; font-size: .75rem; }

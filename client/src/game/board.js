@@ -24,6 +24,8 @@ const STATIONS = ROUTE.map((name) => {
 });
 
 export const SPECIALS = {
+  slot: { name: '행운 슬롯', short: '슬롯머신', desc: '슬롯머신을 돌려 부적·승차권·도우미·보물 점수를 받아요' },
+  blank: { name: '꽝', short: '빈 선로', desc: '원귀가 모자라 비어 있는 칸. 아무 일도 없어요' },
   start: { name: '서브웨이 본부', short: '출발', desc: '지나갈 때마다 승차권 +2', corner: true },
   hell: { name: '저승 대기실', short: '홍살문', desc: '더블이 나오거나 부적 3장을 바쳐야 나와요', corner: true },
   shrine: { name: '만신당', short: '도우미', desc: '무녀가 도우미 카드를 내줘요', corner: true },
@@ -80,3 +82,81 @@ export function shortcutAt(i) {
 }
 // 방향을 공짜로 바꿀 수 있는 곳: 다른 노선으로 갈아탈 수 있는 역과 모서리
 export const isTransfer = (i) => (TILES[i].lines || []).length > 1 || !!TILES[i].corner;
+
+// ─────────────────────────────────────────────
+// 노선별 판: 고른 노선의 역으로 52칸을 채워요. 판 모양(모서리·특수 칸·저승 위치)은 전 노선판과 같아요.
+// - 역 칸: 그 노선의 역을 노선 순서대로. 역에 사는 원귀가 있으면 원귀 칸, 점괘·쉼터 역은 그대로
+// - 원귀가 모자라면 (역이 적거나, 같은 원귀가 두 역에 살면) 그 칸은 꽝
+// - 행운 슬롯 4칸: 슬롯머신으로 상품을 받아요
+export const ALL = 'all';
+const SLOT_AT = new Set([6, 17, 28, 37]); // 역 칸 번호 중 슬롯머신이 들어갈 자리 (판 네 변에 하나씩)
+const STATION_SLOTS = 43 - SLOT_AT.size;   // 39칸
+
+/** 노선의 역 이름 (본선 먼저, 지선은 이어서, 겹치는 역은 한 번만) */
+export function lineStations(id) {
+  const l = METRO.lines.find((x) => x.id === id); if (!l) return [];
+  const out = [];
+  for (const p of l.paths) for (const n of p) if (METRO.stations[n] && !out.includes(n)) out.push(n);
+  return out;
+}
+// 고를 수 있는 노선: 서울 안에 역이 있는 노선
+export const LINES = METRO.lines.filter((l) => lineStations(l.id).length > 0).map((l) => ({ id: l.id, name: l.name, short: l.short, color: l.color }));
+
+/** 많으면 고르게 덜어 내고, 적으면 고르게 흩어 놓아요. 길이 n 의 배열 (빈 자리는 null) */
+function spread(list, n) {
+  if (list.length >= n) return Array.from({ length: n }, (_, i) => list[Math.floor((i * list.length) / n)]);
+  const out = Array(n).fill(null);
+  list.forEach((x, i) => { out[Math.floor((i * n) / list.length)] = x; });
+  return out;
+}
+
+function makeLineTiles(id) {
+  const slots = spread(lineStations(id), STATION_SLOTS);
+  const used = new Set(); let k = 0;
+  return SEQ.map((x, index) => {
+    if (typeof x === 'string') return { index, type: x, ...SPECIALS[x] };
+    if (SLOT_AT.has(x)) return { index, type: 'slot', ...SPECIALS.slot };
+    const name = slots[k]; k += 1;
+    if (!name) return { index, type: 'blank', ...SPECIALS.blank };
+    const st = METRO.stations[name]; const lines = st.lines; const label = st.label || name;
+    if (st.kind === 'event') return { index, type: 'omen', name: label, lines, station: true };
+    if (st.kind === 'rest') return { index, type: 'rest', name: label, lines, station: true };
+    const g = GHOST_BY_CODE[st.ghost];
+    if (!g || used.has(st.ghost)) return { index, type: 'blank', name: label, short: '꽝', desc: SPECIALS.blank.desc, lines, station: true };
+    used.add(st.ghost);
+    return { index, type: 'ghost', name: label, lines, station: true, ghost: st.ghost, rarity: g.rarity,
+      why: st.why || `${label}역에 깃든 원귀. ${g.subtitle || g.what?.split('.')[0] || ''}`.trim() };
+  });
+}
+
+function summary(tiles) {
+  const ghosts = tiles.filter((t) => t.type === 'ghost');
+  const count = (r) => ghosts.filter((t) => t.rarity === r).length;
+  const pts = ghosts.reduce((a, t) => a + ({ common: 1, rare: 2, legend: 3 }[t.rarity] || 1), 0);
+  return { ghosts: ghosts.length, legend: count('legend'), rare: count('rare'), common: count('common'),
+    blank: tiles.filter((t) => t.type === 'blank').length, slot: tiles.filter((t) => t.type === 'slot').length,
+    stations: tiles.filter((t) => t.station).length, pts };
+}
+
+const cache = new Map();
+/** 판 하나: { id, name, short, color, tiles, shortcuts, wanderers, stats, goal } */
+export function getBoard(id = ALL) {
+  const key = id && id !== ALL && LINES.some((l) => l.id === id) ? id : ALL;
+  if (cache.has(key)) return cache.get(key);
+  const tiles = key === ALL ? TILES : makeLineTiles(key);
+  const line = LINES.find((l) => l.id === key);
+  const on = new Set(tiles.filter((t) => t.ghost).map((t) => t.ghost));
+  const stats = summary(tiles);
+  // 먼저 모아야 하는 보물 점수: 원귀가 적은 노선은 목표도 낮아요 (5~12점)
+  const goal = key === ALL ? 12 : Math.max(5, Math.min(12, Math.round(stats.pts / 3)));
+  const b = {
+    id: key, name: line ? line.name : '전 노선 순환', short: line ? line.short : '전체', color: line ? line.color : '#00a84d',
+    tiles, shortcuts: key === ALL ? SHORTCUTS : [], wanderers: GHOSTS.map((g) => g.code).filter((c) => !on.has(c)), stats, goal,
+  };
+  b.shortcutAt = (i) => { const s = b.shortcuts.find((c) => c.a === i || c.b === i); return s ? { ...s, to: s.a === i ? s.b : s.a } : null; };
+  b.isTransfer = (i) => (tiles[i].lines || []).length > 1 || !!tiles[i].corner;
+  cache.set(key, b);
+  return b;
+}
+/** 게임 상태에 맞는 판 (예전 저장은 전 노선판) */
+export const boardOf = (s) => getBoard(s?.line || ALL);

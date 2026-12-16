@@ -1,6 +1,6 @@
-import { TILES, LINE_COLORS, LINE_SHORT, LINE_NAME, gridPos, SHORTCUTS } from '../game/board.js';
+import { LINE_COLORS, LINE_SHORT, LINE_NAME, gridPos, getBoard } from '../game/board.js';
 import { ghostImg } from '../lib/route.js';
-import { IconBack, IconBells, IconHell, IconHellGo, IconHelper, IconOmen, IconRest, IconStart, IconTrain, IconTrap, Reaper, SealCircle } from './Icons.jsx';
+import { IconBlank, IconSlot, IconBack, IconBells, IconHell, IconHellGo, IconHelper, IconOmen, IconRest, IconStart, IconTrain, IconTrap, Reaper, SealCircle } from './Icons.jsx';
 import Puppy, { breedOf } from './Puppy.jsx';
 import { jo } from '../lib/josa.js';
 
@@ -17,10 +17,10 @@ const innerEdge = (i) => {
   return { x: Math.min(Math.max(c.x, e), B - e), y: Math.min(Math.max(c.y, e), B - e) };
 };
 
-function Chords({ active, riding }) {
+function Chords({ shortcuts, active, riding }) {
   return (
     <svg className="chords" viewBox={`0 0 ${B} ${B}`} aria-hidden="true">
-      {SHORTCUTS.map((c) => {
+      {shortcuts.map((c) => {
         const a = innerEdge(c.a); const b = innerEdge(c.b); const col = LINE_COLORS[c.line];
         const on = active?.line === c.line; const ride = riding?.line === c.line;
         const t = { 3: 0.28, 4: 0.72, 7: 0.3, 9: 0.7 }[c.line] ?? 0.5; const mx = a.x + (b.x - a.x) * t; const my = a.y + (b.y - a.y) * t;
@@ -41,17 +41,17 @@ function Chords({ active, riding }) {
 }
 
 // 진행 방향을 보여 주는 순환 고리 (흐르는 점선)
-function Ring({ dir }) {
+function Ring({ dir, color = '#00a84d' }) {
   const i = 142;
   return (
     <svg className="ring2" viewBox={`0 0 ${B} ${B}`} aria-hidden="true">
-      <rect x={i} y={i} width={B - 2 * i} height={B - 2 * i} rx="8" fill="none" stroke="#00a84d" strokeWidth="7" style={{ filter: 'drop-shadow(0 0 10px rgba(0,168,77,.9))' }} />
+      <rect x={i} y={i} width={B - 2 * i} height={B - 2 * i} rx="8" fill="none" stroke={color} strokeWidth="7" style={{ filter: `drop-shadow(0 0 10px ${color})` }} />
       <rect x={i} y={i} width={B - 2 * i} height={B - 2 * i} rx="8" fill="none" stroke="#dcff8a" strokeWidth="4" strokeDasharray="10 30" className={dir === -1 ? 'flow-ccw' : 'flow-cw'} />
     </svg>
   );
 }
 
-const ICON = { trap: IconTrap, back: IconBack, hellgo: IconHellGo, hell: IconHell, helper: IconHelper, shrine: IconBells, lasttrain: IconTrain, omen: IconOmen, rest: IconRest, start: IconStart };
+const ICON = { slot: IconSlot, blank: IconBlank, trap: IconTrap, back: IconBack, hellgo: IconHellGo, hell: IconHell, helper: IconHelper, shrine: IconBells, lasttrain: IconTrain, omen: IconOmen, rest: IconRest, start: IconStart };
 
 function Tile({ t, here, trail, caught, taken, pick, onPick }) {
   const p = gridPos(t.index);
@@ -62,7 +62,7 @@ function Tile({ t, here, trail, caught, taken, pick, onPick }) {
   // 노선 표시: 많으면 셋까지만 (+n)
   const all = t.lines || [];
   const lines = all.slice(0, 3).map((l) => <i key={l} style={{ background: LINE_COLORS[l] }} title={LINE_NAME[l]}>{LINE_SHORT[l]}</i>).concat(all.length > 3 ? [<i key="more" className="more">+{all.length - 3}</i>] : []);
-  const label = t.type === 'ghost' ? `${t.name}역, 귀신 출몰` : t.station ? `${t.name}역, ${t.type === 'omen' ? '점괘' : '쉼터'}` : `${t.name}: ${t.desc}`;
+  const label = t.type === 'ghost' ? `${t.name}역, 귀신 출몰` : t.station ? `${t.name}역, ${t.type === 'omen' ? '점괘' : t.type === 'blank' ? '꽝' : '쉼터'}` : `${t.name}: ${t.desc}`;
   const style = { gridRow: p.r, gridColumn: p.c };
   const inner = t.type === 'ghost' ? (
     <>
@@ -73,7 +73,7 @@ function Tile({ t, here, trail, caught, taken, pick, onPick }) {
   ) : (
     <>
       {Ico && <Ico size={42} />}
-      <span className="nm">{t.station ? t.name : t.name}<small>{t.station ? (t.type === 'omen' ? '점괘' : '쉼터 +1') : t.short}</small></span>
+      <span className="nm">{t.station ? t.name : t.name}<small>{t.station ? (t.type === 'omen' ? '점괘' : t.type === 'blank' ? '꽝' : '쉼터 +1') : t.short}</small></span>
       {lines.length > 0 && <span className="lines" style={{ background: 'transparent' }}>{lines}</span>}
     </>
   );
@@ -81,24 +81,26 @@ function Tile({ t, here, trail, caught, taken, pick, onPick }) {
   return <div className={cls.join(' ') + (t.type === 'ghost' ? '' : ' spec')} style={style} title={label}>{inner}</div>;
 }
 
-export default function Board({ pos, trail = [], caught = {}, transform, origin, tilt, hop, pickable, onPick, dir = 1, reaper, reaperHop, shortcut, riding, rival, rivalHop, taken = {} }) {
+export default function Board({ board = getBoard(), pos, trail = [], caught = {}, transform, origin, tilt, hop, pickable, onPick, dir = 1, reaper, reaperHop, shortcut, riding, rival, rivalHop, taken = {} }) {
   const c = tileCenter(pos);
   const rc = reaper != null ? tileCenter(reaper) : null;
   const ac = rival ? tileCenter(rival.pos) : null;
   return (
     <div className="board" style={{ transform, transformOrigin: origin }}>
       <div className="board-grid">
-        {TILES.map((t) => (
+        {board.tiles.map((t) => (
           <Tile key={t.index} t={t} here={t.index === pos} trail={trail.includes(t.index)} caught={t.ghost && caught[t.ghost]} taken={!!taken[t.index]}
             pick={pickable && t.station && t.index !== pos} onPick={onPick} />
         ))}
         <div className="board-center" aria-hidden="true">
           <div className="seal-bg"><SealCircle level={3} color="#ffcc00" /></div>
-          <p className="logo">Ghost<br />Subway<small>{dir === -1 ? '내선순환 ↺' : '외선순환 ↻'}</small></p>
+          {board.id === 'all'
+            ? <p className="logo">Ghost<br />Subway<small>{dir === -1 ? '내선순환 ↺' : '외선순환 ↻'}</small></p>
+            : <p className="logo line-logo" style={{ '--lc': board.color }}><span className="line-badge">{board.short}</span>{board.name}<small>{dir === -1 ? '상행 ↺' : '하행 ↻'}</small></p>}
         </div>
       </div>
-      <Ring dir={dir} />
-      <Chords active={shortcut} riding={riding} />
+      <Ring dir={dir} color={board.color} />
+      {board.shortcuts.length > 0 && <Chords shortcuts={board.shortcuts} active={shortcut} riding={riding} />}
       <div className={`pawn${hop ? ` hop-${hop % 2}` : ''}`} style={{ transform: `translate(${c.x - 32}px, ${c.y - 74}px) rotateX(${-tilt}deg)` }}><Puppy breed="pomeranian" color="#ff2e88" label="내 말 (포메라니안)" /></div>
       {ac && <div className={`pawn rival${rivalHop ? ` hop-${rivalHop % 2}` : ''}`} style={{ transform: `translate(${ac.x - 20}px, ${ac.y - 66}px) rotateX(${-tilt}deg) scale(.8)`, '--rc': rival.color }} title={`AI ${rival.name}`}><Puppy breed={breedOf({ id: 'cpu', ai: rival.persona })} color={rival.color} label={`AI ${rival.name}의 말`} /></div>}
       {rc && <div className={`reaper${reaperHop ? ` hop-${reaperHop % 2}` : ''}`} style={{ transform: `translate(${rc.x - 34}px, ${rc.y - 92}px) rotateX(${-tilt}deg)` }}><Reaper /></div>}
