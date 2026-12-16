@@ -2,11 +2,16 @@
 // 로그인했으면 포획 기록은 계정으로 올라가고, 도감은 잠시 뒤 계정 도감과 합쳐져요.
 import { useSyncExternalStore } from 'react';
 import { newGame } from '../game/engine.js';
+import { PERSONAS } from '../game/yut.js';
 import { api, apiUrl, getToken } from '../api/client.js';
 
 const KEY = 'ghost-subway-save-v1'; // 서비스 이름(Ghost Subway)에 맞춘 저장 공간. 저장 형식을 크게 바꾸면 -v2 처럼 숫자를 올려요.
 const blank = () => ({ game: null, dex: {}, nickname: '', fear: 'medium', seen: {}, hunterToken: '', yut: null, ladder: null, syncedAt: '' });
-let state = (() => { try { return { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return blank(); } })();
+// 예전에 저장한 윷놀이·사다리 판의 AI 이름을 지금 이름(뽀뽀·타니·설이)으로 맞춰요
+const renameAi = (g) => (g?.players ? { ...g, players: g.players.map((p) => (p.ai && PERSONAS[p.ai] ? { ...p, name: PERSONAS[p.ai].name } : p)) } : g);
+let state = (() => {
+  try { const s = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; return { ...s, yut: renameAi(s.yut), ladder: renameAi(s.ladder) }; } catch { return blank(); }
+})();
 const subs = new Set();
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* 저장 공간 없음 */ } }
 export function getState() { return state; }

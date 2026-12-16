@@ -20,7 +20,7 @@ alwaysApply: false
 - 공유 미리보기(og 태그)는 `index.html` 의 `__SITE_URL__` 을 빌드 때 `VITE_SITE_URL` 로 바꾼다.
 - 원귀 영상: `components/GhostHero.jsx`(사진 누르면 재생, 상세 창은 자동 재생), 경로는 `lib/route.js`의 `ghostVideo`. 영상을 바꾸거나 더하면 `tools/videos/make_web_videos.py` 로 다시 만들고 `npm test`(videos.test.mjs)로 확인. 영상은 원본 그림 번호를 따르므로 `tools/images/entries.py`의 IMAGE_FROM 을 지킨다.
 - 역 안내도: `pages/Stations.jsx` + `components/MetroMap.jsx`, 자료는 `src/data/metro.json`(직접 고치지 말고 `python3 tools/build_metro.py` 로 다시 만든다. OpenStreetMap ODbL 출처 표시 유지).
-- 보드게임 말은 `components/Puppy.jsx`(그림) + `game/breeds.js`(견종·플레이어 연결). 나=포메라니안, 공격형=시바, 신중형=비숑, 돌격형=웰시코기.
+- 보드게임 말은 `components/Puppy.jsx`(그림) + `game/breeds.js`(견종·플레이어 연결). 나=포메라니안, 공격형 뽀뽀=황금색 포메라니안, 신중형 타니=블랙탄 포메라니안, 돌격형 설이=말티즈.
 - 마블 보드는 `game/board.js` 의 ROUTE(역 43개)를 `data/metro.json` 에서 읽어 만든다. 역을 바꾸면 metro.test.mjs 가 역 안내도와 같은지, 17개 노선이 모두 지나는지 확인한다.
 - 윷놀이·사다리의 원귀 자리는 `game/network.js` 의 `pickStations`(전 노선 역, 전설·희귀 몫)로 판마다 뽑는다. 자리 수·몫을 바꾸면 network.test.mjs 를 고친다.
 - 오늘의 운세: 카드 내용은 `tools/fortunes/cards.txt`(원귀마다 총운 한 줄) + `cautions.txt`(원귀마다 경고 한 줄) + `build_fortunes.py`(분야별 좋은 날·조심할 날 문장 묶음) → `data/fortunes.json`, `data/fortunePools.json`(시간대·피할 행동·음식). 직접 고치지 말고 다시 만든다. 좋은 날과 조심할 날이 섞여 나오되(대길~흉), 겁주는 말·투자 권유·위험한 조언은 쓰지 않는다(fortune.test.mjs 가 검사). 175장의 총운과 경고는 모두 달라야 한다.

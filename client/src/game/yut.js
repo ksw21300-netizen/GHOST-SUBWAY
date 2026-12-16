@@ -57,9 +57,9 @@ export function throwYut(rng = Math.random) {
 }
 
 export const PERSONAS = {
-  aggressive: { name: '무영', title: '공격형 퇴마사', capture: 70, danger: 6, ghost: 10, shortcut: 10, finish: 40, stack: 6, color: '#ff4a1c' },
-  careful: { name: '서하', title: '신중형 퇴마사', capture: 40, danger: 22, ghost: 12, shortcut: 14, finish: 50, stack: 12, color: '#00d68f' },
-  rush: { name: '두억', title: '돌격형 퇴마사', capture: 30, danger: 2, ghost: 4, shortcut: 18, finish: 60, stack: 2, color: '#00e7ff' },
+  aggressive: { name: '뽀뽀', title: '공격형 퇴마사', capture: 70, danger: 6, ghost: 10, shortcut: 10, finish: 40, stack: 6, color: '#ff4a1c' },
+  careful: { name: '타니', title: '신중형 퇴마사', capture: 40, danger: 22, ghost: 12, shortcut: 14, finish: 50, stack: 12, color: '#00d68f' },
+  rush: { name: '설이', title: '돌격형 퇴마사', capture: 30, danger: 2, ghost: 4, shortcut: 18, finish: 60, stack: 2, color: '#00e7ff' },
 };
 
 // 원귀 자리 12곳 (예전 7곳보다 많아요). 가운데 '방'은 늘 전설, 그 밖에 전설 2·희귀 4·보통 5
