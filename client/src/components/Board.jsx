@@ -1,6 +1,6 @@
 import { LINE_COLORS, LINE_SHORT, LINE_NAME, gridPos, getBoard } from '../game/board.js';
 import { ghostImg } from '../lib/route.js';
-import { IconBlank, IconSlot, IconBack, IconBells, IconHell, IconHellGo, IconHelper, IconOmen, IconRest, IconStart, IconTrain, IconTrap, Reaper, SealCircle } from './Icons.jsx';
+import { IconExpress, IconBlank, IconSlot, IconBack, IconBells, IconHell, IconHellGo, IconHelper, IconOmen, IconRest, IconStart, IconTrain, IconTrap, Reaper, SealCircle } from './Icons.jsx';
 import Puppy, { breedOf } from './Puppy.jsx';
 import { jo } from '../lib/josa.js';
 
@@ -51,22 +51,24 @@ function Ring({ dir, color = '#00a84d' }) {
   );
 }
 
-const ICON = { slot: IconSlot, blank: IconBlank, trap: IconTrap, back: IconBack, hellgo: IconHellGo, hell: IconHell, helper: IconHelper, shrine: IconBells, lasttrain: IconTrain, omen: IconOmen, rest: IconRest, start: IconStart };
+const ICON = { express: IconExpress, slot: IconSlot, blank: IconBlank, trap: IconTrap, back: IconBack, hellgo: IconHellGo, hell: IconHell, helper: IconHelper, shrine: IconBells, lasttrain: IconTrain, omen: IconOmen, rest: IconRest, start: IconStart };
 
-function Tile({ t, here, trail, caught, taken, pick, onPick }) {
+function Tile({ t, here, trail, caught, taken, pick, onPick, boss }) {
   const p = gridPos(t.index);
   const cls = ['tile', `t-${t.type}`, p.side === 'corner' ? 'corner' : `side-${p.side[0]}`];
   if (t.rarity) cls.push(`r-${t.rarity}`);
+  if (boss) cls.push('boss');
   if (here) cls.push('here'); if (taken) cls.push('taken'); if (trail) cls.push('trail'); if (caught) cls.push('caught'); if (pick) cls.push('pick');
   const Ico = ICON[t.type];
   // 노선 표시: 많으면 셋까지만 (+n)
   const all = t.lines || [];
   const lines = all.slice(0, 3).map((l) => <i key={l} style={{ background: LINE_COLORS[l] }} title={LINE_NAME[l]}>{LINE_SHORT[l]}</i>).concat(all.length > 3 ? [<i key="more" className="more">+{all.length - 3}</i>] : []);
-  const label = t.type === 'ghost' ? `${t.name}역, 귀신 출몰` : t.station ? `${t.name}역, ${t.type === 'omen' ? '점괘' : t.type === 'blank' ? '꽝' : '쉼터'}` : `${t.name}: ${t.desc}`;
+  const label = t.type === 'ghost' ? `${t.name}역, ${boss ? '종점 보스 원귀' : '귀신 출몰'}` : t.station ? `${t.name}역, ${t.type === 'omen' ? '점괘' : t.type === 'blank' ? '꽝' : '쉼터'}` : `${t.name}: ${t.desc}`;
   const style = { gridRow: p.r, gridColumn: p.c };
   const inner = t.type === 'ghost' ? (
     <>
       <img className="pic" src={ghostImg(t.ghost, true)} alt="" loading="lazy" draggable="false" />
+      {boss && <span className="boss-crown" aria-hidden="true">👑 보스</span>}
       <span className="nm">{t.name}</span>
       {lines.length > 0 && <span className="lines">{lines}</span>}
     </>
@@ -81,7 +83,7 @@ function Tile({ t, here, trail, caught, taken, pick, onPick }) {
   return <div className={cls.join(' ') + (t.type === 'ghost' ? '' : ' spec')} style={style} title={label}>{inner}</div>;
 }
 
-export default function Board({ board = getBoard(), pos, trail = [], caught = {}, transform, origin, tilt, hop, pickable, onPick, dir = 1, reaper, reaperHop, shortcut, riding, rival, rivalHop, taken = {} }) {
+export default function Board({ board = getBoard(), bossLive = false, pos, trail = [], caught = {}, transform, origin, tilt, hop, pickable, onPick, dir = 1, reaper, reaperHop, shortcut, riding, rival, rivalHop, taken = {} }) {
   const c = tileCenter(pos);
   const rc = reaper != null ? tileCenter(reaper) : null;
   const ac = rival ? tileCenter(rival.pos) : null;
@@ -90,7 +92,7 @@ export default function Board({ board = getBoard(), pos, trail = [], caught = {}
       <div className="board-grid">
         {board.tiles.map((t) => (
           <Tile key={t.index} t={t} here={t.index === pos} trail={trail.includes(t.index)} caught={t.ghost && caught[t.ghost]} taken={!!taken[t.index]}
-            pick={pickable && t.station && t.index !== pos} onPick={onPick} />
+            pick={pickable && t.station && t.index !== pos} onPick={onPick} boss={bossLive && t.boss} />
         ))}
         <div className="board-center" aria-hidden="true">
           <div className="seal-bg"><SealCircle level={3} color="#ffcc00" /></div>

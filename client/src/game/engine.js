@@ -1,5 +1,5 @@
 // 게임 규칙 (순수 함수). 상태는 그대로 두고 새 상태를 돌려줘요.
-import { N, HELL, START, GHOST_BY_CODE, boardOf, ALL } from './board.js';
+import { N, HELL, START, GHOST_BY_CODE, boardOf, getBoard, LINES, ALL } from './board.js';
 
 // 판 정보는 게임 상태의 노선(s.line)으로 찾아요. 예전 저장(노선 없음)은 전 노선판이에요
 const tilesOf = (s) => boardOf(s).tiles;
@@ -15,6 +15,19 @@ export const RULES = {
   shortcutCost: 1, tunnelChance: 0.35,
   // 등급별: 맞혀야 하는 횟수, 던질 수 있는 부적 수, 잡으면 주는 부적
   catch: { common: { hits: 1, throws: 3, reward: 1 }, rare: { hits: 2, throws: 4, reward: 2 }, legend: { hits: 3, throws: 5, reward: 3 } },
+  // 종점 보스: 결계 4겹, 부적 7장까지, 잡으면 보물 5점·부적 +4
+  boss: { hits: 4, throws: 7, reward: 4, treasure: 5 },
+  // 퇴마 점수 (상점에서 쓰는 점수): 원귀 등급이 높을수록 많이
+  points: { common: 10, rare: 25, legend: 50, boss: 100 },
+  transferCost: 2,
+};
+
+// 퇴마 상점: 퇴마 점수로 사요
+export const SHOP = {
+  ticket: { name: '승차권 1장', cost: 10 },
+  talisman: { name: '부적 1장', cost: 15 },
+  slot: { name: '행운 슬롯 한 번', cost: 30 },
+  helper: { name: '도우미 카드 1장', cost: 40 },
 };
 
 export const HELPERS = {
@@ -55,9 +68,9 @@ export const myScore = (s) => score(s.caught) + (s.bonus || 0);
 export const rivalScore = (s) => (s.rival ? score(s.rival.caught) + (s.rival.bonus || 0) : 0);
 export const score = (caught = {}) => Object.entries(caught).reduce((a, [c, n]) => a + (RIVAL.pts[GHOST_BY_CODE[c]?.rarity] || 1) * n, 0);
 
-export function newGame({ persona = 'aggressive', rival = true, line = ALL } = {}) {
+export function newGame({ persona = 'aggressive', rival = true, line = ALL, picked = false } = {}) {
   const b = boardOf({ line });
-  return { line: b.id, goal: b.goal, bonus: 0, slot: false, pos: START, tickets: RULES.tickets, talismans: RULES.talismans, helpers: [], caught: {}, laps: 0, turn: 0,
+  return { picked, line: b.id, goal: b.goal, bonus: 0, points: 0, bosses: {}, slot: false, pos: START, tickets: RULES.tickets, talismans: RULES.talismans, helpers: [], caught: {}, laps: 0, turn: 0,
     hell: 0, skip: 0, lastTrain: false, encounter: null, pendingTrap: false, log: [],
     dir: 1, reaper: RULES.reaperStart,
     rival: rival ? { persona, pos: RIVAL.start, caught: {}, skip: 0, bonus: 0 } : null, taken: {}, over: null };
@@ -86,11 +99,14 @@ export function moveRival(s, rng = Math.random) {
   rv.pos = p[p.length - 1];
   const t = tilesOf(s)[rv.pos];
   let ev;
+  let bosses = s.bosses || {};
   if (t.type === 'ghost' && !taken[rv.pos]) {
     const g = GHOST_BY_CODE[t.ghost];
-    const chance = aiCatchChance[g.rarity] + (rv.persona === 'aggressive' ? 0.1 : rv.persona === 'careful' ? 0.05 : 0);
+    const boss = isBossTile(s, rv.pos);
+    const chance = (aiCatchChance[g.rarity] + (rv.persona === 'aggressive' ? 0.1 : rv.persona === 'careful' ? 0.05 : 0)) * (boss ? 0.4 : 1);
     if (rng() < chance) {
       rv.caught = { ...rv.caught, [t.ghost]: (rv.caught[t.ghost] || 0) + 1 };
+      if (boss) { rv.bonus = (rv.bonus || 0) + RULES.boss.treasure - (RIVAL.pts[g.rarity] || 1); bosses = { ...bosses, [lineOf(s)]: 'ai' }; }
       taken[rv.pos] = RIVAL.takenTurns;
       ev = { tile: rv.pos, text: `AI ${jo(P.name, '이/가')} ${t.name}역에서 ${jo(g.name, '을/를')} 잡아 갔어요. 한동안 그 역엔 떠돌이만 나와요.`, good: false, rival: true, rivalCatch: true, ghost: t.ghost };
     } else ev = { tile: rv.pos, text: `AI ${jo(P.name, '이/가')} ${t.name}역에서 ${jo(g.name, '을/를')} 놓쳤어요.`, good: true, rival: true };
@@ -104,7 +120,7 @@ export function moveRival(s, rng = Math.random) {
   } else if (t.type === 'blank') {
     ev = { tile: rv.pos, text: `AI ${jo(P.name, '이/가')} ${t.station ? `${t.name}역 ` : ''}꽝 칸에 멈췄어요.`, rival: true };
   } else ev = { tile: rv.pos, text: `AI ${P.name}: ${t.name}${t.station ? '역' : ''}까지 이동`, rival: true };
-  const st = checkOver(push({ ...s, taken, rival: rv }, ev));
+  const st = checkOver(push({ ...s, taken, rival: rv, bosses }, ev));
   return { state: st, path: p, event: ev };
 }
 
@@ -125,14 +141,19 @@ export function canRoll(s) {
   return { ok: true };
 }
 
+const lineOf = (s) => s.line || ALL;
+/** 아직 아무도 잡지 않은 종점 보스 칸인지 */
+export const isBossTile = (s, i) => !!tilesOf(s)[i]?.boss && !(s.bosses || {})[lineOf(s)];
+
 export function makeEncounter(code, tileIndex, s) {
   const g = GHOST_BY_CODE[code];
-  const r = RULES.catch[g.rarity];
+  const boss = isBossTile(s, tileIndex) && tilesOf(s)[tileIndex].ghost === code;
+  const r = boss ? RULES.boss : RULES.catch[g.rarity];
   const bonus = s.helpers.includes('mudang') ? 2 : 0;
   const head = s.helpers.includes('dokkaebi') && r.hits > 1 ? 1 : 0;
   // 부적이 모자라도 최소 한 장은 던질 수 있어요
   const throws = Math.max(1, Math.min(r.throws, s.talismans)) + bonus;
-  return { code, tile: tileIndex, rarity: g.rarity, hits: r.hits, preset: head, throws, mudang: bonus > 0, dokkaebi: head > 0 };
+  return { code, tile: tileIndex, rarity: g.rarity, hits: r.hits, preset: head, throws, mudang: bonus > 0, dokkaebi: head > 0, boss };
 }
 
 // 칸에 도착했을 때
@@ -143,6 +164,10 @@ export function land(s, idx, rng = Math.random) {
   switch (t.type) {
     case 'ghost': {
       const gone = !!st.taken?.[idx];
+      if (!gone && isBossTile(st, idx)) {
+        st.encounter = makeEncounter(t.ghost, idx, st);
+        return push(st, { ...ev, text: `종점 ${t.name}역의 보스 원귀 ${GHOST_BY_CODE[t.ghost].name} 출현! 결계 ${RULES.boss.hits}겹이 필요해요.`, ghost: t.ghost, boss: true });
+      }
       const code = gone || rng() < RULES.wanderChance ? wander(s, rng) : t.ghost;
       st.encounter = makeEncounter(code, idx, st);
       return push(st, { ...ev, text: gone ? `상주 원귀는 AI가 잡아 갔고, 대신 ${GHOST_BY_CODE[code].name} 출몰!` : `${t.name}역에 ${GHOST_BY_CODE[code].name} 출몰!`, ghost: code });
@@ -170,7 +195,19 @@ export function land(s, idx, rng = Math.random) {
       const k = st.helpers[st.helpers.length - 1];
       return push(st, { ...ev, text: `${HELPERS[k].name} 카드를 받았어요. ${HELPERS[k].desc}`, good: true, helper: k });
     }
-    case 'blank': return push(st, { ...ev, text: BLANKS[Math.floor(rng() * BLANKS.length)] });
+    case 'blank': return push(st, { ...ev, text: BLANKS[Math.floor(rng() * BLANKS.length)], blank: true });
+    case 'express': {
+      // 진행 방향으로 다음 원귀 역까지 (없으면 제자리)
+      const dir = st.dir || 1; const tiles = tilesOf(st);
+      let to = -1;
+      for (let k = 1; k < N; k += 1) { const j = (((idx + dir * k) % N) + N) % N; if (tiles[j].type === 'ghost') { to = j; break; } }
+      if (to < 0) return push(st, { ...ev, text: '급행열차가 왔지만 갈 원귀 역이 없어요.' });
+      const steps = ((((to - idx) * dir) % N) + N) % N;
+      const passed = passesStart(path(idx, steps, dir));
+      if (passed) st = { ...st, tickets: st.tickets + RULES.passStart, laps: st.laps + 1 };
+      st = push(st, { ...ev, text: `급행열차 탑승! ${steps}칸을 달려 ${tiles[to].name}역으로${passed ? ' (본부를 지나 승차권 +2)' : ''}`, good: true, express: true, to });
+      return land(st, to, rng);
+    }
     case 'slot': return push({ ...st, slot: true }, { ...ev, text: '행운 슬롯 칸! 슬롯머신을 돌려 보세요.', good: true });
     case 'lasttrain': return push({ ...st, lastTrain: true }, { ...ev, text: '막차에 올라탔어요. 다음엔 원하는 역으로!', good: true });
     default: return st;
@@ -310,9 +347,11 @@ export function finishEncounter(s, { hits, used }) {
   if (e.dokkaebi) st = spendHelper(st, 'dokkaebi');
   const g = GHOST_BY_CODE[e.code];
   if (ok) {
-    const reward = RULES.catch[e.rarity].reward;
-    st = { ...st, caught: { ...st.caught, [e.code]: (st.caught[e.code] || 0) + 1 }, talismans: st.talismans + reward };
-    return checkOver(push(st, { text: `${g.name} 포획! 부적 +${reward}`, good: true, ghost: e.code, caught: true }));
+    const reward = e.boss ? RULES.boss.reward : RULES.catch[e.rarity].reward;
+    const pts = e.boss ? RULES.points.boss : RULES.points[e.rarity];
+    st = { ...st, caught: { ...st.caught, [e.code]: (st.caught[e.code] || 0) + 1 }, talismans: st.talismans + reward, points: (st.points || 0) + pts };
+    if (e.boss) st = { ...st, bonus: (st.bonus || 0) + RULES.boss.treasure - (RIVAL.pts[e.rarity] || 1), bosses: { ...(st.bosses || {}), [lineOf(st)]: 'me' } };
+    return checkOver(push(st, { text: e.boss ? `종점 보스 ${g.name} 퇴치! 보물 ${RULES.boss.treasure}점 · 퇴마 점수 +${pts} · 부적 +${reward}` : `${g.name} 포획! 퇴마 점수 +${pts} · 부적 +${reward}`, good: true, ghost: e.code, caught: true, rarity: e.rarity, boss: !!e.boss, points: pts }));
   }
   return push(st, { text: `${jo(g.name, '이/가')} 달아났어요.`, good: false, ghost: e.code });
 }
@@ -379,4 +418,40 @@ export function spinSlot(s, rng = Math.random) {
   for (let i = 0; i < (p.helpers || 0); i += 1) st = giveHelper(st, rng);
   prize = { kind: best, jackpot, ...p };
   return { state: checkOver(push(st, { text: `행운 슬롯: ${p.text}`, good: true, slot: reels })), reels, prize };
+}
+
+
+// ─── 퇴마 상점 ───
+/** 퇴마 점수로 물건 사기. slot 을 사면 바로 슬롯을 돌릴 차례가 돼요 */
+export function buy(s, key, rng = Math.random) {
+  const item = SHOP[key];
+  if (!item) throw new Error('없는 물건이에요');
+  if (s.over) throw new Error('대결이 끝났어요');
+  if (key === 'slot' && (s.slot || s.encounter || s.pendingTrap)) throw new Error('지금 칸을 먼저 마무리하세요');
+  if ((s.points || 0) < item.cost) throw new Error(`퇴마 점수가 모자라요 (${item.cost}점 필요)`);
+  let st = { ...s, points: s.points - item.cost };
+  if (key === 'ticket') st = { ...st, tickets: st.tickets + 1 };
+  if (key === 'talisman') st = { ...st, talismans: st.talismans + 1 };
+  if (key === 'helper') st = giveHelper(st, rng);
+  if (key === 'slot') st = { ...st, slot: true };
+  const extra = key === 'helper' ? ` (${HELPERS[st.helpers[st.helpers.length - 1]].name})` : '';
+  return push(st, { text: `상점에서 ${item.name}${extra}을(를) 샀어요. 퇴마 점수 -${item.cost}`, good: true, shop: key });
+}
+
+// ─── 환승역 갈아타기 ───
+/** 지금 역에서 갈아탈 수 있는 노선 (그 노선 판에 같은 역이 있어야 해요) */
+export function transferOptions(s) {
+  const t = tilesOf(s)[s.pos];
+  if (!t?.station || !canRoll(s).ok || s.hell > 0 || s.skip > 0) return [];
+  return (t.lines || []).filter((id) => id !== s.line && LINES.some((l) => l.id === id))
+    .map((id) => { const b = getBoard(id); return { line: id, name: b.name, short: b.short, color: b.color, to: b.tiles.findIndex((x) => x.station && x.name === t.name) }; })
+    .filter((o) => o.to >= 0);
+}
+/** 다른 노선 판으로 갈아타기 (승차권 2장). AI와 저승사자도 같은 자리 그대로 따라와요 */
+export function transfer(s, line) {
+  const o = transferOptions(s).find((x) => x.line === line);
+  if (!o) throw new Error('여기서는 그 노선으로 갈아탈 수 없어요');
+  if (s.tickets < RULES.transferCost) throw new Error(`승차권이 ${RULES.transferCost}장 필요해요`);
+  const st = { ...s, line, pos: o.to, taken: {}, tickets: s.tickets - RULES.transferCost };
+  return push(st, { tile: o.to, text: `${tilesOf(s)[s.pos].name}역에서 ${jo(o.name, '으로/로')} 갈아탔어요. 승차권 -${RULES.transferCost}`, good: true, transfer: line });
 }

@@ -100,3 +100,4 @@ export function Reaper() {
 // 행운 슬롯(슬롯머신)과 꽝 칸
 export const IconSlot = (p) => <S {...p}><rect x="6" y="9" width="24" height="24" rx="4" /><path d="M12 15 V27 M18 15 V27 M24 15 V27" /><path d="M30 14 H34 V22" /><circle cx="34" cy="10" r="3" /><path d="M10 6 H26" /></S>;
 export const IconBlank = (p) => <S {...p}><circle cx="20" cy="20" r="13" /><path d="M14 14 L26 26 M26 14 L14 26" /></S>;
+export const IconExpress = (p) => <S {...p}><rect x="9" y="7" width="22" height="22" rx="6" /><path d="M9 19 H31" /><circle cx="15" cy="24.5" r="1.6" /><circle cx="25" cy="24.5" r="1.6" /><path d="M13 33 L10 36 M27 33 L30 36" /><path d="M2 12 H6 M1 17 H6 M34 12 H38 M34 17 H39" /></S>;

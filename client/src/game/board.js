@@ -24,6 +24,7 @@ const STATIONS = ROUTE.map((name) => {
 });
 
 export const SPECIALS = {
+  express: { name: '급행열차', short: '급행', desc: '다음 원귀 역까지 한 번에 달려가요' },
   slot: { name: '행운 슬롯', short: '슬롯머신', desc: '슬롯머신을 돌려 부적·승차권·도우미·보물 점수를 받아요' },
   blank: { name: '꽝', short: '빈 선로', desc: '원귀가 모자라 비어 있는 칸. 아무 일도 없어요' },
   start: { name: '서브웨이 본부', short: '출발', desc: '지나갈 때마다 승차권 +2', corner: true },
@@ -90,7 +91,8 @@ export const isTransfer = (i) => (TILES[i].lines || []).length > 1 || !!TILES[i]
 // - 행운 슬롯 4칸: 슬롯머신으로 상품을 받아요
 export const ALL = 'all';
 const SLOT_AT = new Set([6, 17, 28, 37]); // 역 칸 번호 중 슬롯머신이 들어갈 자리 (판 네 변에 하나씩)
-const STATION_SLOTS = 43 - SLOT_AT.size;   // 39칸
+const EXPRESS_AT = new Set([11, 33]);       // 급행열차 칸 두 곳 (판 위쪽과 아래쪽)
+const STATION_SLOTS = 43 - SLOT_AT.size - EXPRESS_AT.size; // 37칸
 
 /** 노선의 역 이름 (본선 먼저, 지선은 이어서, 겹치는 역은 한 번만) */
 export function lineStations(id) {
@@ -102,9 +104,19 @@ export function lineStations(id) {
 // 고를 수 있는 노선: 서울 안에 역이 있는 노선
 export const LINES = METRO.lines.filter((l) => lineStations(l.id).length > 0).map((l) => ({ id: l.id, name: l.name, short: l.short, color: l.color }));
 
-/** 많으면 고르게 덜어 내고, 적으면 고르게 흩어 놓아요. 길이 n 의 배열 (빈 자리는 null) */
+const ROUTED_IDS = new Set(METRO.lines.filter((l) => l.paths.length).map((l) => l.id));
+/** 다른 노선으로 갈아탈 수 있는 역인지 (서울 안에 역이 있는 노선끼리) */
+export const isHub = (name) => (METRO.stations[name]?.lines || []).filter((l) => ROUTED_IDS.has(l)).length > 1;
+
+/** 많으면 덜어 내고(환승역은 꼭 남겨요), 적으면 고르게 흩어 놓아요. 길이 n 의 배열 (빈 자리는 null) */
 function spread(list, n) {
-  if (list.length >= n) return Array.from({ length: n }, (_, i) => list[Math.floor((i * list.length) / n)]);
+  if (list.length >= n) {
+    // 환승역을 먼저 남기고, 남은 자리는 나머지 역에서 고르게 골라 노선 순서대로 놓아요
+    const hubs = list.filter(isHub); const rest = list.filter((x) => !isHub(x));
+    const need = n - hubs.length;
+    const keep = new Set([...hubs, ...Array.from({ length: Math.max(0, need) }, (_, i) => rest[Math.floor((i * rest.length) / need)])]);
+    return list.filter((x) => keep.has(x)).slice(0, n);
+  }
   const out = Array(n).fill(null);
   list.forEach((x, i) => { out[Math.floor((i * n) / list.length)] = x; });
   return out;
@@ -116,6 +128,7 @@ function makeLineTiles(id) {
   return SEQ.map((x, index) => {
     if (typeof x === 'string') return { index, type: x, ...SPECIALS[x] };
     if (SLOT_AT.has(x)) return { index, type: 'slot', ...SPECIALS.slot };
+    if (EXPRESS_AT.has(x)) return { index, type: 'express', ...SPECIALS.express };
     const name = slots[k]; k += 1;
     if (!name) return { index, type: 'blank', ...SPECIALS.blank };
     const st = METRO.stations[name]; const lines = st.lines; const label = st.label || name;
@@ -129,12 +142,20 @@ function makeLineTiles(id) {
   });
 }
 
+// 종점 보스: 노선 판은 노선 순서상 마지막 원귀 역(종점 쪽), 전 노선판은 마지막 전설 원귀
+function markBoss(tiles, all) {
+  const cand = tiles.filter((t) => t.type === 'ghost' && (!all || t.rarity === 'legend'));
+  const b = cand[cand.length - 1];
+  return b ? tiles.map((t) => (t === b ? { ...t, boss: true } : t)) : tiles;
+}
+
 function summary(tiles) {
   const ghosts = tiles.filter((t) => t.type === 'ghost');
   const count = (r) => ghosts.filter((t) => t.rarity === r).length;
   const pts = ghosts.reduce((a, t) => a + ({ common: 1, rare: 2, legend: 3 }[t.rarity] || 1), 0);
   return { ghosts: ghosts.length, legend: count('legend'), rare: count('rare'), common: count('common'),
     blank: tiles.filter((t) => t.type === 'blank').length, slot: tiles.filter((t) => t.type === 'slot').length,
+    express: tiles.filter((t) => t.type === 'express').length, boss: tiles.find((t) => t.boss) || null,
     stations: tiles.filter((t) => t.station).length, pts };
 }
 
@@ -143,7 +164,7 @@ const cache = new Map();
 export function getBoard(id = ALL) {
   const key = id && id !== ALL && LINES.some((l) => l.id === id) ? id : ALL;
   if (cache.has(key)) return cache.get(key);
-  const tiles = key === ALL ? TILES : makeLineTiles(key);
+  const tiles = markBoss(key === ALL ? TILES : makeLineTiles(key), key === ALL);
   const line = LINES.find((l) => l.id === key);
   const on = new Set(tiles.filter((t) => t.ghost).map((t) => t.ghost));
   const stats = summary(tiles);

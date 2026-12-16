@@ -77,3 +77,22 @@ export function addFortune(code, day = new Date(Date.now() + 9 * 3600_000).toISO
     return { ...s, fortunes: { day, list: cur.includes(code) ? cur : [...cur, code].slice(-30) } };
   });
 }
+
+// 오늘의 임무 진행 (귀신 마블): 일을 반영하고 새로 끝난 임무를 돌려줘요
+export function recordMissions(events, apply) {
+  let completed = [];
+  setState((s) => {
+    let progress = s.missions;
+    for (const e of events) { const r = apply(progress, e); progress = r.progress; completed = completed.concat(r.completed); }
+    return { ...s, missions: progress };
+  });
+  return completed;
+}
+
+// 노선 정복 배지: 그 노선 판에서 AI 퇴마사를 이긴 기록
+export function addBadge(line, { me } = {}) {
+  setState((s) => {
+    const b = s.badges?.[line] || { wins: 0, best: 0 };
+    return { ...s, badges: { ...(s.badges || {}), [line]: { wins: b.wins + 1, best: Math.max(b.best, me || 0), day: new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10) } } };
+  });
+}

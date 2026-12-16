@@ -1,5 +1,7 @@
 # Ghost Subway (고스트 서브웨이) · 화면 (client/)
 
+> 12월 16일 (7): 급행열차(`express` 칸), 환승 갈아타기(`engine.transfer`), 종점 보스(`tile.boss`, `RULES.boss`), 퇴마 점수(`game.points`, `RULES.points`)와 상점(`engine.buy`, `SHOP`), 오늘의 임무(`lib/missions.js`, store `missions`), 노선 정복 배지(store `badges`)를 넣었어요. Play 의 `setGame` 은 게임 기록에서 새 일을 찾아 임무를 채우고 보상을 더해요.
+>
 > 12월 16일 (6): **노선 고르기**(`pages/LinePick.jsx`, `#/lines`)를 넣었어요. 게임 시작 → 노선표 → 노선을 고르면 `getBoard(노선)`(`game/board.js`)이 그 노선의 역으로 52칸 판을 만들어요. 원귀가 모자란 칸은 꽝(`blank`), 4칸은 행운 슬롯(`slot`, `engine.spinSlot`, `components/SlotMachine.jsx`). 게임 상태에 `line`·`goal`·`bonus`·`slot` 이 생겼고, 예전 저장은 전 노선판으로 이어져요.
 >
 > 12월 16일 (5): 예고편 보기를 '설화대전' 예고편(`media/trailer.mp4`)으로 바꾸고, 퇴치의 순간에는 '퇴마사와 다섯 요괴'를 넣었어요(영상관은 3편). 운세 카드는 원귀를 잡아야만 열려요(미리 보기 없앰).

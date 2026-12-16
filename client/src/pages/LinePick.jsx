@@ -5,6 +5,7 @@ import { LINES, ALL, getBoard } from '../game/board.js';
 import { useStore, startGame } from '../lib/store.js';
 import { go, ghostImg } from '../lib/route.js';
 import { jo } from '../lib/josa.js';
+import { missionsFor, todayProgress } from '../lib/missions.js';
 import './Stations.css';
 import './LinePick.css';
 
@@ -22,6 +23,9 @@ function tags(b) {
 
 export default function LinePick() {
   const game = useStore((s) => s.game);
+  const badges = useStore((s) => s.badges) || {};
+  const missions = todayProgress(useStore((s) => s.missions));
+  const won = CHOICES.filter((id) => badges[id]).length;
   const cur = game ? getBoard(game.line) : null;
   const [sel, setSel] = useState(cur?.id || '2');
   const b = getBoard(sel);
@@ -60,12 +64,17 @@ export default function LinePick() {
         </section>
 
         <section className="lp-side" aria-label="노선 목록">
+          <div className="lp-badges">
+            <b>노선 정복 배지 {won} / {CHOICES.length}</b>
+            <span>{won >= CHOICES.length ? '🏆 서울 지하철 대퇴마사' : won >= 9 ? '노선의 절반을 지킨 퇴마사' : won ? 'AI 퇴마사를 이기면 그 노선의 배지(★)를 받아요' : '노선 판에서 AI 퇴마사를 이기면 배지(★)를 받아요. 모두 모으면 칭호가 생겨요'}</span>
+            <i className="lp-meter"><i style={{ width: `${(won / CHOICES.length) * 100}%` }} /></i>
+          </div>
           <div className="lp-chips" role="radiogroup" aria-label="노선">
             {CHOICES.map((id) => {
               const x = getBoard(id);
               return (
                 <button key={id} type="button" role="radio" aria-checked={sel === id} className={`lp-chip${sel === id ? ' on' : ''}`} style={{ '--lc': x.color }} onClick={() => setSel(id)}>
-                  <i>{x.short}</i><span>{x.name}</span>
+                  <i>{x.short}</i><span>{x.name}</span>{badges[id] && <b className="lp-won" title={`${badges[id].wins}번 정복`}>★</b>}
                 </button>
               );
             })}
@@ -82,13 +91,27 @@ export default function LinePick() {
               <div><dt>전설·희귀</dt><dd>{b.stats.legend}·{b.stats.rare}</dd></div>
               <div><dt>꽝</dt><dd>{b.stats.blank}</dd></div>
               <div><dt>행운 슬롯</dt><dd>{b.stats.slot}</dd></div>
-              <div className="wide"><dt>이기는 점수</dt><dd>보물 {b.goal}점</dd></div>
+              <div><dt>급행열차</dt><dd>{b.stats.express}</dd></div>
+              <div className="wide3"><dt>종점 보스</dt><dd>{b.stats.boss ? `👑 ${b.stats.boss.name}역` : '없음'}</dd></div>
+              <div className="wide"><dt>이기는 점수</dt><dd>보물 {b.goal}점{badges[b.id] ? ` · ★ ${badges[b.id].wins}번 정복` : ''}</dd></div>
             </dl>
             <div className="lp-ghosts" aria-label="이 노선의 원귀">
               {preview.map((t) => <span key={t.index} className={`r-${t.rarity}`} title={`${t.name}역`}><img src={ghostImg(t.ghost, true)} alt="" loading="lazy" /><small>{t.name}</small></span>)}
             </div>
             <button type="button" className="btn btn-hot btn-big lp-go" onClick={start}>{jo(b.name, '으로/로')} 출발</button>
           </article>
+
+          <div className="lp-missions">
+            <h3>오늘의 임무</h3>
+            <ul>
+              {missionsFor().map((m) => (
+                <li key={m.id} className={missions.done[m.id] ? 'done' : ''}>
+                  <span>{missions.done[m.id] ? '✓' : '·'}</span><b>{m.text}</b><small>{missions.prog[m.id] || 0}/{m.goal} · +{m.reward}점</small>
+                </li>
+              ))}
+            </ul>
+            <p>임무를 채우면 퇴마 점수를 받아요. 퇴마 점수로 게임 안 상점에서 승차권·부적·슬롯머신을 살 수 있어요.</p>
+          </div>
         </section>
       </div>
     </main>

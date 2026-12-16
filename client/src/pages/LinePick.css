@@ -36,3 +36,18 @@
 .lp-ghosts small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lp-go { width: 100%; }
 @media (max-width: 480px) { .lp-stats { grid-template-columns: repeat(2, 1fr); } }
+.lp-won { color: #ffcc00; text-shadow: 0 0 6px rgba(255,204,0,.9); font-size: .9rem; }
+.lp-chip.on .lp-won { color: #fff3a8; }
+.lp-stats div.wide3 { grid-column: span 3; }
+@media (max-width: 480px) { .lp-stats div.wide3 { grid-column: 1 / -1; } }
+.lp-badges { display: grid; gap: 4px; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.6); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.9); }
+.lp-badges span { font-size: .86rem; color: var(--muted); }
+.lp-meter { display: block; height: 6px; border-radius: 6px; background: rgba(23,11,62,.12); margin-top: 4px; }
+.lp-meter i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #38bdf8, #8b5cf6, #ffcc00); }
+.lp-missions { padding: 14px 16px; border-radius: 18px; background: rgba(255,255,255,.6); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.9); display: grid; gap: 8px; }
+.lp-missions h3 { font-family: var(--serif); font-weight: 400; font-size: 1.3rem; }
+.lp-missions ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lp-missions li { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: center; font-size: .9rem; }
+.lp-missions li.done { color: #047857; }
+.lp-missions li small { color: var(--muted); }
+.lp-missions p { font-size: .82rem; color: var(--muted); }

@@ -4,11 +4,12 @@ import Dice3D from '../components/Dice3D.jsx';
 import ArHunt from '../components/ArHunt.jsx';
 import { RLABEL } from '../components/GhostCard.jsx';
 import { IconBack2, IconMap, IconSound, IconCam } from '../components/Icons.jsx';
-import { GHOST_BY_CODE, HELL, LINE_COLORS, boardOf } from '../game/board.js';
+import { GHOST_BY_CODE, HELL, LINE_COLORS, LINES, boardOf, getBoard } from '../game/board.js';
 import SlotMachine from '../components/SlotMachine.jsx';
 import { go } from '../lib/route.js';
 import * as E from '../game/engine.js';
-import { useStore, setGame, startGame, reportCatch, addFortune } from '../lib/store.js';
+import { useStore, setGame as saveGame, startGame, reportCatch, addFortune, recordMissions, addBadge } from '../lib/store.js';
+import { applyMission, eventsFromLog, missionsFor, todayProgress } from '../lib/missions.js';
 import { FortuneCard } from '../components/Fortune.jsx';
 import { sfx, isMuted, setMuted } from '../lib/sound.js';
 import { buzz, canVibrate } from '../lib/haptics.js';
@@ -32,6 +33,8 @@ function useSize(ref, ready) {
 
 export default function Play() {
   const game = useStore((s) => s.game);
+  const missions = useStore((s) => s.missions);
+  const badges = useStore((s) => s.badges);
   // 판이 없으면 노선부터 골라요
   useEffect(() => { if (!game) go('/lines'); }, [game]);
   const stageRef = useRef(null);
@@ -56,11 +59,34 @@ export default function Play() {
   const [picked, setPicked] = useState(false);
   const gameRef = useRef(game); gameRef.current = game;
 
+  // 게임 상태 저장: 이번에 새로 생긴 일로 오늘의 임무를 채우고, 끝난 임무의 퇴마 점수를 바로 더해요
+  function setGame(next, extra = []) {
+    const prev = gameRef.current;
+    const evs = [...eventsFromLog(prev?.log, next.log, next.line), ...extra];
+    let out = next;
+    const done = evs.length ? recordMissions(evs, applyMission) : [];
+    if (done.length) {
+      const pts = done.reduce((a, m) => a + m.reward, 0);
+      out = { ...next, points: (next.points || 0) + pts, log: [{ text: `오늘의 임무 완료: ${done.map((m) => m.text).join(', ')} · 퇴마 점수 +${pts}`, good: true, mission: true }, ...next.log].slice(0, 30) };
+      setTimeout(() => setMsg({ text: `오늘의 임무 완료! ${done[0].text} · 퇴마 점수 +${pts}`, good: true }), 50);
+    }
+    gameRef.current = out;
+    saveGame(out);
+    return out;
+  }
+
   useEffect(() => { if (game && !busy) { setShown(game.pos); setReaperShown(game.reaper ?? 26); if (game.rival) setRivalShown(game.rival.pos); } }, [game, busy]);
   // 새 판: AI 라이벌 고르기
-  useEffect(() => { if (game && game.rival && game.turn === 0 && !game.log.length && !picked && !sheet) setSheet({ kind: 'rival' }); }, [game, picked, sheet]);
-  // 대결이 끝나면 결과 창
-  useEffect(() => { if (game?.over && !busy && !hunt && !sheet) setSheet({ kind: 'over' }); }, [game?.over, busy, hunt, sheet]);
+  useEffect(() => { if (game && game.rival && !game.picked && game.turn === 0 && !game.log.length && !picked && !sheet) setSheet({ kind: 'rival' }); }, [game, picked, sheet]);
+  // 대결이 끝나면 결과 창 (이기면 노선 정복 배지)
+  useEffect(() => {
+    const g = gameRef.current;
+    if (g?.over && !g.badged) {
+      if (g.over.winner === 'me') addBadge(g.line || 'all', g.over);
+      setGame({ ...g, badged: true }, g.over.winner === 'me' ? [{ type: 'win' }] : []);
+    }
+    if (game?.over && !busy && !hunt && !sheet) setSheet({ kind: 'over' });
+  }, [game?.over, busy, hunt, sheet]);
   // 이어하기: 진행 중이던 칸 처리
   useEffect(() => {
     if (!game || busy || sheet || hunt) return;
@@ -100,13 +126,17 @@ export default function Play() {
     setSheet({ kind: 'ghost', enc });
   }
 
-  async function walk(path, finalPos) {
+  async function walk(path, finalPos, express = false) {
     setTrail([]);
     for (let i = 0; i < path.length; i += 1) {
       setShown(path[i]); setHop((x) => x + 1); setTrail((tr) => [...tr, path[i]]); sfx.step();
       await sleep(240);
     }
-    if (finalPos !== path[path.length - 1]) { await sleep(250); setShown(finalPos); sfx.bad(); await sleep(400); }
+    if (finalPos !== path[path.length - 1]) {
+      await sleep(250);
+      if (express) { setMsg({ text: '급행열차 탑승! 다음 원귀 역까지 달려요', good: true }); sfx.whoosh(); buzz('dice'); setHop((x) => x + 1); setShown(finalPos); await sleep(700); }
+      else { setShown(finalPos); sfx.bad(); await sleep(400); }
+    }
     sfx.land();
   }
 
@@ -153,7 +183,8 @@ export default function Play() {
     const r = E.takeTurn(g0, Math.random, undefined, { night: night() });
     setDice(r.dice); setSpinKey((k) => k + 1); setDiceShown(true); sfx.dice(); buzz('dice');
     await sleep(1250);
-    if (r.path.length) await walk(r.path, r.toHell ? r.path[r.path.length - 1] : (r.reaper?.caught ? r.path[r.path.length - 1] : r.state.pos));
+    const express = eventsFromLog(g0.log, r.state.log).some((e) => e.type === 'express');
+    if (r.path.length) await walk(r.path, r.toHell ? r.path[r.path.length - 1] : (r.reaper?.caught ? r.path[r.path.length - 1] : r.state.pos), express);
     await sleep(300); setDiceShown(false);
     await afterMove(r, g0);
   }
@@ -183,7 +214,9 @@ export default function Play() {
   const caughtCount = Object.keys(game.caught).length;
   const P = game.rival ? PERSONAS[game.rival.persona] : null;
   const myPts = E.myScore(game); const aiPts = E.rivalScore(game); const goal = E.goalOf(game);
-  const newMatch = (persona) => { startGame({ persona, line: game.line }); setPicked(true); setSheet(null); setMsg(null); setView('follow'); };
+  const transfers = !busy && !hunt ? E.transferOptions(game) : [];
+  const bossLive = !!board.stats.boss && !(game.bosses || {})[game.line || 'all'];
+  const newMatch = (persona) => { startGame({ persona, line: game.line, picked: true }); setPicked(true); setSheet(null); setMsg(null); setView('follow'); };
 
   return (
     <div className="play">
@@ -193,17 +226,20 @@ export default function Play() {
         <span className="chip t">승차권 <b>{game.tickets}</b></span>
         <span className="chip f">부적 <b>{game.talismans}</b></span>
         <span className="chip g">포획 <b>{caughtCount}</b></span>
+        <button type="button" className="chip pts" onClick={() => setSheet({ kind: 'shop' })} title="퇴마 점수로 상점에서 승차권·부적·슬롯을 사요">퇴마 점수 <b>{game.points || 0}</b></button>
         {P && <span className="chip vs" style={{ '--pc': P.color }} title={`보물 점수 ${goal}점을 먼저 모으면 이겨요`}>나 <b>{myPts}</b> : <b>{aiPts}</b> AI {P.name} <small>/ {goal}</small></span>}
         {game.helpers.length > 0 && <span className="chip">도우미 <b>{game.helpers.length}</b></span>}
         <span className={`chip${gap <= 6 && !inHell ? ' danger' : gap <= 12 ? ' warn' : ''}`} title="저승사자까지 거리">저승사자 <b>{inHell ? '대기' : `${gap}칸`}</b></span>
         <span className="sp" />
         <button type="button" className="tool" onClick={() => setView((v) => (v === 'follow' ? 'all' : 'follow'))} aria-pressed={view === 'all'}><IconMap size={18} /> {view === 'follow' ? '전체 보기' : '내 말 보기'}</button>
         <button type="button" className="tool" onClick={() => { setMuted(!muted); setMut(!muted); }} aria-label={muted ? '소리 켜기' : '소리 끄기'}><IconSound off={muted} size={18} /></button>
+        <button type="button" className="tool" onClick={() => setSheet({ kind: 'shop' })} disabled={busy || !!hunt}>상점</button>
+        <button type="button" className="tool" onClick={() => setSheet({ kind: 'missions' })}>임무</button>
         <button type="button" className="tool" onClick={() => setSheet({ kind: 'log' })}>기록</button>
       </div>
 
       <div className="stage" ref={stageRef}>
-        <Board board={board} pos={shown} trail={trail} caught={game.caught} transform={transform} origin={origin} tilt={tilt} hop={hop}
+        <Board board={board} bossLive={bossLive} pos={shown} trail={trail} caught={game.caught} transform={transform} origin={origin} tilt={tilt} hop={hop}
           dir={game.dir || 1} reaper={reaperShown} reaperHop={reaperHop} shortcut={sc} riding={riding}
           rival={P ? { pos: rivalShown, color: P.color, name: P.name, persona: game.rival.persona } : null} rivalHop={rivalHop} taken={game.taken || {}}
           pickable={sheet?.kind === 'lasttrain-pick'} onPick={(i) => { const n = E.rideLastTrain(gameRef.current, i); setGame(n); setSheet(null); setView('follow'); if (n.encounter) openEncounter(n.encounter); else if (n.log[0]) setSheet({ kind: 'info', title: TILES[i].name, text: n.log[0].text, good: n.log[0].good }); }} />
@@ -220,6 +256,7 @@ export default function Play() {
           <button type="button" aria-pressed={(game.dir || 1) === 1} disabled={busy || !!hunt} onClick={() => turnTo(1)}>↻ {board.id === 'all' ? '외선' : '하행'}</button>
           <button type="button" aria-pressed={game.dir === -1} disabled={busy || !!hunt} onClick={() => turnTo(-1)}>↺ {board.id === 'all' ? '내선' : '상행'}</button>
         </div>
+        {transfers.length > 0 && <button type="button" className="btn btn-line" style={{ '--lc': transfers[0].color }} onClick={() => setSheet({ kind: 'transfer' })}>환승역: {transfers.map((o) => o.short).join('·')} 갈아타기 (승차권 {E.RULES.transferCost})</button>}
         {sc && <button type="button" className="btn btn-line" style={{ '--lc': LINE_COLORS[sc.line] }} onClick={shortcut}>{sc.line}호선 지름길 → {TILES[sc.to].name} (승차권 1)</button>}
         {inHell && <button type="button" className="btn btn-ghost" onClick={() => { try { setGame(E.payBail(gameRef.current)); setMsg({ text: '저승에서 나왔어요', good: true }); } catch (err) { setMsg({ text: err.message, bad: true }); } }}>{game.helpers.includes('baksu') ? '박수무당 부르기' : '부적 3장 바치기'}</button>}
         <button type="button" className="btn btn-hot btn-big" onClick={roll} disabled={busy || !!hunt || game.lastTrain} style={{ minWidth: 220 }}>
@@ -231,12 +268,14 @@ export default function Play() {
         {sheet && sheet.kind !== 'lasttrain-pick' && (
           <div className="sheet-back fixed" onClick={(e) => { if (e.target === e.currentTarget && ['info', 'log'].includes(sheet.kind)) setSheet(null); }}>
             <div className="sheet" role="dialog" aria-modal="true">
-              <SheetBody sheet={sheet} game={game} board={board} close={() => { if (sheet.kind === 'rival') setPicked(true); setSheet(null); }} newMatch={newMatch}
+              <SheetBody sheet={sheet} game={game} board={board} missions={missions} badges={badges} close={() => { if (sheet.kind === 'rival') { setPicked(true); setGame({ ...gameRef.current, picked: true }); } setSheet(null); }} newMatch={newMatch}
                 hunt={(enc) => { setSheet(null); setHunt(enc); }}
                 skip={() => { setGame(E.skipEncounter(gameRef.current)); setSheet(null); }}
                 trap={(use) => { try { setGame(E.resolveTrap(gameRef.current, use)); setSheet(null); } catch (err) { setMsg({ text: err.message, bad: true }); } }}
                 lastTrain={() => { setView('all'); setSheet({ kind: 'lasttrain-pick' }); }}
-                spin={() => { const r = E.spinSlot(gameRef.current); setGame(r.state); return r; }} />
+                spin={() => { const r = E.spinSlot(gameRef.current); setGame(r.state); return r; }}
+                buy={(k) => { try { const n = setGame(E.buy(gameRef.current, k)); sfx.good(); if (k === 'slot') setSheet({ kind: 'slot' }); return n; } catch (err) { setMsg({ text: err.message, bad: true }); return null; } }}
+                transfer={(line) => { try { const n = setGame(E.transfer(gameRef.current, line)); sfx.whoosh(); buzz('dice'); setSheet(null); setView('follow'); setShown(n.pos); setMsg({ text: n.log[0].text, good: true }); } catch (err) { setMsg({ text: err.message, bad: true }); } }} />
             </div>
           </div>
         )}
@@ -245,7 +284,7 @@ export default function Play() {
   );
 }
 
-function SheetBody({ sheet, game, board, close, hunt, skip, trap, lastTrain, newMatch, spin }) {
+function SheetBody({ sheet, game, board, missions, badges, close, hunt, skip, trap, lastTrain, newMatch, spin, buy, transfer }) {
   const TILES = board.tiles;
   if (sheet.kind === 'rival') {
     return (
@@ -271,6 +310,9 @@ function SheetBody({ sheet, game, board, close, hunt, skip, trap, lastTrain, new
       <div className="modal-body">
         <p className={`kicker ${o.winner === 'me' ? 'good' : 'bad'}`}>대결 결과</p>
         <h2>{o.winner === 'me' ? '보물 사냥 승리!' : `AI ${P.name}에게 졌어요`}</h2>
+        {o.winner === 'me' && (
+          <p className="badge-won" style={{ '--lc': board.color }}><i>{board.short}</i><span><b>{board.name} 정복 배지</b>를 받았어요 · 정복한 노선 {Object.keys(badges || {}).filter((k) => k === 'all' || LINES.some((l) => l.id === k)).length} / {LINES.length + 1}</span></p>
+        )}
         <div className="review-players">
           <div className="review-p" style={{ '--pc': '#ff2e88' }}><b>나</b><small>보물 {o.me}점</small><span>원귀 {mine.length}종</span>
             <div className="review-ghosts">{mine.map((c) => <img key={c} src={ghostImg(c, true)} alt={GHOST_BY_CODE[c]?.name} title={GHOST_BY_CODE[c]?.name} />)}</div></div>
@@ -294,8 +336,8 @@ function SheetBody({ sheet, game, board, close, hunt, skip, trap, lastTrain, new
       <>
         <div className={`ghost-hero appear r-${g.rarity}`}><img src={ghostImg(g.code)} alt={g.name} /></div>
         <div className={`modal-body r-${g.rarity}`}>
-          <p className="kicker bad">{t.name}{t.station ? '역' : ''} · {wander ? '떠돌이 원귀 출몰' : '상주 원귀 출몰'}</p>
-          <span className="rar">{RLABEL[g.rarity]} · 결계 {e.hits}겹</span>
+          <p className="kicker bad">{t.name}{t.station ? '역' : ''} · {e.boss ? '👑 종점 보스 원귀' : wander ? '떠돌이 원귀 출몰' : '상주 원귀 출몰'}</p>
+          <span className="rar">{RLABEL[g.rarity]} · 결계 {e.hits}겹{e.boss ? ` · 잡으면 보물 ${E.RULES.boss.treasure}점 · 퇴마 점수 +${E.RULES.points.boss}` : ` · 퇴마 점수 +${E.RULES.points[g.rarity]}`}</span>
           <h2>{g.name}</h2>
           <Shaman code={g.code} place={`${t.name}${t.station ? '역' : ''}`} event="appear" />
           {!canVibrate && <p style={{ fontSize: '.85rem', color: 'var(--muted)' }}>이 기기는 진동을 지원하지 않아 화면 흔들림으로 알려요.</p>}
@@ -324,6 +366,74 @@ function SheetBody({ sheet, game, board, close, hunt, skip, trap, lastTrain, new
     );
   }
   if (sheet.kind === 'slot') return <SlotMachine spin={spin} close={close} />;
+  if (sheet.kind === 'shop') {
+    const pts = game.points || 0;
+    return (
+      <div className="modal-body shop">
+        <p className="kicker good">퇴마 상점</p>
+        <h2>퇴마 점수 {pts}점</h2>
+        <p style={{ color: '#e7dcff', lineHeight: 1.7 }}>원귀를 잡으면 등급에 따라 퇴마 점수를 받아요. 보통 {E.RULES.points.common}점 · 희귀 {E.RULES.points.rare}점 · 전설 {E.RULES.points.legend}점 · 종점 보스 {E.RULES.points.boss}점. 오늘의 임무를 채워도 받아요.</p>
+        <ul className="shop-list">
+          {Object.entries(E.SHOP).map(([k, it]) => {
+            const lock = pts < it.cost || (k === 'slot' && (game.slot || game.encounter || game.pendingTrap)) || !!game.over;
+            return (
+              <li key={k}>
+                <span className="shop-ico" aria-hidden="true">{{ ticket: '🎫', talisman: '🧧', slot: '🎰', helper: '👹' }[k]}</span>
+                <span><b>{it.name}</b><small>{{ ticket: '주사위를 한 번 더 던질 수 있어요', talisman: '포획·함정·저승사자에 써요', slot: '바로 슬롯머신을 돌려요', helper: '무녀·스님·도깨비·박수무당 중 하나' }[k]}</small></span>
+                <button type="button" className="btn btn-hot" disabled={lock} onClick={() => buy(k)}>{it.cost}점</button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="modal-actions"><button type="button" className="btn btn-ghost" onClick={close}>닫기</button></div>
+      </div>
+    );
+  }
+  if (sheet.kind === 'missions') {
+    const list = missionsFor(); const pr = todayProgress(missions);
+    return (
+      <div className="modal-body">
+        <p className="kicker good">오늘의 임무</p>
+        <h2>날마다 바뀌는 임무 세 가지</h2>
+        <ul className="mission-list">
+          {list.map((m) => {
+            const n = pr.prog[m.id] || 0; const ok = !!pr.done[m.id];
+            return (
+              <li key={m.id} className={ok ? 'done' : ''}>
+                <span className="mi-check" aria-hidden="true">{ok ? '✓' : ''}</span>
+                <span><b>{m.text}</b><small>{ok ? '완료! 보상을 받았어요' : `${n} / ${m.goal}`} · 퇴마 점수 +{m.reward}</small></span>
+                <i className="mi-bar"><i style={{ width: `${(n / m.goal) * 100}%` }} /></i>
+              </li>
+            );
+          })}
+        </ul>
+        <p style={{ color: 'var(--muted-l, #c9b6ef)', fontSize: '.88rem' }}>한국 시간 자정에 새 임무로 바뀌어요.</p>
+        <div className="modal-actions"><button type="button" className="btn btn-ghost" onClick={close}>닫기</button></div>
+      </div>
+    );
+  }
+  if (sheet.kind === 'transfer') {
+    const opts = E.transferOptions(game); const t = TILES[game.pos];
+    return (
+      <div className="modal-body">
+        <p className="kicker good">환승역 · {t.name}</p>
+        <h2>어느 노선으로 갈아탈까요?</h2>
+        <p style={{ color: '#e7dcff', lineHeight: 1.7 }}>승차권 {E.RULES.transferCost}장을 내면 그 노선 판의 {t.name}역으로 옮겨 가요. 잡은 원귀와 점수, 부적은 그대로예요. AI 퇴마사와 저승사자도 같은 자리에서 따라와요.</p>
+        <div className="persona-row">
+          {opts.map((o) => {
+            const b = getBoard(o.line);
+            return (
+              <button key={o.line} type="button" className="persona tr-opt" style={{ '--pc': o.color }} onClick={() => transfer(o.line)} disabled={game.tickets < E.RULES.transferCost}>
+                <i className="tr-badge" style={{ background: o.color }}>{o.short}</i><b>{o.name}</b><small>원귀 {b.stats.ghosts} · 꽝 {b.stats.blank}</small>
+                <span>{b.stats.boss ? `종점 보스 ${b.stats.boss.name}역` : ''}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="modal-actions"><button type="button" className="btn btn-ghost" onClick={close}>그대로 있기</button></div>
+      </div>
+    );
+  }
   if (sheet.kind === 'trap') {
     return (
       <div className="modal-body">

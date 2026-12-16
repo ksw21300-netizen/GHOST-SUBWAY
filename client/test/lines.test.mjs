@@ -21,7 +21,7 @@ test('서울 안에 역이 있는 노선마다 52칸 판이 있고, 판 모양�
     for (const t of ghosts) { assert.ok(stations.has(t.name), `${l.id} ${t.name}`); assert.equal(METRO.stations[t.name]?.ghost ?? t.ghost, t.ghost); }
     assert.equal(new Set(ghosts.map((t) => t.ghost)).size, ghosts.length);
     // 원귀가 모자란 칸은 꽝: 원귀·점괘·쉼터·꽝·슬롯·특수 칸이 정확히 52칸을 채운다
-    assert.equal(b.stats.ghosts + b.stats.blank + b.stats.slot + b.tiles.filter((t) => ['omen', 'rest'].includes(t.type)).length + 9, N);
+    assert.equal(b.stats.ghosts + b.stats.blank + b.stats.slot + b.stats.express + b.tiles.filter((t) => ['omen', 'rest'].includes(t.type)).length + 9, N);
     assert.ok(b.goal >= 5 && b.goal <= 12);
     assert.equal(b.wanderers.some((c) => ghosts.some((t) => t.ghost === c)), false);
   }

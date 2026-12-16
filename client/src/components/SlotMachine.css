@@ -36,3 +36,30 @@
 .board-center .line-logo .line-badge { display: grid; place-items: center; min-width: 120px; height: 120px; padding: 0 22px; border-radius: 999px; background: var(--lc); color: #fff; font-family: var(--sans); font-weight: 700; font-size: 58px; box-shadow: 0 0 0 8px #fff, 0 0 50px var(--lc); text-shadow: none; }
 .line-chip { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: inherit; }
 .line-chip i { font-style: normal; display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--lc); color: #fff; font-weight: 700; font-size: .75rem; }
+
+/* 급행열차 칸·종점 보스 */
+.tile.t-express { background: linear-gradient(160deg, #38bdf8, #2563eb); --tc: #e0f6ff; box-shadow: 0 0 0 3px #e0f6ff inset, 0 0 20px rgba(56,189,248,.6); }
+.tile.t-express svg { color: #fff; }
+.tile.boss { box-shadow: 0 0 0 4px #ffcc00 inset, 0 0 0 2px #ff2e88, 0 0 30px rgba(255,204,0,.9); }
+.boss-crown { position: absolute; z-index: 2; top: 4px; left: 50%; transform: translateX(-50%); padding: 2px 8px; border-radius: 999px; background: #ffcc00; color: #2a1000; font-size: 13px; font-weight: 800; white-space: nowrap; box-shadow: 0 0 14px rgba(255,204,0,.9); }
+
+/* 퇴마 점수·상점·임무 */
+.chip.pts { border: 0; cursor: pointer; background: linear-gradient(135deg, #ffcc00, #ff8a00); color: #2a1000; }
+.chip.pts b { color: #2a1000; }
+.shop-list, .mission-list { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 8px; }
+.shop-list li { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.07); }
+.shop-ico { font-size: 28px; text-align: center; }
+.shop-list b, .mission-list b { display: block; color: #fff; }
+.shop-list small, .mission-list small { color: #c9b6ef; font-size: .82rem; }
+.shop-list .btn { min-width: 72px; padding: 8px 12px; }
+.mission-list li { position: relative; display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: center; padding: 12px 12px 16px; border-radius: 14px; background: rgba(255,255,255,.07); overflow: hidden; }
+.mission-list li.done { background: rgba(0,214,143,.14); box-shadow: inset 0 0 0 1.5px rgba(0,214,143,.6); }
+.mi-check { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); color: #7ff0c3; font-weight: 800; }
+.mi-bar { position: absolute; left: 12px; right: 12px; bottom: 7px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.12); }
+.mi-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #38bdf8, #8b5cf6, #ff2e88); }
+.tr-badge { font-style: normal; display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 8px; border-radius: 999px; color: #fff; font-weight: 800; box-shadow: 0 0 0 3px #fff; }
+.badge-won { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; padding: 10px 12px; border-radius: 14px; background: rgba(255,204,0,.14); box-shadow: inset 0 0 0 1.5px rgba(255,204,0,.6); color: #fff3d6; }
+.badge-won i { font-style: normal; display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 8px; border-radius: 999px; background: var(--lc); color: #fff; font-weight: 800; box-shadow: 0 0 0 3px #ffcc00; }
+.persona.tr-opt { justify-items: center; text-align: center; }
+.persona.tr-opt b { color: #fff; }
+.persona.tr-opt .tr-badge { width: auto; justify-self: center; }
