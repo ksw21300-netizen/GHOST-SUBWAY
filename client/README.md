@@ -1,5 +1,7 @@
 # Ghost Subway (고스트 서브웨이) · 화면 (client/)
 
+> 12월 16일 (10): 윷놀이 실사 말(`components/RealPiece.jsx`, `Yut.jsx` 의 `animate`), 게임 고르기 윷놀이 사진은 구미호, 마블 상점·임무·기록 창에 실사 배경(`.sheet-shop/-missions/-log`), 메인 운세 소개는 피가 떨어지는 '미래를 보는 창'(`components/BloodText.jsx`).
+>
 > 12월 16일 (9): 화면마다 실사 배경(`App.jsx` 의 `SCENES`, `src/scenes.css`). 재미 장치: 콤보(`engine.comboMult`), 보름달(`MOON`), 금부적·번개부적(`SHOP.gold/thunder`, `game.charms`), 도감 세트(`lib/sets.js`), 말풍선(`lib/banter.js`), 사다리 친구 대결(`cfg` 에 'friend')·승천 구슬(`ORB_SQ`). 윷판은 여자 귀신만(`network.FEMALE_GHOSTS`). 메인 보드판 미리 보기는 실제 `Board` 컴포넌트.
 >
 > 12월 16일 (8): 실사 보드판(`src/boards.css`, `src/assets/boards/` 그림 5장: 마블 가운데 나전칠기·자단목·부적·윷판 비단·이무기 밤하늘). 부적은 `Icons.jsx` 의 `Talisman`(실사 그림 + 금빛 기운). 사다리 판은 높이를 따로 정해(--lb) 아래 버튼을 덮지 않게 고쳤어요.

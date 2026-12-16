@@ -5,6 +5,7 @@ import GHOSTS from '../data/ghosts.json';
 import { TILES, getBoard } from '../game/board.js';
 import Board, { B } from '../components/Board.jsx';
 import Embers from '../components/Embers.jsx';
+import BloodText from '../components/BloodText.jsx';
 import GhostCard, { RLABEL } from '../components/GhostCard.jsx';
 import GhostDetail from '../components/GhostDetail.jsx';
 import Modal from '../components/Modal.jsx';
@@ -112,7 +113,7 @@ function Film() {
 
 const MODES = [
   { href: '#/lines', tag: '대표 게임', t: '노선별 귀신 마블', d: '노선표에서 노선을 골라 그 노선의 역 52칸 판을 돌며 AI 퇴마사와 원귀(보물)를 먼저 모으는 대결이에요. 원귀가 모자란 칸은 꽝, 행운 슬롯에서는 슬롯머신을 돌려요. 역에 내리면 진동과 함께 원귀가 깨어나고, AR 카메라로 부적을 던져 잡아요. 저승사자가 뒤를 쫓고, 전 노선 순환판에서는 환승 지름길로 판을 가로질러요.', code: '강림차사', c: 'var(--magenta)' },
-  { href: '#/yut', tag: '전통 보드게임', t: '윷놀이 귀신판', d: '윷가락 네 개를 던져 말 네 개를 먼저 들여보내면 이겨요. 원귀가 붙은 자리에 서면 포획전이 벌어지고, 성격이 다른 AI 퇴마사가 상대로 나와요.', code: '도깨비', c: 'var(--gold)' },
+  { href: '#/yut', tag: '전통 보드게임', t: '윷놀이 귀신판', d: '윷가락 네 개를 던져 말 네 개를 먼저 들여보내면 이겨요. 구미호·아랑·처녀귀신 같은 여자 귀신이 붙은 자리에 서면 포획전이 벌어지고, 성격이 다른 AI 퇴마사가 상대로 나와요.', code: '구미호', c: 'var(--gold)' },
   { href: '#/ladder', tag: '파티 게임', t: '이무기 사다리', d: '100칸 판에서 승천 사다리를 타고 오르고, 이무기에게 물리면 미끄러져요. AI 퇴마사 1~3명과 겨루며, 원귀 칸에서는 잡을수록 앞으로 더 갈 수 있어요.', code: '교룡', c: 'var(--cyan)' },
   { href: '#/ar-test', tag: '바로 체험', t: 'AR 포획 시험장', d: '판 없이 카메라·진동·부적 던지기만 바로 해 봐요. 휴대폰에서 https 주소로 열면 진짜 카메라가 켜져요.', code: '홍콩할매귀신', c: 'var(--jade)' },
 ];
@@ -187,7 +188,7 @@ export default function Home() {
       <Film />
       <Modes />
       <section className="sec fortune-teaser">
-        <div className="sec-head"><h2>잡으면 열리는<br /><span className="accent">오늘의 운세</span></h2><p>마블·윷놀이·사다리에서 원귀를 잡으면 그 원귀가 좋은 운세 카드 한 장을 남겨요. 원귀 {GHOSTS.length}종, 카드도 {GHOSTS.length}장 모두 달라요.</p></div>
+        <div className="sec-head"><h2>잡으면 열리는<br /><span className="accent">오늘의 운세</span></h2><BloodText text="미래를 보는 창" className="blood-xl" /></div>
         <a className="btn btn-hot btn-big" href="#/fortune">운세 카드 모음 보기</a>
       </section>
       <section className="sec how">

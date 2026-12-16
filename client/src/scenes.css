@@ -36,3 +36,24 @@ body::before { opacity: .45; }
 /* 사진 배경 위 안내 글이 잘 읽히게: 흰 빛 테두리 */
 .dex-head p, .sec-head p, .lp-lead, .st-lead, .ft-lead, .tc-lead, .dex-head h1, .sec-head h2 { text-shadow: 0 0 2px rgba(255,255,255,.95), 0 0 12px rgba(255,255,255,.85), 0 0 24px rgba(220,230,255,.7); }
 .dex-head p, .sec-head p, .lp-lead, .st-lead, .ft-lead { color: #1d0f4a; }
+
+/* 마블 상점·임무·기록 창: 실사 배경 (상점 = 퇴마 본부, 임무 = 노선 벽, 기록 = 고문서 서고) */
+.sheet.sheet-shop { background: linear-gradient(180deg, rgba(18,6,31,.4), rgba(18,6,31,.8) 75%), url('./assets/scenes/office.webp') center / cover; }
+.sheet.sheet-missions { background: linear-gradient(180deg, rgba(18,6,31,.38), rgba(18,6,31,.8) 75%), url('./assets/scenes/stations.webp') center / cover; }
+.sheet.sheet-log { background: linear-gradient(180deg, rgba(18,6,31,.4), rgba(18,6,31,.8) 75%), url('./assets/scenes/dex.webp') center / cover; }
+.sheet.sheet-shop .shop-list li, .sheet.sheet-missions .mission-list li { background: rgba(18,6,31,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.sheet.sheet-log .log p { text-shadow: 0 1px 2px #000; }
+
+/* ── 피가 떨어지는 빨간 큰 글씨 ── */
+.blood { position: relative; display: inline-flex; flex-wrap: wrap; margin: 6px 0 18px; font-family: var(--serif); font-weight: 400; font-size: clamp(2.6rem, 9vw, 5.6rem); line-height: 1.05; letter-spacing: .02em; }
+.blood-ch { position: relative; display: inline-block;
+  background: linear-gradient(180deg, #ff3b2f 0%, #c40a0a 45%, #7a0000 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 0 #3a0000) drop-shadow(0 0 14px rgba(200,0,0,.55)); }
+.blood-sp { display: inline-block; width: .32em; }
+.blood-drip { position: absolute; left: var(--x); top: 88%; width: .085em; min-width: 5px; height: 0; border-radius: 0 0 6px 6px; background: linear-gradient(180deg, #a30000, #d61a12); animation: blood-run 3.6s ease-in var(--d) infinite; }
+.blood-drip::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 11px; height: 13px; margin-left: -5.5px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 35% 35%, #ff4d40, #b00000 60%, #6a0000); animation: blood-fall 3.6s ease-in var(--d) infinite; }
+@keyframes blood-run { 0% { height: 0; opacity: 1; } 45% { height: var(--l); } 70% { height: var(--l); opacity: 1; } 100% { height: var(--l); opacity: 0; } }
+@keyframes blood-fall { 0%, 45% { transform: translateY(0) scale(.6); opacity: 1; } 55% { transform: translateY(0) scale(1); } 85% { transform: translateY(120px) scale(.9); opacity: .9; } 100% { transform: translateY(160px) scale(.7); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .blood-drip { animation: none; height: var(--l); } .blood-drip::after { animation: none; } }
+.sheet.sheet-shop h2, .sheet.sheet-missions h2, .sheet.sheet-log h2, .sheet.sheet-shop .modal-body > p, .sheet.sheet-missions .modal-body > p { text-shadow: 0 2px 6px rgba(0,0,0,.9); }
+.sheet.sheet-log .log { background: rgba(18,6,31,.55); border-radius: 12px; padding: 8px 10px; }

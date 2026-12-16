@@ -155,3 +155,29 @@
 .picker-h2 { margin-top: 22px; font-size: 1.5rem; color: #fff6e6; text-shadow: 0 2px 8px rgba(0,0,0,.8); display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
 .picker-h2 small { font-family: var(--sans); font-size: .9rem; color: #e7dcff; }
 @media (prefers-reduced-motion: reduce) { .orb-gem { animation: none; } }
+
+/* ── 윷놀이 실사 말: 받침대 위 강아지 피규어, 칸마다 깡충 뛰어 건너가요 ── */
+.yut-board .ypiece { width: 100%; background: none; border: 0; box-shadow: none; border-radius: 0; overflow: visible; }
+.yut-board .ypiece.gone { opacity: 0; }
+.yut-board .ypiece.can { box-shadow: none; animation: none; }
+.rpiece { position: absolute; left: 50%; bottom: 8%; width: 165%; aspect-ratio: 1; transform: translateX(-50%); pointer-events: none; display: block; }
+.rp-body { position: absolute; inset: 0; display: block; transform-origin: 50% 92%; }
+.rp-body img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.55)); }
+.rp-shadow { position: absolute; left: 22%; right: 22%; bottom: -1%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.6), rgba(0,0,0,0)); transform-origin: 50% 50%; }
+.rp-ring { position: absolute; left: 16%; right: 16%; bottom: 0; height: 15%; border-radius: 50%; box-shadow: 0 0 0 2px var(--pc), 0 0 14px 3px var(--pc); opacity: .9; }
+.ypiece.can .rp-body { animation: rp-ready 1.1s ease-in-out infinite; }
+.ypiece.can .rp-ring { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--pc), 0 0 22px 6px var(--pc); }
+@keyframes rp-ready { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10%); } }
+.ymover { position: absolute; z-index: 6; width: 8.5%; aspect-ratio: 1; transform: translate(-50%, -50%); transition: left .3s cubic-bezier(.45,.05,.55,.95), top .3s cubic-bezier(.45,.05,.55,.95); pointer-events: none; }
+.ymover .ycount { z-index: 2; right: -18%; top: -60%; }
+.rpiece.hopping .rp-body { animation: rp-hop .3s cubic-bezier(.3,.6,.4,1) both; }
+.rpiece.hopping .rp-shadow { animation: rp-shadow .3s ease-in-out both; }
+.rpiece.landing .rp-body { animation: rp-land .32s cubic-bezier(.2,1.4,.4,1) both; }
+.rpiece.dropping .rp-body { animation: rp-drop .35s cubic-bezier(.3,1.3,.5,1) both; }
+@keyframes rp-hop { 0% { transform: translateY(0) scale(1, 1); } 14% { transform: translateY(0) scale(1.07, .9); } 50% { transform: translateY(-62%) scale(.95, 1.07) rotate(-5deg); } 86% { transform: translateY(0) scale(1.07, .9); } 100% { transform: translateY(0) scale(1, 1); } }
+@keyframes rp-shadow { 50% { transform: scale(.5); opacity: .35; } }
+@keyframes rp-land { 0% { transform: scale(1.12, .84); } 55% { transform: scale(.96, 1.05); } 100% { transform: scale(1, 1); } }
+@keyframes rp-drop { from { transform: translateY(-140%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.ydust { position: absolute; left: 50%; top: 60%; width: 140%; aspect-ratio: 2.6; transform: translate(-50%, -50%); border-radius: 50%; border: 3px solid rgba(255,236,190,.75); animation: ydust .45s ease-out forwards; }
+@keyframes ydust { from { transform: translate(-50%, -50%) scale(.4); opacity: 1; } to { transform: translate(-50%, -50%) scale(1.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ymover { transition: none; } .rpiece .rp-body, .rpiece .rp-shadow, .ydust, .ypiece.can .rp-body { animation: none !important; } }

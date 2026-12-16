@@ -12,6 +12,7 @@ import { buzz } from '../lib/haptics.js';
 import { setState, reportCatch, addFortune } from '../lib/store.js';
 import FortuneSheet from '../components/Fortune.jsx';
 import Puppy, { BREEDS, breedOf } from '../components/Puppy.jsx';
+import RealPiece from '../components/RealPiece.jsx';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const NODE_NAME = { o0: '참먹이', o5: '뒷모', o10: '찌모', o15: '날밭', C: '방' };
@@ -33,6 +34,8 @@ export default function Yut() {
   const [g, setG] = useState(saved ? resumedLog(saved.g) : null);
   const [sel, setSel] = useState(0);
   const [anim, setAnim] = useState(null);
+  const [mover, setMover] = useState(null); // 판 위를 깡충깡충 건너가는 실사 말
+  const [hide, setHide] = useState(null);   // 움직이는 동안 출발 칸의 말은 숨겨요
   const [toss, setToss] = useState(null);
   const [spin, setSpin] = useState(false);
   const [haunt, setHaunt] = useState(saved?.haunt ?? null);
@@ -53,10 +56,23 @@ export default function Yut() {
 
   const start = (a) => { setAi(a); setG(Y.newYut({ ai: a })); setSel(0); setHaunt(null); };
 
-  async function animate(r, playerIdx) {
-    const color = gRef.current.players[playerIdx].color;
-    for (const n of r.path) { if (n === 'HOME') break; setAnim({ node: n, color }); sfx.step(); await sleep(170); }
-    setAnim(null);
+  // 말이 한 칸씩 깡충 뛰어 건너가요: 뛰어오를 때 그림자가 작아지고, 내려앉을 때 살짝 눌려요
+  async function animate(r, playerIdx, from = null) {
+    const p = gRef.current.players[playerIdx]; const color = p.color; const breed = breedOf(p);
+    const count = from == null ? 1 : p.pieces.filter((q) => q.node === from).length;
+    const at = (n) => { const N = Y.NODES[n]; return { x: 6 + N.x * 88, y: 6 + N.y * 88 }; };
+    const steps = r.path.filter((n) => n !== 'HOME');
+    if (!steps.length) return;
+    setHide({ pi: playerIdx, node: from });
+    setMover({ breed, color, count, ...(from ? at(from) : at(steps[0])), hop: -1, phase: from ? 'idle' : 'drop' });
+    await sleep(60);
+    for (let i = 0; i < steps.length; i += 1) {
+      setMover((m) => ({ ...m, ...at(steps[i]), hop: i, phase: 'hop' })); setAnim({ node: steps[i], color });
+      await sleep(150); sfx.step(); await sleep(150);
+    }
+    setMover((m) => m && { ...m, phase: 'land' }); sfx.land(); buzz('dice');
+    await sleep(320);
+    setMover(null); setAnim(null); setHide(null);
   }
 
   async function throwIt() {
@@ -71,8 +87,9 @@ export default function Yut() {
   async function play(pendingIdx, pieceIdx) {
     if (busy) return;
     setBusy(true);
+    const from = gRef.current.players[gRef.current.turn].pieces[pieceIdx].node;
     const r = Y.move(gRef.current, pendingIdx, pieceIdx);
-    await animate(r, gRef.current.turn);
+    await animate(r, gRef.current.turn, from);
     let ng = r.game;
     if (r.events.includes('capture')) { buzz('hit'); sfx.seal(2); }
     if (r.events.includes('home')) sfx.good();
@@ -104,8 +121,9 @@ export default function Yut() {
       while (alive && cur.pending.length && !cur.winner) {
         const c = Y.aiChoose(cur);
         if (!c) break;
+        const from = cur.players[1].pieces[c.piece].node;
         const r = Y.move(cur, c.pi, c.piece);
-        await animate(r, 1);
+        await animate(r, 1, from);
         cur = r.game;
         if (r.events.includes('capture')) { buzz('bad'); sfx.bad(); talk('capture'); }
         if (r.events.includes('haunt') && !r.events.includes('win')) {
@@ -173,14 +191,21 @@ export default function Yut() {
                   const list = byNode[id]; const pi = list[0].pi; const p = g.players[pi];
                   const o = pi === 0 ? opts.find((x) => x.from === id) : null;
                   return (
-                    <button type="button" className={`ypiece${o ? ' can' : ''}`} style={{ '--pc': p.color }} disabled={!o || busy} onClick={() => o && pick(o)} aria-label={`${p.name}의 말 ${list.length}개${o ? `, ${Y.THROWS[g.pending[sel]]}로 옮기기` : ''}`}>
-                      <Puppy head breed={breedOf(p)} color={p.color} size={44} />{list.length > 1 && <i className="ycount">×{list.length}</i>}
+                    <button type="button" className={`ypiece${o ? ' can' : ''}${hide && hide.pi === pi && hide.node === id ? ' gone' : ''}`} style={{ '--pc': p.color }} disabled={!o || busy} onClick={() => o && pick(o)} aria-label={`${p.name}의 말 ${list.length}개${o ? `, ${Y.THROWS[g.pending[sel]]}로 옮기기` : ''}`}>
+                      <RealPiece breed={breedOf(p)} color={p.color} />{list.length > 1 && <i className="ycount">×{list.length}</i>}
                     </button>
                   );
                 })()}
               </div>
             );
           })}
+          {mover && (
+            <span className={`ymover ph-${mover.phase}`} style={{ left: `${mover.x}%`, top: `${mover.y}%` }} aria-hidden="true">
+              <RealPiece key={mover.hop} breed={mover.breed} color={mover.color} className={mover.phase === 'hop' ? 'hopping' : mover.phase === 'land' ? 'landing' : mover.phase === 'drop' ? 'dropping' : ''} />
+              {mover.count > 1 && <i className="ycount" style={{ '--pc': mover.color }}>×{mover.count}</i>}
+              {mover.phase === 'land' && <i className="ydust" />}
+            </span>
+          )}
         </div>
         <aside className="yut-side">
           <div className="toss"><Sticks t={toss} spin={spin} />{toss && !spin && <p className="toss-name">{toss.name}{toss.again ? '! 한 번 더' : ''}</p>}</div>

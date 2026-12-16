@@ -285,7 +285,7 @@ export default function Play() {
 
         {sheet && sheet.kind !== 'lasttrain-pick' && (
           <div className="sheet-back fixed" onClick={(e) => { if (e.target === e.currentTarget && ['info', 'log'].includes(sheet.kind)) setSheet(null); }}>
-            <div className="sheet" role="dialog" aria-modal="true">
+            <div className={`sheet sheet-${sheet.kind}`} role="dialog" aria-modal="true">
               <SheetBody sheet={sheet} game={game} board={board} missions={missions} badges={badges} close={() => { if (sheet.kind === 'rival') { setPicked(true); setGame({ ...gameRef.current, picked: true }); } setSheet(null); }} newMatch={newMatch}
                 hunt={(enc) => { setSheet(null); setHunt(enc); }}
                 skip={() => { setGame(E.skipEncounter(gameRef.current)); setSheet(null); }}
