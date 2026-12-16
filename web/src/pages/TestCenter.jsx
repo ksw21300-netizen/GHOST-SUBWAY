@@ -30,6 +30,7 @@ export default function TestCenter() {
     ['#/ar-test', 'AR 시험장', '카메라·진동·부적 던지기만 바로'],
     ['#/dex', '원귀 도감', `원귀 ${GHOSTS.length}종, 잡은 것만 열려요`],
     ['#/stations', '2호선 역 안내도', '43개 역마다 어떤 원귀가 왜 사는지'],
+    ['#/check', '원귀 영상 점검', `${GHOSTS.length}종 영상·사진 자동 검사, 누르면 재생`],
   ];
   const sample = GHOSTS.find((g) => g.catalogName === '창귀');
   return (

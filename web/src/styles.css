@@ -184,7 +184,7 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 .modal-actions .btn { flex: 1 1 160px; }
 .ghost-hero { position: relative; aspect-ratio: 4/3.4; overflow: hidden; }
 .ghost-hero img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
-.ghost-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 50%, #1d0844); }
+.ghost-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 50%, #1d0844); pointer-events: none; } /* 그라데이션이 사진 버튼 누름을 가로채지 않게 */
 .appear img { animation: materialize 1.6s ease-out both; }
 @keyframes materialize { 0% { filter: brightness(3) blur(14px) saturate(0); opacity: 0; transform: scale(1.15); } 40% { opacity: .8; } 100% { filter: none; opacity: 1; transform: none; } }
 .art-switch { position: absolute; right: 12px; bottom: 12px; z-index: 2; display: flex; gap: 6px; }
@@ -542,3 +542,16 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 .hero-video-bar button { font: inherit; font-size: .8rem; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); background: rgba(10,4,24,.72); color: #fff; cursor: pointer; }
 .hero-video-bar button:hover { background: var(--cyan); color: #10051f; }
 @media (prefers-reduced-motion: reduce) { .hero-play-badge { transition: none; } }
+/* 원귀 영상 점검 (#/check) */
+.vc-summary { display: flex; flex-wrap: wrap; gap: 8px; }
+.vc-summary span { padding: 6px 12px; border-radius: 999px; background: #12061f; color: var(--paper); font-size: .88rem; }
+.vc-summary span b { font-size: 1.05rem; margin-right: 2px; }
+.vc-summary .ok { background: var(--jade); color: var(--ink); }
+.vc-summary .no { background: var(--fire); color: #fff; }
+.vc-card { position: relative; }
+.vc-badge { position: absolute; top: 8px; left: 8px; z-index: 2; padding: 2px 9px; border-radius: 999px; font-size: .75rem; font-weight: 700; background: rgba(10,4,24,.75); color: #fff; }
+.vc-ok .vc-badge { background: var(--jade); color: var(--ink); }
+.vc-no .vc-badge { background: var(--fire); color: #fff; }
+.vc-no { outline: 3px solid var(--fire); outline-offset: -3px; }
+.vc-why { color: #ffb3b3 !important; }
+.vc-narr { margin-top: 16px; padding: 12px; border-radius: 12px; background: #12061f; color: #ffb3b3; white-space: pre-wrap; font-size: .8rem; }

@@ -9,6 +9,7 @@ import Ladder from './pages/Ladder.jsx';
 import Games from './pages/Games.jsx';
 import TestCenter from './pages/TestCenter.jsx';
 import Stations from './pages/Stations.jsx';
+import VideoCheck from './pages/VideoCheck.jsx';
 export default function App() {
   const r = useRoute();
   if (r === '/play') return <Play />;
@@ -17,7 +18,7 @@ export default function App() {
   return (
     <>
       <Top route={r} />
-      {r === '/dex' ? <Dex /> : r === '/ar-test' ? <ArTest /> : r === '/games' ? <Games /> : r === '/test' ? <TestCenter /> : r === '/stations' ? <Stations /> : <Home />}
+      {r === '/dex' ? <Dex /> : r === '/ar-test' ? <ArTest /> : r === '/games' ? <Games /> : r === '/test' ? <TestCenter /> : r === '/stations' ? <Stations /> : r === '/check' ? <VideoCheck /> : <Home />}
     </>
   );
 }
