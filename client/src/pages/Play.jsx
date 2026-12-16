@@ -1,0 +1,352 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import Board, { B, tileCenter } from '../components/Board.jsx';
+import Dice3D from '../components/Dice3D.jsx';
+import ArHunt from '../components/ArHunt.jsx';
+import { RLABEL } from '../components/GhostCard.jsx';
+import { IconBack2, IconMap, IconSound, IconCam } from '../components/Icons.jsx';
+import { TILES, GHOST_BY_CODE, HELL, LINE_COLORS, isTransfer } from '../game/board.js';
+import * as E from '../game/engine.js';
+import { useStore, setGame, startGame, reportCatch } from '../lib/store.js';
+import { sfx, isMuted, setMuted } from '../lib/sound.js';
+import { buzz, canVibrate } from '../lib/haptics.js';
+import { ghostImg } from '../lib/route.js';
+import Shaman from '../components/Shaman.jsx';
+import { PERSONAS } from '../game/yut.js';
+import Puppy, { BREEDS, breedOf } from '../components/Puppy.jsx';
+
+const TILT = 50;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function useSize(ref, ready) {
+  const [s, setS] = useState({ w: 360, h: 600 });
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return;
+    const f = () => setS({ w: el.clientWidth, h: el.clientHeight });
+    f(); const ro = new ResizeObserver(f); ro.observe(el); return () => ro.disconnect();
+  }, [ref, ready]);
+  return s;
+}
+
+export default function Play() {
+  const game = useStore((s) => s.game);
+  useEffect(() => { if (!game) startGame(); }, [game]);
+  const stageRef = useRef(null);
+  const { w, h } = useSize(stageRef, !!game);
+  const [view, setView] = useState('follow');
+  const [shown, setShown] = useState(game?.pos ?? 0);     // 말이 보이는 칸 (애니메이션용)
+  const [trail, setTrail] = useState([]);
+  const [hop, setHop] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [dice, setDice] = useState([0, 0]);
+  const [spinKey, setSpinKey] = useState(0);
+  const [diceShown, setDiceShown] = useState(false);
+  const [sheet, setSheet] = useState(null);               // { kind, ... }
+  const [hunt, setHunt] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const [muted, setMut] = useState(isMuted());
+  const [reaperShown, setReaperShown] = useState(game?.reaper ?? 26);
+  const [reaperHop, setReaperHop] = useState(0);
+  const [riding, setRiding] = useState(null);
+  const [rivalShown, setRivalShown] = useState(game?.rival?.pos ?? E.RIVAL.start);
+  const [rivalHop, setRivalHop] = useState(0);
+  const [picked, setPicked] = useState(false);
+  const gameRef = useRef(game); gameRef.current = game;
+
+  useEffect(() => { if (game && !busy) { setShown(game.pos); setReaperShown(game.reaper ?? 26); if (game.rival) setRivalShown(game.rival.pos); } }, [game, busy]);
+  // 새 판: AI 라이벌 고르기
+  useEffect(() => { if (game && game.rival && game.turn === 0 && !game.log.length && !picked && !sheet) setSheet({ kind: 'rival' }); }, [game, picked, sheet]);
+  // 대결이 끝나면 결과 창
+  useEffect(() => { if (game?.over && !busy && !hunt && !sheet) setSheet({ kind: 'over' }); }, [game?.over, busy, hunt, sheet]);
+  // 이어하기: 진행 중이던 칸 처리
+  useEffect(() => {
+    if (!game || busy || sheet || hunt) return;
+    if (game.encounter) openEncounter(game.encounter, false);
+    else if (game.pendingTrap) setSheet({ kind: 'trap' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game?.encounter, game?.pendingTrap]);
+
+  const onHuntDone = useCallback(({ hits, used }) => {
+    const g0 = gameRef.current; const enc = g0.encounter; setHunt(null);
+    const next = E.finishEncounter(g0, { hits, used });
+    setGame(next);
+    const ok = enc && next.caught[enc.code] > (g0.caught[enc.code] || 0);
+    if (ok) { reportCatch(enc.code, TILES[enc.tile].name); setSheet({ kind: 'caught', code: enc.code }); }
+    else setSheet({ kind: 'info', title: '놓쳤어요', text: next.log[0].text, bad: true });
+  }, []);
+
+  if (!game) return null;
+
+  // 카메라: 따라가기(기울인 시점) / 전체 보기
+  let transform; let origin;
+  if (view === 'follow') {
+    const c = tileCenter(shown); const sc = Math.max(.72, Math.min(1.15, w / 520));
+    origin = `${c.x}px ${c.y}px`;
+    transform = `translate3d(${w / 2 - c.x}px, ${h * .56 - c.y}px, 0) rotateX(${TILT}deg) scale(${sc})`;
+  } else {
+    const sc = Math.min(w, h * 1.25) / B * .94;
+    origin = `${B / 2}px ${B / 2}px`;
+    transform = `translate3d(${w / 2 - B / 2}px, ${h / 2 - B / 2}px, 0) rotateX(28deg) scale(${sc})`;
+  }
+  const tilt = view === 'follow' ? TILT : 28;
+
+  function openEncounter(enc, fresh = true) {
+    if (fresh) { buzz('appear'); sfx.apparition(); }
+    setSheet({ kind: 'ghost', enc });
+  }
+
+  async function walk(path, finalPos) {
+    setTrail([]);
+    for (let i = 0; i < path.length; i += 1) {
+      setShown(path[i]); setHop((x) => x + 1); setTrail((tr) => [...tr, path[i]]); sfx.step();
+      await sleep(240);
+    }
+    if (finalPos !== path[path.length - 1]) { await sleep(250); setShown(finalPos); sfx.bad(); await sleep(400); }
+    sfx.land();
+  }
+
+  const night = () => new Date().getHours() < 4;
+
+  async function walkReaper(p) {
+    for (const i of p) { setReaperShown(i); setReaperHop((x) => x + 1); await sleep(150); }
+  }
+  async function walkRival(p) {
+    for (const i of p) { setRivalShown(i); setRivalHop((x) => x + 1); await sleep(110); }
+  }
+
+  // 이동이 끝난 뒤: 저승사자 차례, 그리고 칸 결과 창
+  async function afterMove(r, g0) {
+    const rp = r.reaper || {};
+    if (rp.path?.length) { await sleep(250); await walkReaper(rp.path); }
+    const rv = r.rival || {};
+    if (rv.path?.length) { await sleep(200); await walkRival(rv.path); }
+    setDiceShown(false);
+    setGame(r.state); setBusy(false); setRiding(null);
+    const last = r.state.log[0];
+    if (rp.caught) { buzz('bad'); sfx.apparition(); setSheet({ kind: 'info', title: '저승사자', text: '저승사자에게 붙잡혔다. 저승 대기실로 끌려간다.', bad: true }); return; }
+    if (rp.repelled) { buzz('hit'); sfx.seal(2); setMsg({ text: `저승사자를 부적 ${E.RULES.repelCost}장으로 쫓아냈어요`, bad: true }); }
+    else if (rv.event?.rivalCatch) { buzz('near'); setMsg({ text: rv.event.text, bad: true }); }
+    if (r.state.over && !r.state.encounter) return;
+    const gap = E.reaperGap(r.state).dist;
+    if (!rp.repelled && gap <= 6 && r.state.hell === 0) { buzz('near'); setMsg({ text: `저승사자가 ${gap}칸 뒤까지 쫓아왔어요!`, bad: true }); }
+    if (r.state.encounter) openEncounter(r.state.encounter);
+    else if (r.state.pendingTrap) { buzz('bad'); sfx.bad(); setSheet({ kind: 'trap' }); }
+    else if (r.state.lastTrain) setSheet({ kind: 'lasttrain' });
+    else if (r.toHell || (r.state.hell > 0 && r.state.pos === HELL && g0.hell === 0)) { buzz('bad'); sfx.bad(); setSheet({ kind: 'info', title: '저승 대기실', text: last.text, bad: true }); }
+    else if (last && r.path?.length) { if (last.good) sfx.good(); else if (last.good === false) sfx.bad(); setSheet({ kind: 'info', title: TILES[r.state.pos].name, text: last.text, bad: last.good === false, good: last.good }); }
+    if (r.again && !r.state.encounter) setMsg({ text: '더블! 한 번 더 던지세요', good: true });
+  }
+
+  async function roll() {
+    const g0 = E.ensurePlayable(gameRef.current);
+    if (g0 !== gameRef.current) setGame(g0);
+    const chk = E.canRoll(g0);
+    if (!chk.ok) { setMsg({ text: chk.why, bad: true }); return; }
+    sfx.unlock(); setBusy(true); setSheet(null); setMsg(null);
+    const r = E.takeTurn(g0, Math.random, undefined, { night: night() });
+    setDice(r.dice); setSpinKey((k) => k + 1); setDiceShown(true); sfx.dice(); buzz('dice');
+    await sleep(1250);
+    if (r.path.length) await walk(r.path, r.toHell ? r.path[r.path.length - 1] : (r.reaper?.caught ? r.path[r.path.length - 1] : r.state.pos));
+    await sleep(300); setDiceShown(false);
+    await afterMove(r, g0);
+  }
+
+  async function shortcut() {
+    const g0 = gameRef.current;
+    const sc = E.canShortcut(g0); if (!sc) return;
+    sfx.unlock(); setBusy(true); setSheet(null); setMsg(null);
+    const r = E.rideShortcut(g0, Math.random, { night: night() });
+    setRiding(sc); setView('all'); sfx.whoosh(); buzz('dice');
+    await sleep(700);
+    setShown(sc.to); setHop((x) => x + 1);
+    await sleep(900); sfx.land(); setView('follow');
+    await sleep(500);
+    await afterMove({ ...r, path: [sc.to] }, g0);
+  }
+
+  function turnTo(d) {
+    try { setGame(E.setDirection(gameRef.current, d)); sfx.tap(); setMsg(null); } catch (err) { setMsg({ text: err.message, bad: true }); }
+  }
+
+  const tile = TILES[game.pos];
+  const inHell = game.hell > 0;
+  const gap = E.reaperGap({ ...game, reaper: reaperShown }).dist;
+  const sc = !busy && !hunt && E.canRoll(game).ok ? E.canShortcut(game) : null;
+  const freeTurn = isTransfer(game.pos);
+  const caughtCount = Object.keys(game.caught).length;
+  const P = game.rival ? PERSONAS[game.rival.persona] : null;
+  const myPts = E.score(game.caught); const aiPts = game.rival ? E.score(game.rival.caught) : 0;
+  const newMatch = (persona) => { startGame({ persona }); setPicked(true); setSheet(null); setMsg(null); setView('follow'); };
+
+  return (
+    <div className="play">
+      <div className="hud">
+        <a className="back" href="#/" aria-label="홈으로"><IconBack2 size={22} /></a>
+        <span className="chip t">승차권 <b>{game.tickets}</b></span>
+        <span className="chip f">부적 <b>{game.talismans}</b></span>
+        <span className="chip g">포획 <b>{caughtCount}</b></span>
+        {P && <span className="chip vs" style={{ '--pc': P.color }} title={`보물 점수 ${E.RIVAL.goal}점을 먼저 모으면 이겨요`}>나 <b>{myPts}</b> : <b>{aiPts}</b> AI {P.name} <small>/ {E.RIVAL.goal}</small></span>}
+        {game.helpers.length > 0 && <span className="chip">도우미 <b>{game.helpers.length}</b></span>}
+        <span className={`chip${gap <= 6 && !inHell ? ' danger' : gap <= 12 ? ' warn' : ''}`} title="저승사자까지 거리">저승사자 <b>{inHell ? '대기' : `${gap}칸`}</b></span>
+        <span className="sp" />
+        <button type="button" className="tool" onClick={() => setView((v) => (v === 'follow' ? 'all' : 'follow'))} aria-pressed={view === 'all'}><IconMap size={18} /> {view === 'follow' ? '전체 보기' : '내 말 보기'}</button>
+        <button type="button" className="tool" onClick={() => { setMuted(!muted); setMut(!muted); }} aria-label={muted ? '소리 켜기' : '소리 끄기'}><IconSound off={muted} size={18} /></button>
+        <button type="button" className="tool" onClick={() => setSheet({ kind: 'log' })}>기록</button>
+      </div>
+
+      <div className="stage" ref={stageRef}>
+        <Board pos={shown} trail={trail} caught={game.caught} transform={transform} origin={origin} tilt={tilt} hop={hop}
+          dir={game.dir || 1} reaper={reaperShown} reaperHop={reaperHop} shortcut={sc} riding={riding}
+          rival={P ? { pos: rivalShown, color: P.color, name: P.name, persona: game.rival.persona } : null} rivalHop={rivalHop} taken={game.taken || {}}
+          pickable={sheet?.kind === 'lasttrain-pick'} onPick={(i) => { const n = E.rideLastTrain(gameRef.current, i); setGame(n); setSheet(null); setView('follow'); if (n.encounter) openEncounter(n.encounter); else if (n.log[0]) setSheet({ kind: 'info', title: TILES[i].name, text: n.log[0].text, good: n.log[0].good }); }} />
+        {diceShown && <Dice3D dice={dice} spinKey={spinKey} showSum={!busy || true} />}
+
+        {sheet?.kind === 'lasttrain-pick' && <p className="ar-hint" style={{ position: 'absolute', bottom: 16, zIndex: 9 }}>막차: 반짝이는 역 중에서 갈 곳을 누르세요</p>}
+      </div>
+
+      <div className="ctl">
+        <p className={`msg${msg?.good ? ' good' : ''}${msg?.bad ? ' bad' : ''}`} role="status">
+          {msg?.text || (inHell ? `저승 대기실: 더블이 나오면 탈출 (${game.hell}턴 남음)` : game.skip ? '함정에 묶여 이번 턴은 쉬어요' : `지금 ${tile.name}${tile.station ? '역' : ''} · ${freeTurn ? '여기선 방향을 공짜로 바꿀 수 있어요' : '방향을 바꾸면 승차권 1장'}`)}
+        </p>
+        <div className="dirbar" role="group" aria-label={`진행 방향${freeTurn ? ' (여기선 공짜로 바꿀 수 있어요)' : ' (바꾸면 승차권 1장)'}`}>
+          <button type="button" aria-pressed={(game.dir || 1) === 1} disabled={busy || !!hunt} onClick={() => turnTo(1)}>↻ 외선</button>
+          <button type="button" aria-pressed={game.dir === -1} disabled={busy || !!hunt} onClick={() => turnTo(-1)}>↺ 내선</button>
+        </div>
+        {sc && <button type="button" className="btn btn-line" style={{ '--lc': LINE_COLORS[sc.line] }} onClick={shortcut}>{sc.line}호선 지름길 → {TILES[sc.to].name} (승차권 1)</button>}
+        {inHell && <button type="button" className="btn btn-ghost" onClick={() => { try { setGame(E.payBail(gameRef.current)); setMsg({ text: '저승에서 나왔어요', good: true }); } catch (err) { setMsg({ text: err.message, bad: true }); } }}>{game.helpers.includes('baksu') ? '박수무당 부르기' : '부적 3장 바치기'}</button>}
+        <button type="button" className="btn btn-hot btn-big" onClick={roll} disabled={busy || !!hunt || game.lastTrain} style={{ minWidth: 220 }}>
+          {busy ? '이동 중…' : inHell ? '더블에 도전' : game.skip ? '한 턴 쉬기' : '주사위 던지기'}
+        </button>
+        {game.lastTrain && !sheet && <button type="button" className="btn btn-ghost" onClick={() => { setView('all'); setSheet({ kind: 'lasttrain-pick' }); }}>막차 행선지 고르기</button>}
+      </div>
+
+        {sheet && sheet.kind !== 'lasttrain-pick' && (
+          <div className="sheet-back fixed" onClick={(e) => { if (e.target === e.currentTarget && ['info', 'log'].includes(sheet.kind)) setSheet(null); }}>
+            <div className="sheet" role="dialog" aria-modal="true">
+              <SheetBody sheet={sheet} game={game} close={() => { if (sheet.kind === 'rival') setPicked(true); setSheet(null); }} newMatch={newMatch}
+                hunt={(enc) => { setSheet(null); setHunt(enc); }}
+                skip={() => { setGame(E.skipEncounter(gameRef.current)); setSheet(null); }}
+                trap={(use) => { try { setGame(E.resolveTrap(gameRef.current, use)); setSheet(null); } catch (err) { setMsg({ text: err.message, bad: true }); } }}
+                lastTrain={() => { setView('all'); setSheet({ kind: 'lasttrain-pick' }); }} />
+            </div>
+          </div>
+        )}
+      {hunt && <ArHunt encounter={hunt} onDone={onHuntDone} />}
+    </div>
+  );
+}
+
+function SheetBody({ sheet, game, close, hunt, skip, trap, lastTrain, newMatch }) {
+  if (sheet.kind === 'rival') {
+    return (
+      <div className="modal-body">
+        <p className="kicker good">AI 대결</p>
+        <h2>누구와 보물을 다툴까요?</h2>
+        <p style={{ color: '#e7dcff', lineHeight: 1.7 }}>AI 퇴마사도 같은 2호선을 돌며 원귀를 잡아요. 보통 1점, 희귀 2점, 전설 3점. 보물 점수 {E.RIVAL.goal}점을 먼저 모으면 이겨요. AI가 잡아 간 역에는 한동안 떠돌이 원귀만 나와요.</p>
+        <div className="persona-row">
+          {Object.entries(PERSONAS).map(([k, p]) => (
+            <button key={k} type="button" className="persona" style={{ '--pc': p.color }} aria-pressed={game.rival?.persona === k} onClick={() => newMatch(k)}>
+              <Puppy breed={breedOf({ id: 'cpu', ai: k })} color={p.color} size={56} /><b>{p.name}</b><small>{p.title} · {BREEDS[breedOf({ id: 'cpu', ai: k })].name}</small>
+              <span>{k === 'aggressive' ? '포획 확률이 높아요' : k === 'careful' ? '차분하게 꾸준히 잡아요' : '한 칸씩 더 빨리 달려요'}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (sheet.kind === 'over') {
+    const o = game.over; const P = PERSONAS[game.rival.persona];
+    const mine = Object.keys(game.caught); const theirs = Object.keys(game.rival.caught);
+    return (
+      <div className="modal-body">
+        <p className={`kicker ${o.winner === 'me' ? 'good' : 'bad'}`}>대결 결과</p>
+        <h2>{o.winner === 'me' ? '보물 사냥 승리!' : `AI ${P.name}에게 졌어요`}</h2>
+        <div className="review-players">
+          <div className="review-p" style={{ '--pc': '#ff2e88' }}><b>나</b><small>보물 {o.me}점</small><span>원귀 {mine.length}종</span>
+            <div className="review-ghosts">{mine.map((c) => <img key={c} src={ghostImg(c, true)} alt={GHOST_BY_CODE[c]?.name} title={GHOST_BY_CODE[c]?.name} />)}</div></div>
+          <div className="review-p" style={{ '--pc': P.color }}><b>AI {P.name}</b><small>보물 {o.ai}점</small><span>원귀 {theirs.length}종</span>
+            <div className="review-ghosts">{theirs.map((c) => <img key={c} src={ghostImg(c, true)} alt={GHOST_BY_CODE[c]?.name} title={GHOST_BY_CODE[c]?.name} />)}</div></div>
+        </div>
+        <p style={{ color: 'var(--muted)', marginTop: 10 }}>잡은 원귀는 모두 도감에 남았어요. {game.turn}턴 동안 겨뤘어요.</p>
+        <div className="modal-actions">
+          <button type="button" className="btn btn-hot" onClick={() => newMatch(game.rival.persona)}>같은 상대와 한 판 더</button>
+          <button type="button" className="btn btn-ghost" onClick={() => newMatch(Object.keys(PERSONAS)[(Object.keys(PERSONAS).indexOf(game.rival.persona) + 1) % 3])}>다른 AI와 겨루기</button>
+          <a className="btn btn-ghost" href="#/dex">도감 보기</a>
+        </div>
+      </div>
+    );
+  }
+  if (sheet.kind === 'ghost') {
+    const e = sheet.enc; const g = GHOST_BY_CODE[e.code]; const t = TILES[e.tile];
+    const wander = t.ghost !== e.code;
+    return (
+      <>
+        <div className={`ghost-hero appear r-${g.rarity}`}><img src={ghostImg(g.code)} alt={g.name} /></div>
+        <div className={`modal-body r-${g.rarity}`}>
+          <p className="kicker bad">{t.name}{t.station ? '역' : ''} · {wander ? '떠돌이 원귀 출몰' : '상주 원귀 출몰'}</p>
+          <span className="rar">{RLABEL[g.rarity]} · 결계 {e.hits}겹</span>
+          <h2>{g.name}</h2>
+          <Shaman code={g.code} place={`${t.name}${t.station ? '역' : ''}`} event="appear" />
+          {!canVibrate && <p style={{ fontSize: '.85rem', color: 'var(--muted)' }}>이 기기는 진동을 지원하지 않아 화면 흔들림으로 알려요.</p>}
+          <div className="modal-actions">
+            <button type="button" className="btn btn-hot btn-big" onClick={() => hunt(e)}><IconCam size={22} /> AR로 잡기</button>
+            <button type="button" className="btn btn-ghost" onClick={skip}>그냥 보내기</button>
+          </div>
+        </div>
+      </>
+    );
+  }
+  if (sheet.kind === 'caught') {
+    const g = GHOST_BY_CODE[sheet.code];
+    return (
+      <>
+        <div className={`ghost-hero r-${g.rarity}`}><img src={ghostImg(g.code)} alt={g.name} /></div>
+        <div className={`modal-body r-${g.rarity}`}>
+          <p className="kicker good">포획 성공 · 도감에 기록됨</p>
+          <h2>{g.name}</h2>
+          <Shaman code={g.code} place="결계 안" event="caught" />
+          <div className="modal-actions"><button type="button" className="btn btn-hot" onClick={close}>판으로 돌아가기</button><a className="btn btn-ghost" href="#/dex">도감 보기</a></div>
+        </div>
+      </>
+    );
+  }
+  if (sheet.kind === 'trap') {
+    return (
+      <div className="modal-body">
+        <p className="kicker bad">선로 함정</p>
+        <h2>발목이 붙잡혔다</h2>
+        <p style={{ color: '#e7dcff', lineHeight: 1.7 }}>부적 한 장을 태우면 바로 풀려요. 아니면 다음 턴을 쉬어야 해요.</p>
+        <div className="modal-actions">
+          <button type="button" className="btn btn-hot" onClick={() => trap(true)} disabled={game.talismans < 1}>부적 태우고 풀기 ({game.talismans}장)</button>
+          <button type="button" className="btn btn-ghost" onClick={() => trap(false)}>한 턴 쉬기</button>
+        </div>
+      </div>
+    );
+  }
+  if (sheet.kind === 'lasttrain') {
+    return (
+      <div className="modal-body">
+        <p className="kicker good">막차</p>
+        <h2>자정 열차에 올라탔다</h2>
+        <p style={{ color: '#e7dcff', lineHeight: 1.7 }}>주사위 대신 2호선의 아무 역으로나 곧장 갈 수 있어요. 본부를 지나치면 승차권도 받아요.</p>
+        <div className="modal-actions"><button type="button" className="btn btn-hot" onClick={lastTrain}>판에서 역 고르기</button></div>
+      </div>
+    );
+  }
+  if (sheet.kind === 'log') {
+    return (
+      <div className="modal-body">
+        <h2>대결 기록</h2>
+        {game.helpers.length > 0 && <div className="helpers">{game.helpers.map((k, i) => <span key={i} className="helper-chip"><b>{E.HELPERS[k].name}</b> {E.HELPERS[k].desc}</span>)}</div>}
+        <div className="log">{game.log.length ? game.log.map((l, i) => <p key={i} className={l.good ? 'good' : l.good === false ? 'bad' : ''}>{l.text}</p>) : <p>아직 기록이 없어요. 주사위를 던져 보세요.</p>}</div>
+        <div className="modal-actions"><button type="button" className="btn btn-ghost" onClick={close}>닫기</button><button type="button" className="btn btn-ghost" onClick={() => { if (window.confirm('지금 판을 접고 새로 시작할까요? 도감 기록은 남아요.')) { startGame({ persona: game.rival?.persona }); close(); } }}>새 판 시작</button></div>
+      </div>
+    );
+  }
+  return (
+    <div className="modal-body">
+      <p className={`kicker${sheet.bad ? ' bad' : sheet.good ? ' good' : ''}`}>{sheet.title}</p>
+      <h2 style={{ fontSize: '1.6rem', lineHeight: 1.35 }}>{sheet.text}</h2>
+      <div className="modal-actions"><button type="button" className="btn btn-hot" onClick={close}>확인</button></div>
+    </div>
+  );
+}

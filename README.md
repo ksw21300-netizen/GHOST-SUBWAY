@@ -4,7 +4,12 @@
 
 - **2호선 귀신 마블**: 주사위 두 개로 52칸을 돌며 AI 라이벌과 보물 점수 12점 먼저 모으기. 역에 내리면 진동과 함께 원귀가 나타나고, 부적을 던져 결계로 잡아요.
 - **윷놀이 귀신판**, **이무기 사다리**: 성격이 다른 AI 퇴마사(무영·서하·두억)와 대결.
-- **원귀 도감 175종**: 「한국 귀신·요괴·괴물 총람」 기준. **역 안내도**: 역 이름의 유래에 맞춘 원귀 배치.
+- **원귀 도감 175종**: 「한국 귀신·요괴·괴물 총람」 기준.
+- **서울 지하철 역 안내도**: 1~9호선과 경의·중앙선, 공항철도, 경춘선, 수인·분당선, 신분당선, 우이신설선, 신림선, GTX-A 까지 서울을 지나는 17개 노선 323개 역의 전체 노선도. 역마다 사는 원귀를 볼 수 있어요.
+- **회원제**: 회원가입·로그인(자동 로그인), 도감과 포획 기록을 계정에 저장해 다른 기기에서도 이어 하기, 관리자 대시보드. 로그인하지 않아도 게임은 그대로 할 수 있어요.
+- **강아지 말**: 보드게임 말은 견종이 다른 강아지 네 마리 (나 = 포메라니안, AI 무영 = 시바견, 서하 = 비숑, 두억 = 웰시코기).
+
+구조는 웹사이트 구축 스킬의 **기본형(회원제)** 을 따라요: `server/`(Express 5 + MongoDB: models → controllers → routes) + `client/`(React + Vite).
 
 ## Cursor 에서 시작하기
 
@@ -13,33 +18,42 @@
 3. 터미널(`` Ctrl+` ``)에서:
 
 ```bash
-npm run setup          # server, web 의존성 설치 (package-lock.json 그대로 npm ci)
-cp server/.env.example server/.env   # 필요하면 값 채우기 (Windows: copy)
-npm run dev            # 서버 :4000 + 웹 :5174 동시 실행
+npm run setup          # server, client 의존성 설치 (package-lock.json 그대로 npm ci)
+cp server/.env.example server/.env   # Windows: copy server\.env.example server\.env
+#  server/.env 의 JWT_SECRET 에 무작위 문자열을 넣어요:
+#  node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+npm run dev            # 서버 :5000 + 화면 :5173 동시 실행
 ```
 
-4. 브라우저에서 http://localhost:5174 → 테스트 센터는 http://localhost:5174/#/test
+4. 브라우저에서 http://localhost:5173 → 테스트 센터는 http://localhost:5173/#/test
 
-웹만 볼 때는 `npm run dev:web` (서버·MongoDB 없이도 게임과 도감이 이 기기 저장으로 돌아가요).
-휴대폰으로 카메라·진동을 시험할 때는 `npm run dev:phone` 후 같은 와이파이에서 `https://<PC IP>:5174` 로 접속.
+MongoDB 가 필요해요: 내 컴퓨터에 **MongoDB Community**(MongoDB Compass 와 함께 설치하면 편해요)를 깔거나, 처음부터 **MongoDB Atlas**(온라인 무료 DB) 주소를 `server/.env` 의 `MONGODB_ATLAS_URL` 에 넣어요.
+MongoDB 없이 회원 기능만 잠깐 시험할 때는 `npm run dev:memory` (서버가 메모리에 저장해서, 끄면 회원·기록이 사라져요).
+
+화면만 볼 때는 `npm run dev:client` (서버 없이도 게임과 도감이 이 기기 저장으로 돌아가요. 로그인만 안 돼요).
+
+**첫 관리자 지정**: 화면에서 회원가입 → `cd server && node scripts/makeAdmin.js 내이메일` → 다시 로그인하면 메뉴에 "관리자"가 보여요.
+휴대폰으로 카메라·진동을 시험할 때는 `npm run dev:phone` 후 같은 와이파이에서 `https://<PC IP>:5173` 로 접속.
 
 | 명령 | 하는 일 |
 |---|---|
 | `npm run dev` | 서버 + 웹 함께 실행 |
-| `npm test` | 웹(게임 규칙·이어하기·배포 설정) + 서버(보안·순위표·AI 무당) 테스트 |
-| `npm run build` | `web/dist` 에 배포용 빌드 (CSP·보안 헤더 파일·서비스 워커 포함) |
-| `npm run preview --prefix web` | 빌드 결과를 배포와 같은 보안 헤더로 미리 보기 (http://localhost:4173) |
+| `npm test` | 화면(게임 규칙·역 안내도 자료·강아지 말·배포 설정) + 서버(회원·권한·도감 저장·순위표·보안·AI 무당) 테스트 |
+| `npm run build` | `client/dist` 에 배포용 빌드 (CSP·보안 헤더 파일·서비스 워커 포함) |
+| `npm run preview --prefix client` | 빌드 결과를 배포와 같은 보안 헤더로 미리 보기 (http://localhost:4173) |
 | `npm run audit` | 의존성 취약점 검사 |
 
-새 패키지를 넣거나 버전을 올릴 때만 `npm install <패키지> --prefix web`(또는 server)을 쓰고, 바뀐 `package-lock.json` 도 함께 커밋해 주세요.
+새 패키지를 넣거나 버전을 올릴 때만 `npm install <패키지> --prefix client`(또는 server)을 쓰고, 바뀐 `package-lock.json` 도 함께 커밋해 주세요.
 
 ## 배포할 때
 
 1. **웹 주소 넣기**: 배포 서비스의 환경 변수에 `VITE_SITE_URL=https://내주소` (끝에 `/` 없이). 카카오톡·SNS 공유 미리보기 그림이 이 주소로 만들어져요. 없으면 빌드 때 경고가 나와요.
-2. **보안 헤더**: Netlify·Cloudflare Pages 는 `dist/_headers`, Vercel 은 `web/vercel.json` 을 자동으로 읽어요. 값은 `web/security-headers.mjs` 한곳에서 고쳐요 (`npm test` 가 둘이 같은지 확인).
-3. **서버**: `server/.env` 에 `NODE_ENV=production`, `TRUST_PROXY=1`(프록시 뒤라면), `CLIENT_ORIGIN=https://내주소`. 웹이 `/api` 를 같은 주소로 부르니, 서버가 다른 주소라면 호스팅의 rewrite 로 `/api/*` 를 서버로 넘겨 주세요.
-4. **카카오톡 미리보기 확인**: 배포 뒤 [카카오 공유 디버거](https://developers.kakao.com/tool/debugger/sharing)에 주소를 넣어 보세요. 글자를 바꿨는데 예전 내용이 나오면 거기서 "캐시 초기화"를 눌러요. 단, 같은 그림 주소는 카카오톡이 오래 기억해서, 대표 그림을 바꿀 때는 `web/index.html` 의 `og-image.jpg` 뒤에 `?v=2` 처럼 숫자를 붙여 주소를 바꿔 주세요.
-5. **홈 화면 앱(PWA)**: https 주소에서 열면 안드로이드 크롬은 첫 화면의 "홈 화면에 추가" 버튼, 아이폰 사파리는 공유 → 홈 화면에 추가로 설치돼요. 화면 파일은 서비스 워커가 저장해 인터넷이 약해도 열려요 (원귀 그림은 한 번 본 것만).
+2. **보안 헤더**: Netlify·Cloudflare Pages 는 `dist/_headers`, Vercel 은 `client/vercel.json` 을 자동으로 읽어요. 값은 `client/security-headers.mjs` 한곳에서 고쳐요 (`npm test` 가 둘이 같은지 확인).
+3. **DB**: MongoDB Atlas 에서 무료 클러스터를 만들고 주소를 서버 환경 변수 `MONGODB_ATLAS_URL` 에 넣어요.
+4. **서버 (Render 또는 Heroku)**: 루트 폴더를 `server`, 시작 명령 `npm start`. 환경 변수: `NODE_ENV=production`, `TRUST_PROXY=1`, `JWT_SECRET`(32자 이상 무작위), `MONGODB_ATLAS_URL`, `CLIENT_URL=https://화면주소`. 배포 뒤 첫 관리자는 Render 셸에서 `node scripts/makeAdmin.js 이메일`.
+5. **화면 (Vercel)**: 루트 폴더를 `client`. 화면이 `/api` 를 같은 주소로 부르니, `client/vercel.json` 에 `"rewrites": [{ "source": "/api/(.*)", "destination": "https://내서버주소/api/$1" }]` 를 넣으면 가장 간단해요 (보안 정책을 고칠 필요가 없어요). 대신 `VITE_API_URL=https://내서버주소` 를 쓰면, `client/security-headers.mjs` 와 `vercel.json` 의 `connect-src` 에도 그 주소를 더해 주세요.
+6. **카카오톡 미리보기 확인**: 배포 뒤 [카카오 공유 디버거](https://developers.kakao.com/tool/debugger/sharing)에 주소를 넣어 보세요. 글자를 바꿨는데 예전 내용이 나오면 거기서 "캐시 초기화"를 눌러요. 단, 같은 그림 주소는 카카오톡이 오래 기억해서, 대표 그림을 바꿀 때는 `client/index.html` 의 `og-image.jpg` 뒤에 `?v=2` 처럼 숫자를 붙여 주소를 바꿔 주세요.
+7. **홈 화면 앱(PWA)**: https 주소에서 열면 안드로이드 크롬은 첫 화면의 "홈 화면에 추가" 버튼, 아이폰 사파리는 공유 → 홈 화면에 추가로 설치돼요. 화면 파일은 서비스 워커가 저장해 인터넷이 약해도 열려요 (원귀 그림은 한 번 본 것만).
 
 자세한 보안 점검표: `SECURITY.md`.
 
@@ -52,8 +66,8 @@ Cursor 의 실행/디버그 패널에는 "서버 디버그", "웹 게임 규칙 
 | 규칙 파일 | 적용 범위 |
 |---|---|
 | `00-project.mdc` | 항상: 폴더 구조, 문구 톤, 생성물 다루는 법 |
-| `10-web.mdc` | `web/**`: React·스타일·카메라·AI 문장 |
-| `20-server.mdc` | `server/**`: API 작성·입력 검사·비밀값 |
+| `10-client.mdc` | `client/**`: React·스타일·카메라·AI 문장·회원 화면 |
+| `20-server.mdc` | `server/**`: 5단계 루프(스키마→컨트롤러→라우트→등록→테스트)·권한·비밀값 |
 | `30-data.mdc` | 도감·그림·지하철 배치 생성 |
 | `40-security.mdc` | 항상: 변경마다 보안 체크 |
 
@@ -68,20 +82,28 @@ Cursor 의 실행/디버그 패널에는 "서버 디버그", "웹 게임 규칙 
 
 ```
 ghost-subway/
-├─ web/          새 프론트엔드 (React 19 + Vite)  ← 주로 작업하는 곳
-│  ├─ security-headers.mjs      웹 호스팅 보안 헤더 (한곳 관리) · vercel.json
-│  ├─ pwa/sw.js                 서비스 워커 틀 (빌드 때 dist/sw.js 로)
-│  ├─ public/manifest.webmanifest, icons/, og-image.jpg   홈 화면 앱 · 공유 미리보기
-│  ├─ public/ghosts/video/      원귀 영상 175개 (사진을 누르면 재생, docs/영상_점검표.md)
-│  ├─ src/game/  규칙 엔진 + 테스트 (engine·yut·ladder·board)
-│  ├─ src/pages/ 화면 (Home, Play, Yut, Ladder, Dex, Stations, TestCenter …)
-│  ├─ src/data/ghosts.json      도감 175종 (생성물)
-│  ├─ public/ghosts/            원귀 그림 webp
-│  └─ IMAGE_MAPPING.md          그림 대응표
-├─ server/       Express + MongoDB API, AI 무당, 보안 미들웨어
-├─ tools/        데이터 생성 (도감·그림·1~9호선 지도)
-├─ assets-src/   원본 자료 (총람 PDF, 새 그림 7종). 원본 175장은 img175/ 에 직접 넣기
-├─ client/       예전 어린이판 (유지만)
+├─ client/          화면 (React 19 + Vite)  ← 주로 작업하는 곳
+│  ├─ src/api/client.js         서버 호출 (토큰 자동 첨부, 오류 문구)
+│  ├─ src/context/AuthContext.jsx  로그인 상태 (자동 로그인, 도감 합치기)
+│  ├─ src/pages/                화면 (Home, Play, Yut, Ladder, Dex, Stations, Login, Signup, MyPage, admin/ …)
+│  ├─ src/components/           공용 부품 (MetroMap 노선도, Puppy 강아지 말, Status, GhostHero …)
+│  ├─ src/game/                 규칙 엔진 + 테스트 (engine·yut·ladder·board·breeds)
+│  ├─ src/data/                 ghosts.json 도감 175종, metro.json 서울 전 노선 (생성물)
+│  ├─ public/ghosts/            원귀 그림 webp · video/ 원귀 영상 175개
+│  ├─ public/media/             홈 영상 (1080p)
+│  ├─ security-headers.mjs      화면 호스팅 보안 헤더 (한곳 관리) · vercel.json
+│  └─ pwa/sw.js                 서비스 워커 틀
+├─ server/          API (Express 5 + MongoDB)
+│  ├─ index.js / app.js         실행 / 앱 (라우트 등록)
+│  ├─ models/                   User(회원) · Progress(도감) · Hunter(순위표)
+│  ├─ controllers/              user · progress · marble · ai · admin
+│  ├─ routes/                   users · progress · marble · ai · admin (주소와 미들웨어만)
+│  ├─ middleware/               auth(로그인·관리자) · error(한국어 오류) · security(헤더·속도 제한)
+│  ├─ scripts/makeAdmin.js      관리자 지정
+│  └─ data/ghosts.json          화면과 같은 도감 (테스트가 같은지 확인)
+├─ tools/        데이터 생성 (도감·그림·영상·build_metro.py 역 안내도)
+├─ assets-src/   원본 자료 (총람 PDF, 새 그림, osm/ 지하철 위치 자료)
+├─ archive/      예전 어린이판 화면·서버 (실행하지 않음)
 ├─ SECURITY.md   보안 장치와 배포 전 체크리스트
 └─ .cursor/rules Cursor AI 규칙
 ```
@@ -90,13 +112,33 @@ ghost-subway/
 
 | 이름 | 설명 |
 |---|---|
-| `MONGODB_URI` | MongoDB 주소 (없으면 서버가 켜지지 않아요. 웹 단독 실행은 가능) |
-| `CLIENT_ORIGIN` | 웹 주소 (CORS). 여러 개면 쉼표 |
+| `JWT_SECRET` | **필수.** 로그인 토큰 비밀키 (32자 이상 무작위). GitHub 에 올리지 마세요 |
+| `MONGODB_ATLAS_URL` / `MONGODB_URL` | DB 주소. Atlas 가 있으면 먼저 써요. 둘 다 없으면 `mongodb://127.0.0.1:27017/ghost-subway` |
+| `CLIENT_URL` | 화면 주소 (CORS). 여러 개면 쉼표 |
+| `JWT_EXPIRES_IN` | 로그인 유지 기간 (기본 7d) |
 | `ANTHROPIC_API_KEY` | AI 무당(선택). 비우면 기본 문장 |
 | `AI_MODEL`, `AI_PER_MIN`, `AI_DAILY_LIMIT` | AI 모델과 사용량 상한 |
-| `CATCH_DAILY_LIMIT` | 순위표: 기기 하나가 하루에 올릴 수 있는 포획 기록 수 (기본 300) |
-| `NODE_ENV`, `TRUST_PROXY`, `RATE_LIMIT_PER_MIN` | 운영 설정 (프록시 뒤라면 `TRUST_PROXY=1` 필수) |
+| `CATCH_DAILY_LIMIT` | 순위표: 한 사람이 하루에 올릴 수 있는 포획 기록 수 (기본 300) |
+| `NODE_ENV`, `TRUST_PROXY`, `RATE_LIMIT_PER_MIN`, `AUTH_PER_10MIN` | 운영 설정 (프록시 뒤라면 `TRUST_PROXY=1` 필수) |
 
-웹 환경 변수(`web/.env.example`): `VITE_SITE_URL` 배포한 웹 주소 (공유 미리보기용).
+화면 환경 변수(`client/.env.example`): `VITE_SITE_URL` 배포한 화면 주소 (공유 미리보기용), `VITE_API_URL` 서버를 다른 주소에 둘 때만.
 
-자세한 게임 규칙과 바뀐 기록: `web/README.md`. 보안: `SECURITY.md`.
+`.env` 를 바꾸면 서버와 화면을 다시 켜야 반영돼요.
+
+## 서버 API
+
+| 주소 | 권한 | 하는 일 |
+|---|---|---|
+| `POST /api/users/register` | 누구나 | 회원가입 `{ email, name, password, passwordConfirm }` (항상 일반 회원) |
+| `POST /api/users/login` | 누구나 | 로그인 → `{ token, user }` |
+| `GET·PUT /api/users/me` | 회원 | 내 정보 / 퇴마사 이름 바꾸기 |
+| `GET·PUT /api/progress` | 회원 | 내 도감 / 기기 도감과 합치기 (원귀마다 큰 값) |
+| `POST /api/marble/hunters` | 손님 | 순위표 출입증(기기 토큰) 받기 |
+| `POST /api/marble/catch` | 회원 또는 출입증 | 포획 기록 |
+| `GET /api/marble/leaderboard` | 누구나 | 순위표 20위 |
+| `POST /api/ai/narrate` | 누구나 | AI 무당 한마디 (키 없으면 503) |
+| `GET /api/admin/stats`, `GET /api/users` | 관리자 | 대시보드 통계, 회원 목록 |
+
+역 위치 자료: © OpenStreetMap contributors, ODbL 1.0 (`assets-src/osm/DATA_LICENSE.md`). 이 자료에서 만든 `client/src/data/metro.json` 도 ODbL 을 따라요.
+
+자세한 게임 규칙과 바뀐 기록: `client/README.md`. 보안: `SECURITY.md`.

@@ -1,18 +1,21 @@
 {
   "name": "ghost-subway",
   "private": true,
-  "version": "1.1.0",
-  "description": "Ghost Subway (고스트 서브웨이): 서울 지하철 역마다 깃든 한국 원귀를 AI와 겨루며 AR로 잡는 보드게임",
+  "version": "1.2.0",
+  "description": "Ghost Subway (고스트 서브웨이): 서울 지하철 전 노선 역마다 깃든 한국 원귀를 AI와 겨루며 AR로 잡는 회원제 보드게임 (server: Express+MongoDB, client: React+Vite)",
   "type": "module",
-  "engines": { "node": ">=20.19" },
+  "engines": {
+    "node": ">=20.19"
+  },
   "scripts": {
-    "setup": "npm ci --prefix server && npm ci --prefix web",
+    "setup": "npm ci --prefix server && npm ci --prefix client",
     "dev": "node scripts/dev.mjs",
-    "dev:web": "npm run dev --prefix web",
-    "dev:phone": "npm run dev:phone --prefix web",
+    "dev:memory": "node scripts/dev.mjs --memory",
+    "dev:client": "npm run dev --prefix client",
+    "dev:phone": "npm run dev:phone --prefix client",
     "dev:server": "npm run dev --prefix server",
-    "build": "npm run build --prefix web",
-    "test": "npm test --prefix web && npm test --prefix server",
-    "audit": "npm audit --prefix server --omit=dev && npm audit --prefix web --omit=dev"
+    "build": "npm run build --prefix client",
+    "test": "npm test --prefix client && npm test --prefix server",
+    "audit": "npm audit --prefix server --omit=dev && npm audit --prefix client --omit=dev"
   }
 }

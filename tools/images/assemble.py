@@ -1,9 +1,9 @@
 """175장 묶음 + 총람 PDF → 도감 데이터와 그림을 다시 만든다.
-- server/src/data/creatures.json : 175종 (코드 g001~g175 = 받은 파일 번호)
-- web/src/data/ghosts.json       : 그림이 있는 168종 (게임에 나오는 귀신)
-- web/src/data/ghosts_pending.json: 그림이 맞지 않아 새 그림이 필요한 7종 (도감에만 표시)
-- web/public/ghosts/*.webp        : 본 그림, 작은 그림, 두 번째 그림(_b)
-- web/image_rename.csv            : 파일 이름 고치기 표
+- archive/legacy-kids-server/creatures.json : 175종 (코드 g001~g175 = 받은 파일 번호)
+- client/src/data/ghosts.json       : 게임에 나오는 귀신 (server/data/ghosts.json 에도 같은 내용)
+- client/src/data/ghosts_pending.json: 그림이 맞지 않아 새 그림이 필요한 7종 (도감에만 표시)
+- client/public/ghosts/*.webp        : 본 그림, 작은 그림, 두 번째 그림(_b)
+- client/image_rename.csv            : 파일 이름 고치기 표
 """
 import json, glob, os, re, csv, sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -12,7 +12,7 @@ from entries import E, ALIAS, IMAGE_FROM, NO_IMAGE, SHOWS, ALT_OF, GUESS, NEW_AR
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
-WEB = ROOT + '/web'
+WEB = ROOT + '/client'
 # 받은 원본 175장(001_강림차사.png …)을 둔 폴더. 저장소에는 넣지 않아요(약 600MB).
 IMG = os.environ.get('GT_IMG_DIR', os.path.join(ROOT, 'assets-src', 'img175'))
 old = {c['name']: c for c in json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/creatures_before.json'))}
@@ -123,8 +123,10 @@ for c in creatures:
     if c.get('imageGuess'): g['imageGuess'] = True
     (playable if c['image'] else pending).append(g)
 
-json.dump(creatures, open(ROOT + '/server/src/data/creatures.json', 'w'), ensure_ascii=False, indent=1)
+json.dump(creatures, open(ROOT + '/archive/legacy-kids-server/creatures.json', 'w'), ensure_ascii=False, indent=1)
 json.dump(playable, open(WEB + '/src/data/ghosts.json', 'w'), ensure_ascii=False, indent=1)
+# 서버(AI 무당·도감 저장 검사)도 같은 도감을 써요. server/test/api.test.js 가 두 파일이 같은지 확인해요
+json.dump(playable, open(ROOT + '/server/data/ghosts.json', 'w'), ensure_ascii=False, indent=1)
 json.dump(pending, open(WEB + '/src/data/ghosts_pending.json', 'w'), ensure_ascii=False, indent=1)
 with open(WEB + '/image_rename.csv', 'w', newline='', encoding='utf-8-sig') as fh:
     w = csv.DictWriter(fh, fieldnames=list(rename[0])); w.writeheader(); w.writerows(rename)

@@ -1,5 +1,5 @@
 {
-  "name": "gwisin-cards-client",
+  "name": "ghost-subway-web",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -7,15 +7,16 @@
     "dev": "vite",
     "dev:phone": "vite --host --mode phone",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --import ./test/register.mjs --test src/game/engine.test.mjs src/game/yut.test.mjs src/game/ladder.test.mjs test/hosting.test.mjs test/videos.test.mjs src/lib/josa.test.mjs test/metro.test.mjs test/puppy.test.mjs"
   },
   "dependencies": {
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^6.0.7",
-    "@vitejs/plugin-basic-ssl": "^1.2.0"
+    "@vitejs/plugin-basic-ssl": "^2.0.0",
+    "@vitejs/plugin-react": "^4.5.0",
+    "vite": "^6.3.5"
   }
 }

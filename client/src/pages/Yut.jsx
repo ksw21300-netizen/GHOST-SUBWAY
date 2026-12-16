@@ -1,0 +1,203 @@
+import { useEffect, useRef, useState } from 'react';
+import * as Y from '../game/yut.js';
+import { makeEncounter, newGame } from '../game/engine.js';
+import { GHOST_BY_CODE } from '../game/board.js';
+import ArHunt from '../components/ArHunt.jsx';
+import { GameTop, HauntSheet, NewGameButton, Review, resumedLog, summarize } from '../components/GameBits.jsx';
+import { clearSave, loadSave, writeSave } from '../lib/saves.js';
+import { ghostImg } from '../lib/route.js';
+import { sfx } from '../lib/sound.js';
+import { buzz } from '../lib/haptics.js';
+import { setState, reportCatch } from '../lib/store.js';
+import Puppy, { BREEDS, breedOf } from '../components/Puppy.jsx';
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const NODE_NAME = { o0: '참먹이', o5: '뒷모', o10: '찌모', o15: '날밭', C: '방' };
+
+function Sticks({ t, spin }) {
+  return (
+    <div className="sticks" aria-hidden="true">
+      {[0, 1, 2, 3].map((i) => {
+        const flat = t ? (t.sticks.length ? t.sticks[i] : i < (t.value === 5 ? 0 : t.value)) : false;
+        return <span key={i} className={`stick${flat ? ' flat' : ''}${spin ? ' spin' : ''}`} style={{ animationDelay: `${i * 60}ms` }}>{flat && <i />}</span>;
+      })}
+    </div>
+  );
+}
+
+export default function Yut() {
+  const [saved] = useState(() => loadSave('yut', Y.isValidYutSave)); // 이어하기
+  const [ai, setAi] = useState(saved?.ai ?? null);
+  const [g, setG] = useState(saved ? resumedLog(saved.g) : null);
+  const [sel, setSel] = useState(0);
+  const [anim, setAnim] = useState(null);
+  const [toss, setToss] = useState(null);
+  const [spin, setSpin] = useState(false);
+  const [haunt, setHaunt] = useState(saved?.haunt ?? null);
+  const [hunt, setHunt] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const gRef = useRef(g); gRef.current = g;
+
+  // 판이 바뀔 때마다 저장, 끝나면 지워요
+  useEffect(() => {
+    if (!g) return;
+    if (g.winner) clearSave('yut'); else writeSave('yut', { ai, g, haunt });
+  }, [ai, g, haunt]);
+  const reset = () => { clearSave('yut'); setG(null); setHaunt(null); setHunt(null); setToss(null); };
+
+  const start = (a) => { setAi(a); setG(Y.newYut({ ai: a })); setSel(0); setHaunt(null); };
+
+  async function animate(r, playerIdx) {
+    const color = gRef.current.players[playerIdx].color;
+    for (const n of r.path) { if (n === 'HOME') break; setAnim({ node: n, color }); sfx.step(); await sleep(170); }
+    setAnim(null);
+  }
+
+  async function throwIt() {
+    if (!g || !g.canThrow || busy) return;
+    sfx.unlock(); setSpin(true); sfx.dice(); buzz('dice');
+    const r = Y.doThrow(g);
+    await sleep(650); setSpin(false); setToss(r.throw);
+    setG(r.game); setSel(r.game.pending.length - 1);
+    if (r.throw.again) sfx.good();
+  }
+
+  async function play(pendingIdx, pieceIdx) {
+    if (busy) return;
+    setBusy(true);
+    const r = Y.move(gRef.current, pendingIdx, pieceIdx);
+    await animate(r, gRef.current.turn);
+    let ng = r.game;
+    if (r.events.includes('capture')) { buzz('hit'); sfx.seal(2); }
+    if (r.events.includes('home')) sfx.good();
+    setG(ng); setSel(0);
+    if (r.events.includes('haunt') && !r.events.includes('win')) { buzz('appear'); sfx.apparition(); setHaunt({ node: r.end, code: ng.haunts[r.end] }); setBusy(false); return; }
+    setG(Y.endTurnIfDone(ng)); setBusy(false);
+  }
+
+  function afterHaunt(caught) {
+    const node = haunt.node; const code = haunt.code; setHaunt(null); setHunt(null);
+    if (caught) { setState((s) => ({ ...s, dex: { ...s.dex, [code]: (s.dex[code] || 0) + 1 } })); reportCatch(code, `윷판 ${NODE_NAME[node] || node}`); }
+    const ng = Y.resolveHaunt(gRef.current, node, caught);
+    setG(Y.endTurnIfDone(ng));
+  }
+
+  // 컴퓨터 차례
+  useEffect(() => {
+    if (!g || g.winner || g.turn !== 1 || busy || haunt) return;
+    let alive = true;
+    (async () => {
+      setBusy(true);
+      let cur = gRef.current;
+      await sleep(600);
+      while (alive && cur.canThrow && !cur.winner) {
+        setSpin(true); sfx.dice(); await sleep(600); setSpin(false);
+        const r = Y.doThrow(cur); cur = r.game; setToss(r.throw); setG(cur); await sleep(500);
+      }
+      while (alive && cur.pending.length && !cur.winner) {
+        const c = Y.aiChoose(cur);
+        if (!c) break;
+        const r = Y.move(cur, c.pi, c.piece);
+        await animate(r, 1);
+        cur = r.game;
+        if (r.events.includes('capture')) { buzz('bad'); sfx.bad(); }
+        if (r.events.includes('haunt') && !r.events.includes('win')) {
+          const code = cur.haunts[r.end]; const ok = Math.random() < Y.aiCatchChance[GHOST_BY_CODE[code].rarity];
+          cur = Y.resolveHaunt(cur, r.end, ok);
+        }
+        setG(cur); await sleep(350);
+        while (alive && cur.canThrow && !cur.winner) {
+          setSpin(true); sfx.dice(); await sleep(600); setSpin(false);
+          const t = Y.doThrow(cur); cur = t.game; setToss(t.throw); setG(cur); await sleep(500);
+        }
+      }
+      if (alive) { if (!cur.winner) cur = Y.endTurnIfDone({ ...cur, canThrow: false, pending: [] }); setG(cur); setBusy(false); }
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g?.turn, g?.winner, haunt]);
+
+  if (!g) {
+    return (
+      <div className="play yut-wrap">
+        <GameTop title="윷놀이 귀신판" />
+        <div className="picker">
+          <h1>상대 퇴마사를 고르세요</h1>
+          <p>말 네 개를 먼저 참먹이로 들여보내면 이겨요. 윷·모가 나오거나 상대 말을 잡으면 한 번 더. 원귀가 붙은 자리에 서면 포획전이 벌어져요.</p>
+          <div className="picker-grid">
+            {Object.entries(Y.PERSONAS).map(([k, p]) => (
+              <button key={k} type="button" className="persona" style={{ '--pc': p.color }} onClick={() => start(k)}>
+                <b>{p.name}</b><small>{p.title}</small>
+                <span>{k === 'aggressive' ? '잡을 수 있으면 무조건 잡아요.' : k === 'careful' ? '잡힐 자리는 피하고 말을 업어서 가요.' : '지름길과 골인만 보고 달려요.'}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const me = g.players[0]; const cpu = g.players[1];
+  const myTurn = g.turn === 0 && !g.winner;
+  const opts = myTurn && g.pending.length ? Y.options(g, g.pending[Math.min(sel, g.pending.length - 1)]) : [];
+  const dests = new Map(opts.map((o) => [o.to, o]));
+  const byNode = {};
+  g.players.forEach((p, pi) => p.pieces.forEach((q, qi) => { if (q.node && q.node !== 'HOME') (byNode[q.node] ||= []).push({ pi, qi }); }));
+  const off = (p) => p.pieces.filter((q) => q.node === null).length;
+  const home = (p) => p.pieces.filter((q) => q.node === 'HOME').length;
+  const offOpt = opts.find((o) => o.from === null);
+  const pick = (o) => play(Math.min(sel, g.pending.length - 1), o.piece);
+
+  return (
+    <div className="play yut-wrap">
+      <GameTop title="윷놀이 귀신판"><span className="chip" style={{ '--pc': cpu.color }}>상대 <b style={{ color: cpu.color }}>{cpu.name}</b></span></GameTop>
+      <div className="yut-main">
+        <div className="yut-board" role="group" aria-label="윷판">
+          <svg viewBox="0 0 100 100" className="yut-lines" aria-hidden="true">
+            {Y.EDGES.map(([a, b]) => { const A = Y.NODES[a]; const B = Y.NODES[b]; return <line key={a + b} x1={6 + A.x * 88} y1={6 + A.y * 88} x2={6 + B.x * 88} y2={6 + B.y * 88} />; })}
+          </svg>
+          {Object.entries(Y.NODES).map(([id, n]) => {
+            const d = dests.get(id); const hc = g.haunts[id];
+            return (
+              <div key={id} className={`ynode${n.corner ? ' corner' : ''}${d ? ' dest' : ''}${anim?.node === id ? ' anim' : ''}`} style={{ left: `${6 + n.x * 88}%`, top: `${6 + n.y * 88}%`, '--ac': anim?.color }}>
+                {hc && <img src={ghostImg(hc, true)} alt={`${GHOST_BY_CODE[hc].name} 출몰 자리`} className={`yghost r-${GHOST_BY_CODE[hc].rarity}`} />}
+                {NODE_NAME[id] && <small className="ylabel">{NODE_NAME[id]}</small>}
+                {(byNode[id] || []).length > 0 && (() => {
+                  const list = byNode[id]; const pi = list[0].pi; const p = g.players[pi];
+                  const o = pi === 0 ? opts.find((x) => x.from === id) : null;
+                  return (
+                    <button type="button" className={`ypiece${o ? ' can' : ''}`} style={{ '--pc': p.color }} disabled={!o || busy} onClick={() => o && pick(o)} aria-label={`${p.name}의 말 ${list.length}개${o ? `, ${Y.THROWS[g.pending[sel]]}로 옮기기` : ''}`}>
+                      <Puppy head breed={breedOf(p)} color={p.color} size={44} />{list.length > 1 && <i className="ycount">×{list.length}</i>}
+                    </button>
+                  );
+                })()}
+              </div>
+            );
+          })}
+        </div>
+        <aside className="yut-side">
+          <div className="toss"><Sticks t={toss} spin={spin} />{toss && !spin && <p className="toss-name">{toss.name}{toss.again ? '! 한 번 더' : ''}</p>}</div>
+          {myTurn && g.pending.length > 0 && (
+            <div className="pending" role="group" aria-label="움직일 결과">
+              {g.pending.map((v, i) => <button key={i} type="button" aria-pressed={i === Math.min(sel, g.pending.length - 1)} onClick={() => setSel(i)}>{Y.THROWS[v]}</button>)}
+            </div>
+          )}
+          {myTurn && g.pending.length > 0 && offOpt && <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => pick(offOpt)}>새 말 놓기 ({off(me)}개 대기)</button>}
+          {myTurn && g.pending.length > 0 && opts.length === 0 && <button type="button" className="btn btn-ghost" onClick={() => setG(Y.endTurnIfDone({ ...g, pending: [] }))}>옮길 말이 없어요 · 넘기기</button>}
+          <button type="button" className="btn btn-hot btn-big" onClick={throwIt} disabled={!myTurn || !g.canThrow || busy}>{g.turn === 1 ? `${cpu.name}의 차례…` : g.canThrow ? '윷 던지기' : '말을 옮기세요'}</button>
+          {[me, cpu].map((p, i) => (
+            <div key={p.id} className={`yplayer${g.turn === i ? ' on' : ''}`} style={{ '--pc': p.color }}>
+              <b><Puppy head breed={breedOf(p)} color={p.color} size={30} />{p.name}</b><small>{p.title || '퇴치단원'} · {BREEDS[breedOf(p)].name} 말</small>
+              <span>대기 {off(p)} · 골인 {home(p)} · 원귀 {p.ghosts.length}</span>
+            </div>
+          ))}
+          {!g.winner && <NewGameButton onConfirm={reset} disabled={busy} />}
+          <div className="log" aria-live="polite">{g.log.slice(0, 6).map((l, i) => <p key={i} className={l.good ? 'good' : l.good === false ? 'bad' : ''}>{l.text}</p>)}</div>
+        </aside>
+      </div>
+      {haunt && !hunt && <HauntSheet code={haunt.code} place={`윷판 ${NODE_NAME[haunt.node] || '자리'}`} onHunt={() => setHunt(makeEncounter(haunt.code, 0, { ...newGame(), talismans: 5 }))} onSkip={() => afterHaunt(false)} />}
+      {hunt && <ArHunt encounter={hunt} onDone={(r) => afterHaunt(r.hits >= hunt.hits)} />}
+      {g.winner && <Review title={g.winner === 'me' ? '승리! 말 네 개가 모두 들어왔어요' : `${cpu.name}의 승리`} players={g.players} lines={summarize(g.log, g.players)} onAgain={() => start(ai)} />}
+    </div>
+  );
+}

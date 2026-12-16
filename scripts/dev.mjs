@@ -1,11 +1,12 @@
-// 서버(4000)와 웹(5174)을 한 번에 켭니다:  npm run dev
-// 서버가 MongoDB 에 못 붙어도 웹은 그대로 돌아가요(도감·게임은 이 기기 저장으로 동작).
+// 서버(5000)와 화면(5173)을 한 번에 켭니다:  npm run dev
+//   npm run dev:memory → MongoDB 없이 메모리에 저장하는 연습용 서버 (끄면 회원·기록이 사라져요)
 import { spawn } from 'node:child_process';
 
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+const memory = process.argv.includes('--memory');
 const procs = [
-  ['server', ['run', 'dev', '--prefix', 'server'], '\x1b[35m'],
-  ['web', ['run', 'dev', '--prefix', 'web'], '\x1b[36m'],
+  ['server', memory ? ['run', 'dev:memory', '--prefix', 'server'] : ['run', 'dev', '--prefix', 'server'], '\x1b[35m'],
+  ['client', ['run', 'dev', '--prefix', 'client'], '\x1b[36m'],
 ].map(([name, args, color]) => {
   const p = spawn(npm, args, { stdio: ['ignore', 'pipe', 'pipe'], shell: process.platform === 'win32' });
   const tag = `${color}[${name}]\x1b[0m `;

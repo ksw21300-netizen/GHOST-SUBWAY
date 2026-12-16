@@ -7,7 +7,7 @@
   2026-12-16 에 원본 폴더의 이름을 내용에 맞게 바로잡았어요 (`귀신자료/_이름정리_기록.csv`).
   그래서 이제 번호 = 원귀 번호예요. 예전처럼 IMAGE_FROM 표로 번호를 바꿀 필요가 없어요.
 - `NNN_이름_2.mp4` (두 번째 영상), `_20초` 처럼 이름 뒤에 덧붙인 파일은 건너뛰어요.
-- 결과: web/public/ghosts/video/gNNN.mp4 (540×960, H.264, 약 0.5~1MB), web/src/data/ghostVideos.json
+- 결과: client/public/ghosts/video/gNNN.mp4 (540×960, H.264, 약 0.5~1MB), client/src/data/ghostVideos.json
 """
 import json
 import os
@@ -16,9 +16,9 @@ import subprocess
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-OUT = os.path.join(ROOT, 'web', 'public', 'ghosts', 'video')
-LIST = os.path.join(ROOT, 'web', 'src', 'data', 'ghostVideos.json')
-GHOSTS = os.path.join(ROOT, 'web', 'src', 'data', 'ghosts.json')
+OUT = os.path.join(ROOT, 'client', 'public', 'ghosts', 'video')
+LIST = os.path.join(ROOT, 'client', 'src', 'data', 'ghostVideos.json')
+GHOSTS = os.path.join(ROOT, 'client', 'src', 'data', 'ghosts.json')
 
 FFMPEG = ['ffmpeg', '-v', 'error', '-y', '-i', None, '-vf', 'scale=540:960:flags=lanczos', '-c:v', 'libx264', '-preset', 'veryfast',
           '-crf', '29', '-maxrate', '1400k', '-bufsize', '2800k', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '64k', '-ac', '2', '-movflags', '+faststart']

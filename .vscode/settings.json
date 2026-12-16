@@ -2,6 +2,6 @@
   "files.encoding": "utf8",
   "files.eol": "\n",
   "editor.tabSize": 2,
-  "search.exclude": { "**/node_modules": true, "web/public/ghosts": true, "web/public/media": true, "assets-src": true },
-  "files.watcherExclude": { "**/node_modules/**": true, "web/public/ghosts/**": true }
+  "search.exclude": { "**/node_modules": true, "client/public/ghosts": true, "client/public/media": true, "assets-src": true },
+  "files.watcherExclude": { "**/node_modules/**": true, "client/public/ghosts/**": true }
 }

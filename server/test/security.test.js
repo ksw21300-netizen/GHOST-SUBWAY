@@ -1,7 +1,7 @@
 // 보안 미들웨어 확인:  npm test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { rateLimit, stripMongoOperators, dailyCap } from '../src/middleware/security.js';
+import { rateLimit, stripMongoOperators, dailyCap } from '../middleware/security.js';
 
 const fakeRes = () => { const r = { headers: {}, statusCode: 200, body: null }; r.set = (k, v) => { if (typeof k === 'object') Object.assign(r.headers, k); else r.headers[k] = v; return r; }; r.status = (c) => { r.statusCode = c; return r; }; r.json = (b) => { r.body = b; return r; }; return r; };
 
@@ -26,7 +26,7 @@ test('하루 상한', () => {
 });
 
 // express·cors 가 설치돼 있을 때만 (npm install 뒤) 실제 서버로 확인해요
-const appModule = await import('../src/app.js').catch(() => null);
+const appModule = await import('../app.js').catch(() => null);
 test('보안 헤더가 붙고 x-powered-by 가 없다', { skip: !appModule && 'npm install 뒤에 실행돼요' }, async () => {
   const app = appModule.createApp({});
   const server = app.listen(0); const { port } = server.address();

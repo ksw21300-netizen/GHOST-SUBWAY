@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildNarrationPrompt, cleanNarration, cleanPlace, readNarrationRequest } from '../src/services/narrator.js';
+import { buildNarrationPrompt, cleanNarration, cleanPlace, readNarrationRequest } from '../services/narrator.js';
 
 const DEX = new Map([['g001', { code: 'g001', name: '창귀', what: 'x'.repeat(1000), looks: '', does: '', story: '' }]]);
 const find = (c) => DEX.get(c);

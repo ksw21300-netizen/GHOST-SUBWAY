@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanName } from '../src/services/marble.js';
+import { cleanName } from '../services/marble.js';
 
 test('별명 정리', () => {
   assert.equal(cleanName('  밤의<b>퇴마사</b>  '), '밤의b퇴마사/b');
@@ -8,7 +8,7 @@ test('별명 정리', () => {
   assert.equal(cleanName('가'.repeat(40)).length, 20);
 });
 
-import { HUNTER_TOKEN_RE, catchAllowance, hashHunterToken, kstDay, newHunterToken, readCatchRequest } from '../src/services/marble.js';
+import { HUNTER_TOKEN_RE, catchAllowance, hashHunterToken, kstDay, newHunterToken, readCatchRequest } from '../services/marble.js';
 
 test('퇴마사 토큰: 형식이 맞고, 서버에는 지문만 남는다', () => {
   const t = newHunterToken();

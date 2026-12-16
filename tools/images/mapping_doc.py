@@ -1,13 +1,13 @@
 """IMAGE_MAPPING.md 를 다시 씁니다:  python3 tools/images/mapping_doc.py"""
 import csv, json, os
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
-rows = list(csv.DictReader(open(f'{R}/web/image_rename.csv', encoding='utf-8-sig')))
-cr = json.load(open(f'{R}/server/src/data/creatures.json'))
+rows = list(csv.DictReader(open(f'{R}/client/image_rename.csv', encoding='utf-8-sig')))
+cr = json.load(open(f'{R}/archive/legacy-kids-server/creatures.json'))
 new = [c for c in cr if c.get('newArt')]
 L = ['# 그림 대응표 (175종, 2026-12-03)\n',
  '받은 175장을 한 장씩 열어 보고, 파일 이름이 아니라 **그림에 실제로 그려진 존재**를 기준으로 도감에 연결했습니다. 도감 내용은 「한국 귀신·요괴·괴물 총람」(PDF)을 바탕으로 썼습니다.\n',
  '- 도감 코드는 받은 파일 번호 그대로: `g001` = 001번(강림차사) … `g175` = 175번(홍콩할매귀신).',
- '- 원본 파일 이름을 고친 사본: `python3 tools/rename_images.py <원본 폴더> <새 폴더>` (표: `web/image_rename.csv`).\n']
+ '- 원본 파일 이름을 고친 사본: `python3 tools/rename_images.py <원본 폴더> <새 폴더>` (표: `client/image_rename.csv`).\n']
 def table(title, rs):
     L.append(f'## {title} ({len(rs)}장)\n'); L.append('| 받은 파일 | 그림에 그려진 존재 | 고친 파일 이름 |\n|---|---|---|')
     for r in rs: L.append(f"| {r['받은 파일']} | {r['그림 내용']} | {r['고친 파일 이름']} |")
@@ -30,5 +30,5 @@ L.append('- 생초진녀: 총람 표에는 660년으로 묶여 있지만 『삼�
 L.append('\n## 8. 전체 대응표\n')
 L.append('| 코드 | 이름 | 등급 | 쓰는 그림 | 그림 2 |\n|---|---|---|---|---|')
 for c in cr: L.append(f"| {c['code']} | {c['name']} | {c['rarity']} | {c['image']} | {c['alt'] or ''} |")
-open(f'{R}/web/IMAGE_MAPPING.md', 'w').write('\n'.join(L) + '\n')
+open(f'{R}/client/IMAGE_MAPPING.md', 'w').write('\n'.join(L) + '\n')
 print('ok', len(L))

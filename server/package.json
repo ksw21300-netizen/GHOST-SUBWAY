@@ -1,22 +1,28 @@
 {
-  "name": "gwisin-cards-server",
+  "name": "ghost-subway-server",
   "version": "1.0.0",
-  "description": "한국 귀신·요괴 카드 게임 API 서버 (Express + MongoDB)",
+  "description": "고스트 서브웨이 API 서버 (Express 5 + MongoDB): 회원·도감 저장·순위표·AI 무당",
   "type": "module",
-  "main": "src/index.js",
+  "main": "index.js",
   "scripts": {
-    "dev": "node --watch src/index.js",
-    "start": "node src/index.js",
-    "seed": "node src/seed.js",
-    "test": "node --test test/*.test.js"
+    "dev": "nodemon index.js",
+    "start": "node index.js",
+    "make-admin": "node scripts/makeAdmin.js",
+    "test": "node --test test/*.test.js",
+    "dev:memory": "node scripts/memoryServer.js"
   },
   "engines": {
     "node": ">=20.19"
   },
   "dependencies": {
-    "cors": "^2.8.5",
-    "dotenv": "^16.4.5",
-    "express": "^4.21.2",
-    "mongoose": "^9.13.4"
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.6"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
   }
 }

@@ -1,150 +1,55 @@
-import { useEffect, useState } from 'react';
-import CardReveal from './components/CardReveal.jsx';
-import { usePlayer } from './context/PlayerContext.jsx';
-import Badges from './pages/Badges.jsx';
-import CameraTest from './pages/CameraTest.jsx';
-import Collection from './pages/Collection.jsx';
-import GamePage from './pages/GamePage.jsx';
-import Lobby from './pages/Lobby.jsx';
-import Subway from './pages/Subway.jsx';
+import { useRoute, go } from './lib/route.js';
+import { useAuth } from './context/AuthContext.jsx';
+import Top from './components/Top.jsx';
+import { Loading } from './components/Status.jsx';
+import Home from './pages/Home.jsx';
+import Play from './pages/Play.jsx';
+import Dex from './pages/Dex.jsx';
+import ArTest from './pages/ArTest.jsx';
+import Yut from './pages/Yut.jsx';
+import Ladder from './pages/Ladder.jsx';
+import Games from './pages/Games.jsx';
+import TestCenter from './pages/TestCenter.jsx';
+import Stations from './pages/Stations.jsx';
+import VideoCheck from './pages/VideoCheck.jsx';
 import Login from './pages/Login.jsx';
-import { go, useHashRoute } from './useHashRoute.js';
-import { isMuted, onMuteChange, setMuted } from './utils/sound.js';
-import { applyTheme, getTheme } from './utils/theme.js';
+import Signup from './pages/Signup.jsx';
+import MyPage from './pages/MyPage.jsx';
+import AdminDashboard from './pages/admin/AdminDashboard.jsx';
+
+// 화면 주소 목록 (#/주소). member() 는 로그인이 필요한 화면, admin() 은 관리자 전용
+const PAGES = {
+  '/': Home, '/dex': Dex, '/ar-test': ArTest, '/games': Games, '/test': TestCenter, '/stations': Stations, '/check': VideoCheck,
+  '/login': Login, '/signup': Signup,
+};
+const MEMBER = { '/me': MyPage };
+const ADMIN = { '/admin': AdminDashboard };
+const FULLSCREEN = { '/play': Play, '/yut': Yut, '/ladder': Ladder }; // 게임 화면은 위 메뉴 없이
+
+function Guard({ need, path, children }) {
+  const { user, ready, isAdmin } = useAuth();
+  if (!ready) return <main className="auth"><Loading text="로그인 확인 중…" /></main>;
+  if (!user) {
+    // 로그아웃하며 다른 화면으로 가는 중이면 그대로 두고, 아니면 로그인 화면으로
+    if ((window.location.hash.replace(/^#/, '').split('?')[0] || '/') === path) go(`/login?next=${path}`);
+    return null;
+  }
+  if (need === 'admin' && !isAdmin) return <main className="auth"><div className="auth-card"><h1>관리자 전용</h1><p className="auth-sub">관리자만 볼 수 있는 화면이에요.</p><a className="btn btn-ghost" href="#/">홈으로</a></div></main>;
+  return children;
+}
 
 export default function App() {
-  const { player, meta, loading, error, logout, badges } = usePlayer();
-  const [route, param] = useHashRoute();
-  const [welcome, setWelcome] = useState(null);
-  const [muted, setMutedState] = useState(isMuted);
-  useEffect(() => onMuteChange(setMutedState), []);
-  const [theme, setTheme] = useState(getTheme);
-  const toggleTheme = () => {
-    const next = theme === 'day' ? 'night' : 'day';
-    applyTheme(next);
-    setTheme(next);
-  };
-  const tabs = player && (
-    <>
-      <button type="button" className={route === 'subway' ? 'on' : ''} onClick={() => go('/subway')}>
-        <span className="tab-icon" aria-hidden="true">🚇</span>
-        <span>출동</span>
-      </button>
-      <button type="button" className={!route || route === 'game' ? 'on' : ''} onClick={() => go('/')}>
-        <span className="tab-icon" aria-hidden="true">🎯</span>
-        <span>훈련소</span>
-      </button>
-      <button type="button" className={route === 'collection' ? 'on' : ''} onClick={() => go('/collection')}>
-        <span className="tab-icon" aria-hidden="true">📖</span>
-        <span>
-          도감 <b>{player.uniqueCards}</b>
-        </span>
-      </button>
-      <button type="button" className={route === 'badges' ? 'on' : ''} onClick={() => go('/badges')}>
-        <span className="tab-icon" aria-hidden="true">🏅</span>
-        <span>칭호</span>
-      </button>
-    </>
-  );
-  const themeButton = (
-    <button
-      type="button"
-      className="mute"
-      onClick={toggleTheme}
-      aria-label={theme === 'day' ? '밤 화면으로 바꾸기' : '낮 화면으로 바꾸기'}
-      title={theme === 'day' ? '밤 화면으로 바꾸기' : '낮 화면으로 바꾸기'}
-    >
-      {theme === 'day' ? '🌙' : '☀️'}
-    </button>
-  );
-
-  if (loading) return <div className="center loading">불을 밝히는 중…</div>;
-  if (error && !meta) {
-    return (
-      <div className="center">
-        <p className="error">{error}</p>
-        <p>server 폴더에서 <code>npm run dev</code> 로 서버를 먼저 켜 주세요.</p>
-      </div>
-    );
-  }
-
+  const route = useRoute();
+  const path = route.split('?')[0];
+  if (FULLSCREEN[path]) { const P = FULLSCREEN[path]; return <P />; }
+  let page;
+  if (MEMBER[path]) { const P = MEMBER[path]; page = <Guard path={path}><P /></Guard>; }
+  else if (ADMIN[path]) { const P = ADMIN[path]; page = <Guard need="admin" path={path}><P /></Guard>; }
+  else { const P = PAGES[path] || Home; page = <P route={route} />; }
   return (
-    <div className="app">
-      <header className="topbar">
-        <button className="logo" type="button" onClick={() => go('/')}>
-          <span className="seal" aria-hidden="true">
-            귀
-          </span>
-          서울 귀신 퇴치단
-        </button>
-        {!player && <nav>{themeButton}</nav>}
-        {player && (
-          <nav>
-            <span className="main-tabs">{tabs}</span>
-            <button
-              type="button"
-              className="mute"
-              onClick={() => setMuted(!muted)}
-              aria-label={muted ? '소리 켜기' : '소리 끄기'}
-              title={muted ? '소리 켜기' : '소리 끄기'}
-            >
-              {muted ? '🔇' : '🔊'}
-            </button>
-            {themeButton}
-            <span className="who">
-              {player.title && <span className="who-title">{player.title.icon} {player.title.title}</span>}
-              {player.nickname}
-            </span>
-            <button type="button" className="logout" onClick={logout}>
-              나가기
-            </button>
-          </nav>
-        )}
-      </header>
-
-      <main>
-        {route === 'camera-test' && <CameraTest />}
-        {!player && route !== 'camera-test' && <Login onWelcome={setWelcome} />}
-        {player && route === 'game' && <GamePage key={param} gameType={param} />}
-        {player && route === 'collection' && <Collection openCode={param} />}
-        {player && route === 'badges' && <Badges />}
-        {player && route === 'subway' && <Subway />}
-        {player && !['game', 'collection', 'badges', 'subway', 'camera-test'].includes(route) && <Lobby />}
-      </main>
-
-      {player && <nav className="tabbar">{tabs}</nav>}
-
-      <footer className="footer">
-        카드 내용은 「한국 귀신·요괴·괴물 총람 (어린이·청소년판)」에서 가져왔어요. 옛이야기 속 존재들이니 무서워하지 마세요!
-      </footer>
-
-      <div className="badge-toasts" aria-live="polite">
-        {badges.map((b) => (
-          <div key={b.key} className="badge-toast">
-            <span className="badge-toast-icon">{b.icon}</span>
-            <span>
-              <small>새 칭호를 얻었어요!</small>
-              <b>{b.title}</b>
-            </span>
-          </div>
-        ))}
-      </div>
-
-      {welcome && player && (
-        <CardReveal
-          reward={welcome}
-          onClose={() => setWelcome(null)}
-          onAgain={() => {
-            setWelcome(null);
-            go('/');
-          }}
-          againLabel="게임하러 가기"
-          onDetail={() => {
-            setWelcome(null);
-            go(`/collection/${welcome.card.code}`);
-          }}
-        />
-      )}
-    </div>
+    <>
+      <Top route={path} />
+      {page}
+    </>
   );
 }

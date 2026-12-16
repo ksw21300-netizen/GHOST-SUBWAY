@@ -7,20 +7,21 @@ alwaysApply: true
 
 서울 지하철 역마다 깃든 한국 원귀 175종을, AI 퇴마사와 겨루며 AR로 잡아 모으는 성인용 보드게임 웹.
 
-## 구조
-- `web/` 새 프론트엔드 (React 19 + Vite, 해시 라우팅). **주로 고치는 곳.**
-  - `src/game/` 순수 규칙 엔진: `engine.js`(2호선 마블 + AI 라이벌), `yut.js`(윷놀이·AI 성격), `ladder.js`(이무기 사다리), `board.js`(2호선 52칸, 역별 상주 원귀와 그 이유)
-  - `src/pages/` 화면, `src/components/` 공용 부품(`ArHunt.jsx` = 카메라·부적 던지기·진동)
-  - `src/data/ghosts.json` 도감 175종 (코드 `g001`~`g175` = 원본 파일 번호)
-  - `src/lib/store.js` localStorage 저장 (`ghost-subway-save-v1`, 소리 설정은 `ghost-subway-muted`)
-- `server/` Express + MongoDB API (포획 기록, 순위, AI 무당 `/api/ai/narrate`, 예전 어린이판 API)
-  - `src/middleware/security.js` 보안 헤더·속도 제한·주입 방지
-- `client/` 예전 어린이판 화면 (유지만 함, 새 기능은 넣지 않음)
-- `tools/` 데이터 생성 파이썬 스크립트, `assets-src/` 원본 자료
+## 구조 (웹사이트 구축 스킬 기본형: server/ + client/)
+- `client/` 화면 (React 19 + Vite, 해시 라우팅). 주로 고치는 곳.
+  - `src/game/` 순수 규칙 엔진: `engine.js`(2호선 마블 + AI 라이벌), `yut.js`(윷놀이·AI 성격), `ladder.js`(이무기 사다리), `board.js`(2호선 52칸), `breeds.js`(강아지 말 견종)
+  - `src/pages/` 화면 (`Login`·`Signup`·`MyPage`·`admin/AdminDashboard` 회원 화면, `Stations` 전 노선 역 안내도), `src/components/` 공용 부품
+  - `src/api/client.js` 서버 호출, `src/context/AuthContext.jsx` 로그인 상태
+  - `src/data/ghosts.json` 도감 175종, `src/data/metro.json` 서울 전 노선 역·원귀 배치
+  - `src/lib/store.js` 이 기기 저장 (`ghost-subway-save-v1`). 로그인하면 도감이 계정과 합쳐짐
+- `server/` Express 5 + MongoDB API: 회원(`/api/users`), 도감 저장(`/api/progress`), 순위표(`/api/marble`), AI 무당(`/api/ai`), 관리자(`/api/admin`)
+  - `models/` → `controllers/` → `routes/` → `app.js`, 실행 `index.js`, 관리자 지정 `scripts/makeAdmin.js`
+- `archive/` 예전 어린이판 화면·서버 (실행하지 않음, 참고용)
+- `tools/` 데이터 생성 스크립트, `assets-src/` 원본 자료 (`osm/` 지하철 위치 자료, ODbL)
 
 ## 원칙
 - 화면 문구는 한국어 존댓말 "~해요"체. 사용자 입장의 쉬운 말로.
 - 게임 규칙은 `src/game/*.js` 순수 함수에만 두고, 바꾸면 같은 폴더의 `*.test.mjs` 를 고치거나 늘린다. `npm test` 로 확인.
 - 도감 내용은 `assets-src/한국_귀신_요괴_괴물_총람.pdf` 근거만 쓴다. 근거 없는 설정을 지어내지 않는다.
-- `ghosts.json`, `server/src/data/*.json` 은 생성물이다. 손으로 고치기보다 `tools/` 스크립트를 고친 뒤 다시 만든다.
-- 큰 그림·영상(`web/public/ghosts`, `web/public/media`)은 열지 말 것.
+- `ghosts.json`, `server/data/*.json` 은 생성물이다. 손으로 고치기보다 `tools/` 스크립트를 고친 뒤 다시 만든다.
+- 큰 그림·영상(`client/public/ghosts`, `client/public/media`)은 열지 말 것.

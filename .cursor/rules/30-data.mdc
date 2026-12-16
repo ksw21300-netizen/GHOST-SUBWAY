@@ -1,12 +1,12 @@
 ---
 description: 도감 데이터·그림·지하철 배치 생성 규칙
-globs: tools/**, assets-src/**, web/src/data/**, server/src/data/**, web/IMAGE_MAPPING.md
+globs: tools/**, assets-src/**, client/src/data/**, server/data/**, client/IMAGE_MAPPING.md
 alwaysApply: false
 ---
 
 - 도감 175종의 원천: `tools/images/entries.py`(PDF 기반 본문, 그림 대응표 IMAGE_FROM·ALT_OF·NEW_ART) + `tools/images/creatures_before.json`(기존 본문).
-- 다시 만들기: `python3 tools/images/assemble.py` → `server/src/data/creatures.json`, `web/src/data/ghosts.json`, `web/public/ghosts/*.webp`, `web/image_rename.csv`.
+- 다시 만들기: `python3 tools/images/assemble.py` → `archive/legacy-kids-server/creatures.json`, `client/src/data/ghosts.json`, `client/public/ghosts/*.webp`, `client/image_rename.csv`.
   원본 175장은 `assets-src/img175/` (또는 `GT_IMG_DIR`)에 있어야 한다.
-- 그림은 파일 이름이 아니라 **그려진 내용** 기준으로 연결한다. 바꾸면 `python3 tools/images/mapping_doc.py` 로 `web/IMAGE_MAPPING.md` 갱신.
-- 2호선 보드 상주 원귀와 "왜 이 역인지" 문장은 `web/src/game/board.js` 의 STATIONS. 1~9호선 서버 지도는 `tools/build_subway.py` 의 FIXED → `python3 tools/build_subway.py`.
+- 그림은 파일 이름이 아니라 **그려진 내용** 기준으로 연결한다. 바꾸면 `python3 tools/images/mapping_doc.py` 로 `client/IMAGE_MAPPING.md` 갱신.
+- 2호선 보드 상주 원귀와 "왜 이 역인지" 문장은 `client/src/game/board.js` 의 STATIONS. 1~9호선 서버 지도는 `tools/build_subway.py` 의 FIXED → `python3 tools/build_subway.py`.
 - 배치 이유는 역 이름의 유래나 동네 이야기에 근거해야 한다. 같은 원귀를 2호선 두 역에 두지 않는다(테스트가 막음).
