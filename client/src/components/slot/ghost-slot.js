@@ -193,10 +193,13 @@ export function mountGhostSlot(root, options = {}) {
     if (S.free || auto) { const n = ++turn; await wait(lv && !(free && !S.free) ? PARTY[lv] : 350); if (n !== turn) return; if ((S.free || auto) && !busy && !dead) spin(); }
   }
 
-  /* 게임 모드: 칸에 한 번 설 때마다 한 번만 돌아요 */
+  /* 게임 모드: 칸에 한 번 설 때마다 한 번만 돌아요 (repeat 를 켜면 오락실처럼 몇 번이고 돌려요) */
   let played = false;
   async function spinGame() {
-    if (played || busy || dead || !tex.length) return; played = busy = true; wake(); cool(); root.classList.add('busy'); $('hit').disabled = $('pull').disabled = true;
+    if ((played && !o.repeat) || busy || dead || !tex.length) return;
+    if (o.canPlay && !o.canPlay()) return;
+    if (o.repeat) { cancelAnimationFrame(raf); hot = null; root.classList.remove('dread'); }
+    played = busy = true; wake(); cool(); root.classList.add('busy'); $('hit').disabled = $('pull').disabled = true;
     const res = o.play(), kind = res.prize.kind, stops = res.reels.map((k, r) => { const c = strips[r].flatMap((x, i) => (x === k ? [i - 1] : [])); return c[rnd(c.length)]; });
     const pulled = pull(); play('lever', 0.8); led('행운을 빌어요'); await pulled; if (dead) return; back(); root.classList.add('spin');
     await roll(stops, res.reels[0] === res.reels[1] && res.reels[0] !== 'miss' ? 1.1 : 0); root.classList.remove('spin'); if (dead) return; busy = false;
@@ -206,6 +209,7 @@ export function mountGhostSlot(root, options = {}) {
       if (kind === 'reaper') { root.classList.add('dread'); led('저승사자가 다가와요'); cheer('train', 0.7, 0, 0.6); cheer('lever', 0.5, 0.15, 0.5); }
       else { led(res.prize.jackpot ? '대박이에요!' : '당첨이에요!'); celebrate(res.prize.jackpot ? 2 : 1); drop(res.prize.jackpot ? 22 : 7); }
     }
+    if (o.repeat) { root.classList.remove('busy'); $('hit').disabled = $('pull').disabled = false; }
     o.onDone?.(res);
   }
 

@@ -137,3 +137,15 @@ export function spendTools(keys) {
   });
   return used;
 }
+
+// ─── 도깨비 오락실 (슬롯머신) ───
+/** 오락실 한 판의 결과를 지갑·누적 잭팟·도구에 반영해요. 하루 한 번은 무료 회전 */
+export function applyArcade(r, { free = false } = {}) {
+  setState((s) => {
+    const tools = { ...(s.tools || {}) };
+    for (const k of r.prize.tools) tools[k] = (tools[k] || 0) + 1;
+    const a = s.arcade || {};
+    return { ...s, coins: r.coins, tools, arcade: { ...a, pool: r.pool, spins: (a.spins || 0) + 1, jackpots: (a.jackpots || 0) + (r.prize.kind === 'pouch' ? 1 : 0), best: Math.max(a.best || 0, r.prize.coins), freeDay: free ? kstToday() : a.freeDay } };
+  });
+}
+export const freeSpinReady = (s) => (s.arcade?.freeDay || '') !== kstToday();

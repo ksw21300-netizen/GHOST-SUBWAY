@@ -1,5 +1,7 @@
 # Ghost Subway (고스트 서브웨이) · 화면 (client/)
 
+> 12월 17일 (13): 도깨비 오락실(`pages/Arcade.jsx`, `game/arcade.js`, 슬롯 기계 `repeat`·`canPlay` 옵션), 게임 고르기에 추가 게임 칸(`pages/Games.jsx`). 시험 `test/arcade.test.mjs`.
+>
 > 12월 17일 (12): 놀이 마당(`pages/Madang.jsx`, `components/FolkGames.jsx`, `game/folk.js`)과 퇴마 엽전, 퇴마 상점(`pages/Shop.jsx`, `game/tools.js`)과 AR 포획 도구 효과(`components/ArHunt.jsx`), 공식 노선도 모양 역 안내도(`data/metro_map.json`, `components/MetroMap.jsx`), 실사 말(`components/Puppy.jsx`)·실사 윷가락, 저장된 윷·사다리 판의 AI 이름(두억 → 설이) 고침. 시험 `test/folk.test.mjs`.
 >
 > 12월 16일 (11): 원귀 10단계(`game/tiers.js`, `ghosts.json` 의 `tier`)와 최종 보스 10마리(노선 종점 보스), 공개 순위판(`pages/Ranking.jsx`, `lib/ranking.js`, 서버 `routes/ranking.js`)과 도전하기, 실사 미니게임 가위바위보·홀짝·야바위(`game/minigames.js`, `components/MiniGame.jsx`)를 노선판 역 세 곳과 윷판 세 자리에 배치. 시험 `test/tiers.test.mjs`.

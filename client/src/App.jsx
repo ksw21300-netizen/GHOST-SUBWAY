@@ -17,6 +17,7 @@ import FortunePage from './pages/FortunePage.jsx';
 import Ranking from './pages/Ranking.jsx';
 import Madang from './pages/Madang.jsx';
 import Shop from './pages/Shop.jsx';
+import Arcade from './pages/Arcade.jsx';
 import Login from './pages/Login.jsx';
 import Signup from './pages/Signup.jsx';
 import MyPage from './pages/MyPage.jsx';
@@ -24,7 +25,7 @@ import AdminDashboard from './pages/admin/AdminDashboard.jsx';
 
 // 화면 주소 목록 (#/주소). member() 는 로그인이 필요한 화면, admin() 은 관리자 전용
 const PAGES = {
-  '/': Home, '/dex': Dex, '/ar-test': ArTest, '/games': Games, '/test': TestCenter, '/stations': Stations, '/check': VideoCheck, '/fortune': FortunePage, '/lines': LinePick, '/ranking': Ranking, '/madang': Madang, '/shop': Shop,
+  '/': Home, '/dex': Dex, '/ar-test': ArTest, '/games': Games, '/test': TestCenter, '/stations': Stations, '/check': VideoCheck, '/fortune': FortunePage, '/lines': LinePick, '/ranking': Ranking, '/madang': Madang, '/shop': Shop, '/arcade': Arcade,
   '/login': Login, '/signup': Signup,
 };
 const MEMBER = { '/me': MyPage };
@@ -45,7 +46,7 @@ function Guard({ need, path, children }) {
 
 // 화면마다 다른 실사 배경 (assets/scenes/, 힉스필드로 만든 그림)
 const SCENES = {
-  '/': 'home', '/games': 'hall', '/dex': 'dex', '/fortune': 'fortune', '/stations': 'stations', '/lines': 'stations', '/ranking': 'hall', '/madang': 'palace', '/shop': 'office',
+  '/': 'home', '/games': 'hall', '/dex': 'dex', '/fortune': 'fortune', '/stations': 'stations', '/lines': 'stations', '/ranking': 'hall', '/madang': 'palace', '/shop': 'office', '/arcade': 'hall',
   '/login': 'auth', '/signup': 'auth', '/me': 'office', '/admin': 'office', '/test': 'office', '/check': 'office',
   '/ar-test': 'tunnel', '/play': 'tunnel', '/yut': 'palace', '/ladder': 'clouds',
 };
