@@ -9,7 +9,7 @@ import GhostDetail from '../components/GhostDetail.jsx';
 import Modal from '../components/Modal.jsx';
 import { IconDice, IconPin, IconVibe, Talisman } from '../components/Icons.jsx';
 import { ghostImg, media, go } from '../lib/route.js';
-import { useStore, startGame } from '../lib/store.js';
+import { useStore } from '../lib/store.js';
 
 const FEATURED = ['강림차사', '창귀', '백화륜', '자유로 귀신', '대영차', '염라대왕'];
 
@@ -206,7 +206,7 @@ export default function Home() {
       <footer className="footer">
         <Talisman style={{ filter: 'drop-shadow(0 0 20px #ffcc00)' }} />
         <h2>출동 준비 됐나요?</h2>
-        <button type="button" className="btn btn-hot btn-big" onClick={() => { startGame(); go('/play'); }}>새 게임으로 출동</button>
+        <button type="button" className="btn btn-hot btn-big" onClick={() => go('/lines')}>노선 골라 출동</button>
         <small>귀신 이야기는 한국 민담과 전설을 바탕으로 했어요. 실제 역에서 게임을 할 때는 승강장 안전선 안쪽에서, 주변을 살피며 플레이하세요.</small>
       </footer>
       {trailer && <Modal onClose={() => setTrailer(false)} label="예고편" wide><video src={media('trailer.mp4')} poster={media('trailer_poster.jpg')} autoPlay controls playsInline style={{ width: '100%', display: 'block' }} aria-label="설화대전 예고편" /></Modal>}

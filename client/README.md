@@ -1,5 +1,7 @@
 # Ghost Subway (고스트 서브웨이) · 화면 (client/)
 
+> 12월 16일 (8): 실사 보드판(`src/boards.css`, `src/assets/boards/` 그림 5장: 마블 가운데 나전칠기·자단목·부적·윷판 비단·이무기 밤하늘). 부적은 `Icons.jsx` 의 `Talisman`(실사 그림 + 금빛 기운). 사다리 판은 높이를 따로 정해(--lb) 아래 버튼을 덮지 않게 고쳤어요.
+>
 > 12월 16일 (7): 급행열차(`express` 칸), 환승 갈아타기(`engine.transfer`), 종점 보스(`tile.boss`, `RULES.boss`), 퇴마 점수(`game.points`, `RULES.points`)와 상점(`engine.buy`, `SHOP`), 오늘의 임무(`lib/missions.js`, store `missions`), 노선 정복 배지(store `badges`)를 넣었어요. Play 의 `setGame` 은 게임 기록에서 새 일을 찾아 임무를 채우고 보상을 더해요.
 >
 > 12월 16일 (6): **노선 고르기**(`pages/LinePick.jsx`, `#/lines`)를 넣었어요. 게임 시작 → 노선표 → 노선을 고르면 `getBoard(노선)`(`game/board.js`)이 그 노선의 역으로 52칸 판을 만들어요. 원귀가 모자란 칸은 꽝(`blank`), 4칸은 행운 슬롯(`slot`, `engine.spinSlot`, `components/SlotMachine.jsx`). 게임 상태에 `line`·`goal`·`bonus`·`slot` 이 생겼고, 예전 저장은 전 노선판으로 이어져요.

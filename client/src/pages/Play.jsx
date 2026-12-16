@@ -3,7 +3,7 @@ import Board, { B, tileCenter } from '../components/Board.jsx';
 import Dice3D from '../components/Dice3D.jsx';
 import ArHunt from '../components/ArHunt.jsx';
 import { RLABEL } from '../components/GhostCard.jsx';
-import { IconBack2, IconMap, IconSound, IconCam } from '../components/Icons.jsx';
+import { IconBack2, IconMap, IconSound, IconCam, TalismanMini } from '../components/Icons.jsx';
 import { GHOST_BY_CODE, HELL, LINE_COLORS, LINES, boardOf, getBoard } from '../game/board.js';
 import SlotMachine from '../components/SlotMachine.jsx';
 import { go } from '../lib/route.js';
@@ -224,7 +224,7 @@ export default function Play() {
         <a className="back" href="#/" aria-label="홈으로"><IconBack2 size={22} /></a>
         <a className="chip line-chip" href="#/lines" style={{ '--lc': board.color }} title="다른 노선 고르기"><i>{board.short}</i>{board.name}</a>
         <span className="chip t">승차권 <b>{game.tickets}</b></span>
-        <span className="chip f">부적 <b>{game.talismans}</b></span>
+        <span className="chip f"><TalismanMini />부적 <b>{game.talismans}</b></span>
         <span className="chip g">포획 <b>{caughtCount}</b></span>
         <button type="button" className="chip pts" onClick={() => setSheet({ kind: 'shop' })} title="퇴마 점수로 상점에서 승차권·부적·슬롯을 사요">퇴마 점수 <b>{game.points || 0}</b></button>
         {P && <span className="chip vs" style={{ '--pc': P.color }} title={`보물 점수 ${goal}점을 먼저 모으면 이겨요`}>나 <b>{myPts}</b> : <b>{aiPts}</b> AI {P.name} <small>/ {goal}</small></span>}

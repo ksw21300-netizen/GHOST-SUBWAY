@@ -1,3 +1,4 @@
+import TALISMAN_IMG from '../assets/boards/talisman.webp';
 // 선 아이콘 모음 (이모지 대신)
 const S = ({ children, size = 24, ...p }) => (
   <svg viewBox="0 0 40 40" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>{children}</svg>
@@ -22,22 +23,19 @@ export const IconSound = ({ off, ...p }) => <S {...p}><path d="M6 16 H12 L20 9 V
 export const IconMap = (p) => <S {...p}><path d="M5 9 L14 6 L26 10 L35 7 V31 L26 34 L14 30 L5 33 Z M14 6 V30 M26 10 V34" /></S>;
 export const IconPin = (p) => <S {...p}><path d="M20 37 C12 27 9 21 9 16 A11 11 0 0 1 31 16 C31 21 28 27 20 37 Z" /><circle cx="20" cy="16" r="4" /></S>;
 
-// 부적 (던지는 물건)
-export function Talisman({ glow = false, ...p }) {
+// 부적 (던지는 물건): 실사 부적 그림 + 금빛 기운과 반짝이
+export function Talisman({ glow = false, className = '', ...p }) {
   return (
-    <svg viewBox="0 0 72 112" width="72" height="112" aria-hidden="true" {...p}>
-      <rect x="4" y="4" width="64" height="104" rx="3" fill="#ffd84a" stroke="#a31200" strokeWidth="3" />
-      <rect x="4" y="4" width="64" height="40" rx="3" fill="#fff2a8" opacity=".55" />
-      <rect x="10" y="10" width="52" height="92" fill="none" stroke="#d1240a" strokeWidth="1.5" />
-      <g fill="none" stroke="#d1240a" strokeWidth="3.2" strokeLinecap="round">
-        <path d="M20 22 H52 M36 16 V30" /><path d="M22 38 Q36 30 50 38 Q36 46 22 38 Z" /><path d="M36 46 V92" />
-        <path d="M22 58 L50 58 M24 70 Q36 78 48 70" /><path d="M26 84 L46 94 M46 84 L26 94" />
-      </g>
-      <circle cx="36" cy="38" r="3" fill="#d1240a" />
-      {glow && <rect x="4" y="4" width="64" height="104" rx="3" fill="none" stroke="#fff" strokeWidth="2" opacity=".8" />}
-    </svg>
+    <span className={`tal${glow ? ' tal-glow' : ''}${className ? ` ${className}` : ''}`} aria-hidden="true" {...p}>
+      <span className="tal-aura" />
+      <img src={TALISMAN_IMG} alt="" draggable="false" />
+      <span className="tal-shine" />
+      <i className="tal-spark s1" /><i className="tal-spark s2" /><i className="tal-spark s3" /><i className="tal-spark s4" />
+    </span>
   );
 }
+/** 부적 칩 옆에 붙이는 작은 부적 그림 */
+export const TalismanMini = () => <img className="tal-mini" src={TALISMAN_IMG} alt="" aria-hidden="true" />;
 
 // 결계 문양 (맞힐 때마다 겹이 늘어나요)
 export function SealCircle({ level = 1, color = '#ffcc00' }) {

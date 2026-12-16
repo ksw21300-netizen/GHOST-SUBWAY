@@ -5,7 +5,7 @@ import { sfx } from '../lib/sound.js';
 import { buzz } from '../lib/haptics.js';
 import { celebrate } from '../lib/celebrate.js';
 import { RLABEL } from './GhostCard.jsx';
-import { IconX, SealCircle, Talisman } from './Icons.jsx';
+import { IconX, SealCircle, Talisman, TalismanMini } from './Icons.jsx';
 import { jo } from '../lib/josa.js';
 
 const FOV = 62;              // 가로 시야각(도)
@@ -224,7 +224,7 @@ export default function ArHunt({ encounter, onDone }) {
             style={{ visibility: left > 0 && phase !== 'won' ? 'visible' : 'hidden' }}>
             <Talisman />
           </button>
-          <div className="ar-side"><span className="chip f">부적 <b>{Math.max(0, left)}</b></span></div>
+          <div className="ar-side"><span className="chip f"><TalismanMini />부적 <b>{Math.max(0, left)}</b></span></div>
         </>
       )}
     </div>
