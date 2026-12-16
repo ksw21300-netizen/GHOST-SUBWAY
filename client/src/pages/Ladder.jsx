@@ -14,6 +14,8 @@ import { buzz } from '../lib/haptics.js';
 import { setState, reportCatch, addFortune } from '../lib/store.js';
 import FortuneSheet from '../components/Fortune.jsx';
 import Puppy, { BREEDS, breedOf } from '../components/Puppy.jsx';
+import RankSubmit from '../components/RankSubmit.jsx';
+import { runScore } from '../lib/ranking.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const center = (n) => { if (n <= 0) return { x: -5, y: 95 }; const c = L.cell(n); return { x: c.col * 10 + 5, y: c.row * 10 + 5 }; };
@@ -172,10 +174,10 @@ export default function Ladder() {
           <div className="log" aria-live="polite">{g.log.slice(0, 7).map((l, i) => <p key={i} className={l.good ? 'good' : l.good === false ? 'bad' : ''}>{l.text}</p>)}</div>
         </aside>
       </div>
-      {haunt && !hunt && <HauntSheet code={haunt.code} place={g.stations?.[haunt.sq] ? `사다리 ${haunt.sq}칸 · ${g.stations[haunt.sq]}역` : `사다리 ${haunt.sq}칸`} onHunt={() => setHunt(makeEncounter(haunt.code, 0, { ...newGame(), talismans: 5 }))} onSkip={() => afterHaunt(false)} />}
+      {haunt && !hunt && <HauntSheet code={haunt.code} place={g.stations?.[haunt.sq] ? `사다리 ${haunt.sq}칸 · ${g.stations[haunt.sq]}역` : `사다리 ${haunt.sq}칸`} onHunt={() => setHunt(makeEncounter(haunt.code, 0, { ...newGame(), talismans: 12 }))} onSkip={() => afterHaunt(false)} />}
       {hunt && <ArHunt encounter={hunt} onDone={(r) => afterHaunt(r.hits >= hunt.hits)} />}
       {fortune && <FortuneSheet code={fortune} onClose={() => setFortune(null)} />}
-      {g.winner && <Review title={g.winner === 'me' ? '승천! 100칸에 가장 먼저 올랐어요' : `${g.players.find((p) => p.id === g.winner).name}의 승천`} players={g.players} lines={summarize(g.log, g.players)} onAgain={() => start(cfg)} />}
+      {g.winner && <Review title={g.winner === 'me' ? '승천! 100칸에 가장 먼저 올랐어요' : `${g.players.find((p) => p.id === g.winner).name}의 승천`} players={g.players} lines={summarize(g.log, g.players)} onAgain={() => start(cfg)}><RankSubmit game="ladder" run={runScore({ game: 'ladder', caught: g.players[0].ghosts, win: g.winner === g.players[0].id })} /></Review>}
     </div>
   );
 }

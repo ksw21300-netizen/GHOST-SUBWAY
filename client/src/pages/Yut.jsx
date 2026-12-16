@@ -13,6 +13,16 @@ import { setState, reportCatch, addFortune } from '../lib/store.js';
 import FortuneSheet from '../components/Fortune.jsx';
 import Puppy, { BREEDS, breedOf } from '../components/Puppy.jsx';
 import RealPiece from '../components/RealPiece.jsx';
+import MiniGame from '../components/MiniGame.jsx';
+import RankSubmit from '../components/RankSubmit.jsx';
+import { runScore } from '../lib/ranking.js';
+import { AI_MINI_WIN } from '../game/minigames.js';
+import MINI_ROCK from '../assets/minigames/rock.webp';
+import MINI_FIST from '../assets/minigames/fist.webp';
+import MINI_BOWL from '../assets/minigames/bowl.webp';
+
+const MINI_IMG = { rps: MINI_ROCK, holjjak: MINI_FIST, yabawi: MINI_BOWL };
+const MINI_NAME = { rps: '가위바위보', holjjak: '홀짝', yabawi: '야바위' };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const NODE_NAME = { o0: '참먹이', o5: '뒷모', o10: '찌모', o15: '날밭', C: '방' };
@@ -41,14 +51,15 @@ export default function Yut() {
   const [haunt, setHaunt] = useState(saved?.haunt ?? null);
   const [hunt, setHunt] = useState(null);
   const [fortune, setFortune] = useState(null); // 포획하면 보여 줄 오늘의 운세 (원귀 코드)
+  const [mini, setMini] = useState(saved?.mini && Y.MINI_NODES[saved.mini] ? saved.mini : null); // 지금 열린 미니게임 자리
   const [busy, setBusy] = useState(false);
   const gRef = useRef(g); gRef.current = g;
 
   // 판이 바뀔 때마다 저장, 끝나면 지워요
   useEffect(() => {
     if (!g) return;
-    if (g.winner) clearSave('yut'); else writeSave('yut', { ai, g, haunt });
-  }, [ai, g, haunt]);
+    if (g.winner) clearSave('yut'); else writeSave('yut', { ai, g, haunt, mini });
+  }, [ai, g, haunt, mini]);
   const [bubble, setBubble] = useState(null); // AI 강아지 말풍선
   const bubbleT = useRef(0);
   const talk = (kind) => { const p = gRef.current?.players[1]; const t = p?.ai && banter(p.ai, kind); if (!t) return; clearTimeout(bubbleT.current); setBubble(t); bubbleT.current = setTimeout(() => setBubble(null), 3200); };
@@ -95,6 +106,7 @@ export default function Yut() {
     if (r.events.includes('home')) sfx.good();
     setG(ng); setSel(0);
     if (r.events.includes('haunt') && !r.events.includes('win')) { buzz('appear'); sfx.apparition(); setHaunt({ node: r.end, code: ng.haunts[r.end] }); setBusy(false); return; }
+    if (r.events.includes('mini') && !r.events.includes('win')) { buzz('near'); sfx.good(); setMini(r.end); setBusy(false); return; }
     setG(Y.endTurnIfDone(ng)); setBusy(false);
   }
 
@@ -108,7 +120,7 @@ export default function Yut() {
 
   // 컴퓨터 차례
   useEffect(() => {
-    if (!g || g.winner || g.turn !== 1 || busy || haunt || fortune) return;
+    if (!g || g.winner || g.turn !== 1 || busy || haunt || fortune || mini) return;
     let alive = true;
     (async () => {
       setBusy(true);
@@ -129,6 +141,8 @@ export default function Yut() {
         if (r.events.includes('haunt') && !r.events.includes('win')) {
           const code = cur.haunts[r.end]; const ok = Math.random() < Y.aiCatchChance[GHOST_BY_CODE[code].rarity];
           cur = Y.resolveHaunt(cur, r.end, ok); talk(ok ? 'rivalCatch' : 'rivalMiss');
+        } else if (r.events.includes('mini') && !r.events.includes('win')) {
+          cur = Y.resolveMini(cur, r.end, Math.random() < AI_MINI_WIN[Y.MINI_NODES[r.end]]);
         }
         setG(cur); await sleep(350);
         while (alive && cur.canThrow && !cur.winner) {
@@ -140,7 +154,7 @@ export default function Yut() {
     })();
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g?.turn, g?.winner, haunt, fortune]);
+  }, [g?.turn, g?.winner, haunt, fortune, mini]);
 
   if (!g) {
     return (
@@ -186,6 +200,7 @@ export default function Yut() {
             return (
               <div key={id} className={`ynode${n.corner ? ' corner' : ''}${d ? ' dest' : ''}${anim?.node === id ? ' anim' : ''}`} style={{ left: `${6 + n.x * 88}%`, top: `${6 + n.y * 88}%`, '--ac': anim?.color }}>
                 {hc && <img src={ghostImg(hc, true)} alt={`${GHOST_BY_CODE[hc].name} 출몰 자리`} className={`yghost r-${GHOST_BY_CODE[hc].rarity}`} />}
+                {!hc && Y.MINI_NODES[id] && <><img src={MINI_IMG[Y.MINI_NODES[id]]} alt={`${MINI_NAME[Y.MINI_NODES[id]]} 자리`} className="ymini" /><small className="ylabel ymini-l">{MINI_NAME[Y.MINI_NODES[id]]}</small></>}
                 {(NODE_NAME[id] || (hc && g.stations?.[id])) && <small className={`ylabel${hc && g.stations?.[id] ? ' yst' : ''}`}>{[NODE_NAME[id], hc && g.stations?.[id]].filter(Boolean).join(' · ')}</small>}
                 {(byNode[id] || []).length > 0 && (() => {
                   const list = byNode[id]; const pi = list[0].pi; const p = g.players[pi];
@@ -228,10 +243,16 @@ export default function Yut() {
           <div className="log" aria-live="polite">{g.log.slice(0, 6).map((l, i) => <p key={i} className={l.good ? 'good' : l.good === false ? 'bad' : ''}>{l.text}</p>)}</div>
         </aside>
       </div>
-      {haunt && !hunt && <HauntSheet code={haunt.code} place={g.stations?.[haunt.node] ? `윷판 ${g.stations[haunt.node]}역` : `윷판 ${NODE_NAME[haunt.node] || '자리'}`} onHunt={() => setHunt(makeEncounter(haunt.code, 0, { ...newGame(), talismans: 5 }))} onSkip={() => afterHaunt(false)} />}
+      {haunt && !hunt && <HauntSheet code={haunt.code} place={g.stations?.[haunt.node] ? `윷판 ${g.stations[haunt.node]}역` : `윷판 ${NODE_NAME[haunt.node] || '자리'}`} onHunt={() => setHunt(makeEncounter(haunt.code, 0, { ...newGame(), talismans: 12 }))} onSkip={() => afterHaunt(false)} />}
       {hunt && <ArHunt encounter={hunt} onDone={(r) => afterHaunt(r.hits >= hunt.hits)} />}
       {fortune && <FortuneSheet code={fortune} onClose={() => setFortune(null)} />}
-      {g.winner && <Review title={g.winner === 'me' ? '승리! 말 네 개가 모두 들어왔어요' : `${cpu.name}의 승리`} players={g.players} lines={summarize(g.log, g.players)} onAgain={() => start(ai)} />}
+      {mini && (
+        <div className="sheet-back fixed"><div className="sheet sheet-mini" role="dialog" aria-modal="true">
+          <MiniGame game={Y.MINI_NODES[mini]} place="윷판" prize={{ win: '윷 한 번 더 던지기', lose: '그대로 차례가 넘어가요' }}
+            onDone={(win) => { const node = mini; setMini(null); talk(win ? 'myCatch' : 'myMiss'); setG(Y.endTurnIfDone(Y.resolveMini(gRef.current, node, win))); }} />
+        </div></div>
+      )}
+      {g.winner && <Review title={g.winner === 'me' ? '승리! 말 네 개가 모두 들어왔어요' : `${cpu.name}의 승리`} players={g.players} lines={summarize(g.log, g.players)} onAgain={() => start(ai)}><RankSubmit game="yut" run={runScore({ game: 'yut', caught: me.ghosts, win: g.winner === 'me' })} /></Review>}
     </div>
   );
 }

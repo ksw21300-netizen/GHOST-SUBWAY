@@ -18,10 +18,12 @@ test('서울 안에 역이 있는 노선마다 52칸 판이 있고, 판 모양�
     // 원귀 칸은 모두 그 노선의 역이고, 원귀는 겹치지 않는다
     const stations = new Set(lineStations(l.id).map((n) => METRO.stations[n].label || n));
     const ghosts = b.tiles.filter((t) => t.type === 'ghost');
-    for (const t of ghosts) { assert.ok(stations.has(t.name), `${l.id} ${t.name}`); assert.equal(METRO.stations[t.name]?.ghost ?? t.ghost, t.ghost); }
+    // 종점을 지키러 온 최종 보스(guest)는 그 역에 사는 원귀가 아니에요
+    for (const t of ghosts) { assert.ok(stations.has(t.name), `${l.id} ${t.name}`); if (!t.guest) assert.equal(METRO.stations[t.name]?.ghost ?? t.ghost, t.ghost); }
     assert.equal(new Set(ghosts.map((t) => t.ghost)).size, ghosts.length);
     // 원귀가 모자란 칸은 꽝: 원귀·점괘·쉼터·꽝·슬롯·특수 칸이 정확히 52칸을 채운다
-    assert.equal(b.stats.ghosts + b.stats.blank + b.stats.slot + b.stats.express + b.tiles.filter((t) => ['omen', 'rest'].includes(t.type)).length + 9, N);
+    assert.equal(b.stats.mini, 3, l.id);
+    assert.equal(b.stats.ghosts + b.stats.blank + b.stats.slot + b.stats.express + b.stats.mini + b.tiles.filter((t) => ['omen', 'rest'].includes(t.type)).length + 9, N);
     assert.ok(b.goal >= 5 && b.goal <= 12);
     assert.equal(b.wanderers.some((c) => ghosts.some((t) => t.ghost === c)), false);
   }
@@ -80,6 +82,7 @@ test('여러 노선에서 무작위로 300턴을 돌려도 막히지 않는다',
       if (s.encounter) s = E.finishEncounter(s, { hits: rng() < 0.5 ? 3 : 0, used: 1 });
       else if (s.pendingTrap) s = E.resolveTrap(s, false);
       else if (s.slot) s = E.spinSlot(s, rng).state;
+      else if (s.mini) s = E.finishMini(s, { win: rng() < 0.5, skip: rng() < 0.2 });
       else if (s.lastTrain) s = E.rideLastTrain(s, getBoard(id).tiles.findIndex((x) => x.station), rng);
       else s = E.takeTurn(s, rng).state;
       assert.ok(s.pos >= 0 && s.pos < N);

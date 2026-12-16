@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
 import Progress from '../models/Progress.js';
 import Hunter from '../models/Hunter.js';
+import Record from '../models/Record.js';
 
 const rows = new Map(); // 모델 이름 → 문서 배열
 const all = (M) => rows.get(M.modelName) || rows.set(M.modelName, []).get(M.modelName);
@@ -12,6 +13,7 @@ const get = (doc, k) => { const v = doc.get(k); return v instanceof mongoose.Typ
 const same = (a, b) => String(a) === String(b);
 const matches = (doc, q = {}) => Object.entries(q).every(([k, v]) => {
   if (v && typeof v === 'object' && '$gte' in v) return get(doc, k) >= v.$gte;
+  if (v && typeof v === 'object' && '$gt' in v) return get(doc, k) > v.$gt;
   return same(k === '_id' ? doc._id : get(doc, k), v);
 });
 const query = (value) => {
@@ -25,7 +27,7 @@ function applyUpdate(doc, u, inserting) {
 }
 
 export function installFakeDb() {
-  for (const M of [User, Progress, Hunter]) {
+  for (const M of [User, Progress, Hunter, Record]) {
     M.prototype.save = async function save() {
       await this.validate();
       if (M === User && this.isModified('password')) this.password = await bcrypt.hash(this.password, 4);

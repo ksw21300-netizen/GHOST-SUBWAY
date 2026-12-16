@@ -59,7 +59,7 @@ export function HauntSheet({ code, place, onHunt, onSkip }) {
 }
 
 /** 게임이 끝난 뒤 되돌아보기 */
-export function Review({ title, lines, players, onAgain }) {
+export function Review({ title, lines, players, onAgain, children }) {
   return (
     <div className="sheet-back fixed">
       <div className="sheet" role="dialog" aria-modal="true" aria-label="판 되돌아보기">
@@ -76,6 +76,7 @@ export function Review({ title, lines, players, onAgain }) {
             ))}
           </div>
           <ul className="review-lines">{lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
+          {children}
           <div className="modal-actions"><button type="button" className="btn btn-hot" onClick={onAgain}>한 판 더</button><a className="btn btn-ghost" href="#/games">다른 게임</a></div>
         </div>
       </div>

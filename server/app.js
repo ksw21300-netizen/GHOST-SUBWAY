@@ -5,6 +5,7 @@ import progressRoutes from './routes/progress.js';
 import marbleRoutes from './routes/marble.js';
 import aiRoutes from './routes/ai.js';
 import adminRoutes from './routes/admin.js';
+import rankingRoutes from './routes/ranking.js';
 import { notFound, errorHandler } from './middleware/error.js';
 import { rateLimit, sanitizeInput, securityHeaders } from './middleware/security.js';
 
@@ -29,6 +30,7 @@ export function createApp({ clientUrl = process.env.CLIENT_URL || process.env.CL
   app.use('/api/marble', marbleRoutes);
   app.use('/api/ai', aiRoutes);
   app.use('/api/admin', adminRoutes);
+  app.use('/api/ranking', rankingRoutes);
   // 새 기능의 라우트는 여기에 추가: app.use('/api/posts', postRoutes);
 
   app.use(notFound);

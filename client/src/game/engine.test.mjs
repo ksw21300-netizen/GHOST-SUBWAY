@@ -2,13 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TILES, N, HELL, gridPos, WANDERERS, GHOST_BY_CODE } from './board.js';
 import * as E from './engine.js';
+import { FINAL_BOSSES } from './tiers.js';
 const seq = (...xs) => { let i = 0; return () => xs[i++ % xs.length]; };
 
 test('보드 52칸, 역 43개', () => {
   assert.equal(N, 52);
   assert.equal(TILES.filter((t) => t.station).length, 43);
   assert.equal(TILES[HELL].type, 'hell');
-  assert.equal(WANDERERS.length, Object.keys(GHOST_BY_CODE).length - new Set(TILES.filter((t) => t.ghost).map((t) => t.ghost)).size);
+  // 떠돌이 = 역에 살지 않는 원귀 (최종 보스는 떠돌지 않아요)
+  assert.equal(WANDERERS.length, Object.keys(GHOST_BY_CODE).length - new Set([...TILES.filter((t) => t.ghost).map((t) => t.ghost), ...FINAL_BOSSES]).size);
   const seen = new Set(TILES.map((_, i) => { const p = gridPos(i); return p.r + ',' + p.c; }));
   assert.equal(seen.size, 52);
 });
@@ -73,8 +75,8 @@ test('포획 성공과 실패', () => {
 test('더블 세 번이면 저승', () => {
   let s = E.newGame();
   let r = E.takeTurn(s, seq(0.9), [5, 5]);  // 10 → 한양대 (omen) 
-  r = E.takeTurn({ ...r.state, encounter: null }, seq(0.9), [6, 6]);
-  r = E.takeTurn({ ...r.state, encounter: null, pendingTrap: false, lastTrain: false }, seq(0.9), [1, 1]);
+  r = E.takeTurn({ ...r.state, encounter: null, mini: null }, seq(0.9), [6, 6]);
+  r = E.takeTurn({ ...r.state, encounter: null, pendingTrap: false, lastTrain: false, mini: null, slot: false }, seq(0.9), [1, 1]);
   assert.equal(r.toHell, true);
   assert.equal(r.state.pos, HELL);
 });

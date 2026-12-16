@@ -2,6 +2,8 @@
 // 역과 그 역에 사는 원귀는 역 안내도(data/metro.json)와 같아요. 전설 9·희귀 13·보통 17 원귀가 살아서 예전 2호선판보다 어려워요.
 import GHOSTS from '../data/ghosts.json';
 import METRO from '../data/metro.json';
+import { FINAL_BOSSES, MAX_TIER, tierOf } from './tiers.js';
+import { MINIS, MINI_KEYS } from './minigames.js';
 
 export const LINE_COLORS = Object.fromEntries(METRO.lines.map((l) => [l.id, l.color]));
 export const LINE_SHORT = Object.fromEntries(METRO.lines.map((l) => [l.id, l.short]));
@@ -54,7 +56,7 @@ export const HELL = TILES.findIndex((t) => t.type === 'hell');
 export const START = 0;
 
 const fixed = new Set(TILES.filter((t) => t.ghost).map((t) => t.ghost));
-export const WANDERERS = GHOSTS.map((g) => g.code).filter((c) => !fixed.has(c)); // 역에 상주하지 않는 떠돌이 귀신
+export const WANDERERS = GHOSTS.map((g) => g.code).filter((c) => !fixed.has(c) && !FINAL_BOSSES.includes(c)); // 역에 상주하지 않는 떠돌이 귀신
 
 // 14x14 격자 위치 (모서리 포함 변마다 14칸)
 export function gridPos(i) {
@@ -142,11 +144,37 @@ function makeLineTiles(id) {
   });
 }
 
-// 종점 보스: 노선 판은 노선 순서상 마지막 원귀 역(종점 쪽), 전 노선판은 마지막 전설 원귀
-function markBoss(tiles, all) {
-  const cand = tiles.filter((t) => t.type === 'ghost' && (!all || t.rarity === 'legend'));
-  const b = cand[cand.length - 1];
-  return b ? tiles.map((t) => (t === b ? { ...t, boss: true } : t)) : tiles;
+// 종점 보스: 그 판에 사는 최종 보스(10단계) 가운데 노선 순서상 마지막 원귀.
+// 최종 보스가 살지 않는 노선은 종점 쪽 마지막 원귀 역에 최종 보스 한 마리가 찾아와 지켜요 (노선마다 정해진 한 마리).
+function markBoss(tiles, key) {
+  const ghosts = tiles.filter((t) => t.type === 'ghost');
+  const finals = ghosts.filter((t) => tierOf(t.ghost) === MAX_TIER);
+  if (finals.length) { const b = finals[finals.length - 1]; return tiles.map((t) => (t === b ? { ...t, boss: true } : t)); }
+  const b = ghosts[ghosts.length - 1]; if (!b) return tiles;
+  const on = new Set(ghosts.map((t) => t.ghost));
+  const start = Math.max(0, LINES.findIndex((l) => l.id === key));
+  const code = Array.from({ length: FINAL_BOSSES.length }, (_, i) => FINAL_BOSSES[(start + i) % FINAL_BOSSES.length]).find((c) => !on.has(c)) || FINAL_BOSSES[0];
+  const g = GHOST_BY_CODE[code];
+  return tiles.map((t) => (t === b ? { ...t, ghost: code, rarity: g.rarity, boss: true, guest: true, why: `${t.name}역 종점을 지키러 온 최종 보스. ${g.subtitle || ''}`.trim() } : t));
+}
+
+// 미니게임 역 세 곳 (가위바위보 · 홀짝 · 야바위): 판 세 변에 하나씩.
+// 꽝 칸을 먼저 쓰고, 없으면 쉼터·점괘 역, 그래도 없으면 가장 낮은 단계 원귀 역을 미니게임 역으로 바꿔요.
+const MINI_AT = [9, 27, 44];
+function placeMinis(tiles) {
+  const rank = (t) => (t.boss ? 99 : t.type === 'blank' ? (t.station ? 0 : 2.5) : t.type === 'rest' ? 1 : t.type === 'omen' ? 2 : t.type === 'ghost' ? 3 + tierOf(t.ghost) : 99);
+  const cand = tiles.filter((t) => rank(t) < 99);
+  const out = [...tiles]; const used = new Set();
+  MINI_AT.forEach((at, k) => {
+    const best = cand.filter((t) => !used.has(t.index)).sort((x, y) => rank(x) - rank(y) || Math.abs(x.index - at) - Math.abs(y.index - at))
+      .find((t, _, arr) => rank(t) === rank(arr[0]) && Math.abs(t.index - at) <= 9) || cand.filter((t) => !used.has(t.index)).sort((x, y) => Math.abs(x.index - at) - Math.abs(y.index - at) || rank(x) - rank(y))[0];
+    if (!best) return;
+    used.add(best.index);
+    const key = MINI_KEYS[k]; const m = MINIS[key];
+    const name = best.station ? best.name : `도깨비 ${m.name}판`;
+    out[best.index] = { index: best.index, type: 'mini', game: key, name, short: m.short, desc: m.desc, station: !!best.station, lines: best.lines };
+  });
+  return out;
 }
 
 function summary(tiles) {
@@ -154,7 +182,7 @@ function summary(tiles) {
   const count = (r) => ghosts.filter((t) => t.rarity === r).length;
   const pts = ghosts.reduce((a, t) => a + ({ common: 1, rare: 2, legend: 3 }[t.rarity] || 1), 0);
   return { ghosts: ghosts.length, legend: count('legend'), rare: count('rare'), common: count('common'),
-    blank: tiles.filter((t) => t.type === 'blank').length, slot: tiles.filter((t) => t.type === 'slot').length,
+    blank: tiles.filter((t) => t.type === 'blank').length, mini: tiles.filter((t) => t.type === 'mini').length, slot: tiles.filter((t) => t.type === 'slot').length,
     express: tiles.filter((t) => t.type === 'express').length, boss: tiles.find((t) => t.boss) || null,
     stations: tiles.filter((t) => t.station).length, pts };
 }
@@ -164,7 +192,7 @@ const cache = new Map();
 export function getBoard(id = ALL) {
   const key = id && id !== ALL && LINES.some((l) => l.id === id) ? id : ALL;
   if (cache.has(key)) return cache.get(key);
-  const tiles = markBoss(key === ALL ? TILES : makeLineTiles(key), key === ALL);
+  const tiles = placeMinis(markBoss(key === ALL ? TILES : makeLineTiles(key), key));
   const line = LINES.find((l) => l.id === key);
   const on = new Set(tiles.filter((t) => t.ghost).map((t) => t.ghost));
   const stats = summary(tiles);
@@ -172,7 +200,7 @@ export function getBoard(id = ALL) {
   const goal = key === ALL ? 12 : Math.max(5, Math.min(12, Math.round(stats.pts / 3)));
   const b = {
     id: key, name: line ? line.name : '전 노선 순환', short: line ? line.short : '전체', color: line ? line.color : '#00a84d',
-    tiles, shortcuts: key === ALL ? SHORTCUTS : [], wanderers: GHOSTS.map((g) => g.code).filter((c) => !on.has(c)), stats, goal,
+    tiles, shortcuts: key === ALL ? SHORTCUTS : [], wanderers: GHOSTS.map((g) => g.code).filter((c) => !on.has(c) && !FINAL_BOSSES.includes(c)), stats, goal,
   };
   b.shortcutAt = (i) => { const s = b.shortcuts.find((c) => c.a === i || c.b === i); return s ? { ...s, to: s.a === i ? s.b : s.a } : null; };
   b.isTransfer = (i) => (tiles[i].lines || []).length > 1 || !!tiles[i].corner;

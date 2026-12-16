@@ -1,0 +1,62 @@
+/* 도깨비 노름판 미니게임: 실사 손·바둑돌·놋그릇 (assets/minigames, 힉스필드) */
+.mini { display: grid; gap: 12px; padding: 18px 18px 20px; color: #f3ecff; }
+.mini-head { display: flex; gap: 12px; align-items: center; }
+.mini-head h2 { margin: 2px 0 4px; font-size: 1.5rem; }
+.mini-dealer { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid #ffcc00; box-shadow: 0 0 18px rgba(255, 140, 0, .55); flex: none; }
+.mini-say { margin: 0; color: #ffd9a8; font-size: .95rem; line-height: 1.45; }
+.mini-table {
+  position: relative; border-radius: 18px; overflow: hidden; min-height: 300px; display: grid; place-items: center;
+  background: radial-gradient(ellipse at 50% 30%, rgba(255, 60, 40, .25), transparent 60%), linear-gradient(rgba(8, 2, 14, .25), rgba(8, 2, 14, .55)), url('../assets/minigames/table.webp') center / cover;
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, .8), 0 10px 30px rgba(0, 0, 0, .5); border: 1px solid rgba(255, 204, 0, .35);
+}
+.mini-rule { margin: 0; color: #d9ccef; font-size: .9rem; line-height: 1.6; }
+.mini-rule .linkish { background: none; border: 0; color: #9fe8ff; text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
+.mini-result { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 14px; border-radius: 14px; background: rgba(0, 0, 0, .45); }
+.mini-result b { font-size: 1.3rem; } .mini-result span { flex: 1; color: #ffe7a8; }
+.mini-result.win { border: 1px solid #ffcc00; box-shadow: 0 0 24px rgba(255, 204, 0, .35); } .mini-result.lose { border: 1px solid #ff4a6a; }
+.mini-result.win b { color: #ffd23a; } .mini-result.lose b { color: #ff6b84; }
+.mini img { user-select: none; -webkit-user-drag: none; }
+@keyframes mini-shake { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-26px) rotate(-6deg); } }
+
+/* 가위바위보 */
+.rps { display: grid; grid-template-rows: auto auto auto; justify-items: center; gap: 4px; width: 100%; padding: 10px 0; }
+.rps-hand img { width: clamp(90px, 22vw, 130px); filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .7)) drop-shadow(0 0 14px rgba(120, 200, 255, .35)); -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+.rps-hand.them img { transform: rotate(180deg); }
+.rps-hand.shaking { animation: mini-shake .43s ease-in-out infinite; }
+.rps-call { min-height: 2.2rem; font-size: 1.7rem; font-weight: 900; color: #fff; text-shadow: 0 0 12px #ff2e88, 0 3px 0 #5a0024; letter-spacing: .04em; }
+.rps-pick { display: flex; gap: 10px; }
+.rps-pick button { display: grid; justify-items: center; gap: 4px; padding: 8px 10px 10px; border-radius: 16px; border: 1px solid rgba(160, 220, 255, .45); background: rgba(10, 6, 24, .55); color: #fff; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.rps-pick button:hover, .rps-pick button:focus-visible { transform: translateY(-4px); box-shadow: 0 0 20px rgba(120, 200, 255, .5); }
+.rps-pick img { width: 66px; height: 76px; object-fit: contain; -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent); mask-image: linear-gradient(to bottom, #000 72%, transparent); }
+.rps-pick b { font-size: 1rem; }
+
+/* 홀짝 */
+.hol { position: relative; width: 100%; height: 300px; display: grid; place-items: center; }
+.hol-fist { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); transition: opacity .5s, transform .5s; }
+.hol-fist img { width: 150px; filter: drop-shadow(0 12px 20px rgba(0, 0, 0, .75)); -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent); mask-image: linear-gradient(to bottom, #000 72%, transparent); }
+.hol-fist.shaking { animation: hol-shake .18s linear infinite; }
+@keyframes hol-shake { 0%, 100% { transform: translateX(-50%) rotate(-4deg); } 50% { transform: translateX(-48%) rotate(4deg); } }
+.hol-fist.opened { opacity: 0; transform: translate(-50%, -40px) scale(.9); }
+.hol-stones { position: absolute; inset: 20px 12%; }
+.hol-stones img { position: absolute; width: 46px; translate: -50% -50%; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .6)); opacity: 0; animation: hol-drop .45s var(--d) both cubic-bezier(.3, 1.4, .5, 1); rotate: var(--r); }
+@keyframes hol-drop { from { opacity: 0; transform: translateY(-60px) scale(1.4); } to { opacity: 1; transform: none; } }
+.hol-count { position: absolute; left: 50%; bottom: -6px; translate: -50% 0; padding: 4px 14px; border-radius: 99px; background: rgba(0, 0, 0, .65); color: #ffd23a; font-size: 1.2rem; }
+.hol-pick { position: absolute; bottom: 14px; display: flex; gap: 14px; }
+.hol-pick button { display: grid; justify-items: center; min-width: 108px; padding: 10px 16px; border-radius: 16px; border: 1px solid rgba(255, 204, 0, .55); background: rgba(16, 6, 20, .7); color: #fff; cursor: pointer; }
+.hol-pick button b { font-size: 1.9rem; color: #ffd23a; } .hol-pick button small { color: #d9ccef; }
+.hol-pick button:hover, .hol-pick button:focus-visible { box-shadow: 0 0 22px rgba(255, 204, 0, .5); }
+
+/* 야바위 */
+.yab { position: relative; width: 100%; height: 300px; }
+.yab-row { position: absolute; left: 4%; right: 4%; top: 46%; height: 140px; translate: 0 -50%; }
+.yab-cup { position: absolute; top: 0; width: 30%; height: 140px; translate: -50% 0; background: none; border: 0; padding: 0; cursor: default; transition: left var(--sp) cubic-bezier(.45, 0, .3, 1); }
+.yab-cup.can { cursor: pointer; } .yab-cup.can:hover .yab-bowl, .yab-cup.can:focus-visible .yab-bowl { filter: drop-shadow(0 0 18px rgba(255, 204, 0, .8)) drop-shadow(0 12px 14px rgba(0, 0, 0, .7)); }
+.yab-bowl { position: absolute; left: 50%; bottom: 10px; width: 100%; max-width: 150px; translate: -50% 0; transition: transform .45s cubic-bezier(.3, 1.4, .5, 1); filter: drop-shadow(0 12px 14px rgba(0, 0, 0, .7)); z-index: 2; }
+.yab-cup.up .yab-bowl { transform: translateY(-70px) rotate(-8deg); }
+.yab-bead { position: absolute; left: 50%; bottom: 14px; width: 46px; translate: -50% 0; filter: drop-shadow(0 0 14px rgba(255, 40, 40, .9)); z-index: 1; }
+.yab-cup.chosen .yab-bowl { outline: none; }
+.yab-cup::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 80%; max-width: 130px; height: 16px; translate: -50% 0; border-radius: 50%; background: radial-gradient(rgba(0, 0, 0, .7), transparent 70%); }
+.yab-go { position: absolute; left: 50%; bottom: 18px; translate: -50% 0; }
+.yab-note { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; text-align: center; color: #ffd9a8; font-weight: 700; text-shadow: 0 2px 6px #000; }
+@media (max-width: 420px) { .mini-table { min-height: 270px; } .hol, .yab { height: 270px; } .rps-pick img { width: 54px; height: 64px; } .hol-fist img { width: 124px; } }
+@media (prefers-reduced-motion: reduce) { .rps-hand.shaking, .hol-fist.shaking { animation: none; } .yab-cup { transition-duration: 1ms; } }

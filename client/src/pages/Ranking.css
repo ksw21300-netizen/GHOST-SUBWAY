@@ -1,0 +1,45 @@
+/* 퇴마사 순위판 */
+.ranking { padding-top: 84px; max-width: 980px; margin: 0 auto; }
+.rk-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 8px; }
+.rk-tabs button { padding: 10px 16px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .25); background: rgba(18, 6, 31, .6); color: #e7dcff; font-weight: 700; cursor: pointer; }
+.rk-tabs button.on { background: linear-gradient(135deg, #ff2e88, #7a2bff); border-color: transparent; color: #fff; box-shadow: 0 0 20px rgba(255, 46, 136, .45); }
+.rk-rule { margin: 0 0 12px; color: #d9ccef; font-size: .9rem; text-shadow: 0 1px 4px #000; }
+.rk-board { border-radius: 20px; padding: 12px; background: linear-gradient(180deg, rgba(18, 6, 31, .55), rgba(18, 6, 31, .85)), url('../assets/scenes/hall.webp') center / cover; border: 1px solid rgba(255, 204, 0, .3); box-shadow: 0 16px 40px rgba(0, 0, 0, .45); }
+.rk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rk-row { display: grid; grid-template-columns: 52px 1fr auto auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; background: rgba(10, 4, 20, .62); border: 1px solid rgba(255, 255, 255, .08); color: #f3ecff; }
+.rk-row.top1 { border-color: #ffd23a; box-shadow: 0 0 22px rgba(255, 210, 58, .35); } .rk-row.top2 { border-color: #d7dce8; } .rk-row.top3 { border-color: #e0915a; }
+.rk-row.mine { outline: 2px solid #ff2e88; }
+.rk-rank { font-size: 1.4rem; font-weight: 900; text-align: center; color: #ffd23a; }
+.rk-who { display: grid; gap: 2px; min-width: 0; } .rk-who b { font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-who small { color: #cbbde6; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.rk-line { font-style: normal; padding: 1px 7px; border-radius: 99px; background: var(--lc); color: #fff; font-weight: 800; font-size: .75rem; }
+.rk-score { font-size: 1.35rem; font-weight: 900; color: #fff; text-shadow: 0 0 10px rgba(255, 46, 136, .6); } .rk-score small { font-size: .8rem; margin-left: 2px; color: #d9ccef; }
+.rk-go { padding: 8px 12px; font-size: .9rem; }
+.rk-empty { margin: 18px 6px; color: #e7dcff; text-align: center; }
+.rk-src { margin: 10px 4px 2px; font-size: .82rem; color: #bfb2da; }
+.rk-finals { margin-top: 22px; border-radius: 20px; padding: 16px; background: linear-gradient(180deg, rgba(30, 4, 12, .6), rgba(18, 6, 31, .9)), url('../assets/scenes/palace.webp') center / cover; border: 1px solid rgba(255, 80, 60, .35); color: #f3ecff; }
+.rk-fin-head h3 { margin: 0 0 4px; font-size: 1.5rem; color: #ff6b4a; text-shadow: 0 0 14px rgba(255, 60, 40, .6); }
+.rk-fin-head p { margin: 0 0 12px; color: #e7dcff; line-height: 1.6; } .rk-fin-head b { color: #ffd23a; }
+.rk-fin-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.rk-fin-grid li { display: grid; justify-items: center; gap: 4px; padding: 8px 6px 10px; border-radius: 14px; background: rgba(0, 0, 0, .45); text-align: center; border: 1px solid rgba(255, 255, 255, .08); }
+.rk-fin-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; filter: grayscale(.85) brightness(.55); }
+.rk-fin-grid li.got { border-color: #ffd23a; box-shadow: 0 0 16px rgba(255, 210, 58, .35); } .rk-fin-grid li.got img { filter: none; }
+.rk-fin-grid b { font-size: .95rem; } .rk-fin-grid small { font-size: .72rem; color: #cbbde6; line-height: 1.35; }
+.rk-tiers { margin-top: 14px; } .rk-tiers summary { cursor: pointer; font-weight: 700; color: #ffd23a; }
+.rk-tiers table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: .9rem; } .rk-tiers th, .rk-tiers td { padding: 6px 8px; border-bottom: 1px solid rgba(255, 255, 255, .1); text-align: left; }
+.rk-tiers p { color: #cbbde6; font-size: .85rem; }
+@media (max-width: 640px) {
+  .rk-row { grid-template-columns: 40px 1fr auto; } .rk-go { grid-column: 2 / -1; justify-self: start; }
+  .rk-fin-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* 게임이 끝난 뒤 순위판 올리기 */
+.rank-submit { margin-top: 14px; padding: 14px; border-radius: 16px; background: rgba(0, 0, 0, .4); border: 1px solid rgba(255, 204, 0, .35); display: grid; gap: 10px; }
+.rs-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; } .rs-score small { color: #d9ccef; } .rs-score b { font-size: 1.8rem; color: #ffd23a; } .rs-score span { color: #cbbde6; font-size: .9rem; }
+.rs-challenge { margin: 0; font-weight: 700; } .rs-challenge.good { color: #6dffb4; } .rs-challenge.bad { color: #ff9db0; }
+.rs-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; } .rs-form label { display: grid; gap: 4px; font-size: .85rem; color: #d9ccef; flex: 1; min-width: 160px; }
+.rs-form input { padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .25); background: rgba(10, 4, 20, .7); color: #fff; font-size: 1rem; }
+.rs-done { margin: 0; color: #f3ecff; line-height: 1.6; } .rs-done b { color: #ffd23a; font-size: 1.3rem; margin-right: 4px; } .rs-done small { display: block; color: #bfb2da; }
+.rs-done a { color: #9fe8ff; } .rs-err { margin: 0; color: #ff9db0; }
+.ranking .sec-head p { text-shadow: 0 2px 6px #000, 0 0 14px rgba(0, 0, 0, .85); color: #fff; }
+.rk-rule { display: inline-block; padding: 6px 12px; border-radius: 10px; background: rgba(10, 4, 20, .72); color: #f3ecff; }

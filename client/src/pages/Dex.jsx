@@ -9,12 +9,12 @@ import GhostDetail from '../components/GhostDetail.jsx';
 import { useStore } from '../lib/store.js';
 import { setProgress, SET_BONUS } from '../lib/sets.js';
 
-const FILTERS = [['all', '전체'], ['caught', '잡은 원귀'], ['legend', '전설'], ['rare', '희귀'], ['common', '보통'], ...(PENDING.length ? [['pending', '그림 준비 중']] : [])];
+const FILTERS = [['all', '전체'], ['caught', '잡은 원귀'], ['final', '최종 보스'], ['legend', '전설'], ['rare', '희귀'], ['common', '보통'], ...(PENDING.length ? [['pending', '그림 준비 중']] : [])];
 export default function Dex() {
   const dex = useStore((s) => s.dex);
   const [f, setF] = useState('all');
   const [open, setOpen] = useState(null);
-  const list = useMemo(() => GHOSTS.filter((g) => f === 'all' || (f === 'caught' ? dex[g.code] : f === 'pending' ? g.pending : g.rarity === f)), [f, dex]);
+  const list = useMemo(() => GHOSTS.filter((g) => f === 'all' || (f === 'caught' ? dex[g.code] : f === 'pending' ? g.pending : f === 'final' ? g.tier === 10 : g.rarity === f)), [f, dex]);
   const n = Object.keys(dex).length;
   const sets = useMemo(() => setProgress(dex), [dex]);
   const titles = sets.filter((x) => x.done);

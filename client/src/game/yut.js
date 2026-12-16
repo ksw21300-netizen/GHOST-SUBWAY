@@ -65,6 +65,9 @@ export const PERSONAS = {
 // 원귀 자리 12곳 (예전 7곳보다 많아요). 가운데 '방'은 늘 전설, 그 밖에 전설 2·희귀 4·보통 5
 export const HAUNT_NODES = ['o2', 'o4', 'o7', 'o9', 'a2', 'b2', 'o12', 'o14', 'o17', 'o19', 'a3', 'C'];
 
+// 미니게임 자리 3곳 (원귀가 없는 칸): 도깨비가 노름판을 펼쳐요. 이기면 윷을 한 번 더 던져요
+export const MINI_NODES = { o3: 'rps', o11: 'holjjak', o16: 'yabawi' };
+
 export function newYut({ ai = 'aggressive', rng = Math.random } = {}) {
   // 서울 전 노선의 역에서 원귀를 골라 윷판 자리에 앉혀요
   // 윷놀이 귀신판은 여자 귀신만 (처녀귀신·구미호·아랑·물귀신 같은 원귀들)
@@ -137,6 +140,7 @@ export function move(g, pendingIdx, pieceIdx) {
     const stacked = players[g.turn].pieces.filter((q) => q.node === w.end).length;
     if (stacked > movers.length) { ng = push(ng, `${name}의 말이 업혔어요 (${stacked}개)`, { who: me.id }); events.push('stack'); }
     if (ng.haunts[w.end]) events.push('haunt');
+    else if (MINI_NODES[w.end]) events.push('mini');
   }
   if (done(players[g.turn])) { ng = push({ ...ng, winner: me.id, canThrow: false, pending: [] }, `${name} 승리!`, { who: me.id, good: true }); events.push('win'); }
   return { game: ng, events, end: w.end, path: w.path };
@@ -209,4 +213,13 @@ export function isValidYutSave(s) {
   if (g.stations != null && (typeof g.stations !== 'object' || !Object.entries(g.stations).every(([n, st]) => Object.hasOwn(NODES, n) && STATION_NAMES.has(st)))) return false;
   if (s.haunt != null && !(Object.hasOwn(NODES, s.haunt.node) && g.haunts[s.haunt.node] === s.haunt.code)) return false;
   return true;
+}
+
+/** 미니게임 결과: 이기면 윷을 한 번 더 던져요 */
+export function resolveMini(g, node, win) {
+  const key = MINI_NODES[node]; if (!key) return g;
+  const name = { rps: '가위바위보', holjjak: '홀짝', yabawi: '야바위' }[key];
+  const who = g.players[g.turn].name;
+  if (!win) return push(g, `${jo(who, '이/가')} 도깨비와의 ${name}에서 졌어요`, { who: g.players[g.turn].id, good: false });
+  return push({ ...g, canThrow: true }, `${jo(who, '이/가')} 도깨비와의 ${name}에서 이겼어요! 윷 한 번 더`, { who: g.players[g.turn].id, good: true });
 }

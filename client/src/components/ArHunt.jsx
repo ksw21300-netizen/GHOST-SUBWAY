@@ -4,9 +4,9 @@ import { ghostImg } from '../lib/route.js';
 import { sfx } from '../lib/sound.js';
 import { buzz } from '../lib/haptics.js';
 import { celebrate } from '../lib/celebrate.js';
-import { RLABEL } from './GhostCard.jsx';
 import { IconX, SealCircle, Talisman, TalismanMini } from './Icons.jsx';
 import { jo } from '../lib/josa.js';
+import { TIERS, tierOf, tierLabel } from '../game/tiers.js';
 
 const FOV = 62;              // 가로 시야각(도)
 const COLOR = { common: '#00e7ff', rare: '#ff2e88', legend: '#ffcc00' };
@@ -19,6 +19,8 @@ const wrap = (a) => ((a + 540) % 360) - 180;
 export default function ArHunt({ encounter, onDone }) {
   const g = GHOST_BY_CODE[encounter.code];
   const need = encounter.hits - (encounter.preset || 0);
+  // 단계가 높을수록 귀신이 크고 빠르게 흔들리고, 부적이 맞는 범위가 좁아요
+  const T = TIERS[encounter.boss ? 10 : encounter.tier || tierOf(g)];
   const [phase, setPhase] = useState('intro');       // intro → search → fight → won | lost
   const [cam, setCam] = useState(null);              // true | false | null
   const [hits, setHits] = useState(0);
@@ -73,7 +75,7 @@ export default function ArHunt({ encounter, onDone }) {
     const tick = (now) => {
       const s = S.current; const el = root.current; if (!el) return;
       const W = el.clientWidth; const H = el.clientHeight; const t = (now - s.t0) / 1000;
-      const wobY = Math.sin(t * .7) * 5 + Math.sin(t * 1.9) * 2; const wobP = Math.sin(t * 1.1) * 3;
+      const k = T.speed; const wobY = (Math.sin(t * .7 * k) * 5 + Math.sin(t * 1.9 * k) * 2) * T.sway; const wobP = Math.sin(t * 1.1 * k) * 3 * T.sway;
       const dx = wrap(s.gy + wobY - s.vy); const dp = s.gp + wobP - s.vp;
       const fovV = FOV * H / W;
       const x = W / 2 + (dx / FOV) * W; const y = H * .42 - (dp / fovV) * H;
@@ -117,7 +119,7 @@ export default function ArHunt({ encounter, onDone }) {
 
   function land(tx, ty, scale) {
     const s = S.current; const L = live.current;
-    const R = 120 * scale;
+    const R = 120 * scale * T.radius;
     const d = Math.hypot(tx - s.x, ty - (s.y - 20 * scale));
     const used2 = L.used + 1; L.used = used2; setUsed(used2);
     if (d < R && L.phase === 'fight') {
@@ -126,7 +128,7 @@ export default function ArHunt({ encounter, onDone }) {
       s.gy += (Math.random() < .5 ? -1 : 1) * 5;
       if (h >= need) {
         L.phase = 'won'; setPhase('won'); setHint('결계가 닫힙니다…');
-        setTimeout(() => { setFlash(true); sfx.fanfare(g.rarity); buzz('caught'); celebrate({ rarity: g.rarity, title: '포획!', subtitle: `${RLABEL[g.rarity]} ${g.name}` }); }, 1100);
+        setTimeout(() => { setFlash(true); sfx.fanfare(g.rarity); buzz('caught'); celebrate({ rarity: g.rarity, title: '포획!', subtitle: `${tierLabel(g)} ${g.name}` }); }, 1100);
         finish({ hits: h + (encounter.preset || 0), used: used2 }, 3600);
       } else setHint(`명중! 결계 ${h + (encounter.preset || 0)}겹. 한 번 더!`);
     } else {
@@ -198,7 +200,7 @@ export default function ArHunt({ encounter, onDone }) {
 
       <div className="ar-top">
         <button type="button" className="x" aria-label="포획 그만두기" onClick={() => onDone({ hits: live.current.hits + (encounter.preset || 0), used: live.current.used, gaveUp: true })}><IconX size={20} /></button>
-        <div className="who"><b>{g.name}</b><small>{RLABEL[g.rarity]} 원귀 · 결계 {need + (encounter.preset || 0)}겹 필요</small></div>
+        <div className="who"><b>{g.name}</b><small>{encounter.boss ? '👑 최종 보스 · ' : ''}{tierLabel(g)} · 결계 {need + (encounter.preset || 0)}겹 필요</small></div>
         <div className="pips" aria-label={`결계 ${hits + (encounter.preset || 0)}겹 / ${encounter.hits}겹`}>{Array.from({ length: encounter.hits }, (_, i) => <i key={i} className={i < hits + (encounter.preset || 0) ? 'on' : ''} />)}</div>
       </div>
 

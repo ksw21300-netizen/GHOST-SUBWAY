@@ -33,7 +33,7 @@ export function markSeen(code) { setState((s) => ({ ...s, seen: { ...s.seen, [co
 // 순위표 출입증: 처음 포획 기록을 보낼 때 서버에서 한 번 받아 이 기기에 저장해 둬요.
 // 토큰이 있어야만 포획 기록이 올라가서, 남이 내 이름으로 기록을 꾸며 올릴 수 없어요.
 let registering = null;
-async function hunterToken() {
+export async function hunterToken() {
   if (state.hunterToken) return state.hunterToken;
   if (!registering) {
     registering = (async () => {

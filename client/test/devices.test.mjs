@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getBoard, LINES, N } from '../src/game/board.js';
 import * as E from '../src/game/engine.js';
+import { TIERS, tierOf } from '../src/game/tiers.js';
 import { missionsFor, applyMission, eventsFromLog, todayProgress } from '../src/lib/missions.js';
 
 const seq = (xs) => { let i = 0; return () => xs[i++ % xs.length]; };
@@ -31,23 +32,27 @@ test('급행열차: 진행 방향의 다음 원귀 역까지 달려가 원귀를
   assert.equal(back.pos, k);
 });
 
-test('종점 보스: 결계 4겹, 잡으면 보물 5점·퇴마 점수 100, 한 번 잡으면 보통 원귀로 돌아간다', () => {
+test('종점 보스: 10단계 최종 보스, 결계 5겹, 잡으면 보물 5점·퇴마 점수 150+50, 보스 보너스는 한 번만', () => {
   const b = getBoard('8'); const i = b.tiles.findIndex((t) => t.boss);
-  const g = E.land(E.newGame({ line: '8' }), i, seq([0.01]));
-  assert.equal(g.encounter.boss, true); assert.equal(g.encounter.hits, 4); assert.equal(g.encounter.code, b.tiles[i].ghost);
-  const won = E.finishEncounter(g, { hits: 4, used: 4 });
-  assert.equal(E.myScore(won), 5); assert.equal(won.points, 100); assert.equal(won.bosses['8'], 'me');
+  assert.equal(tierOf(b.tiles[i].ghost), 10);
+  const g = E.land({ ...E.newGame({ line: '8' }), talismans: 12 }, i, seq([0.01]));
+  assert.equal(g.encounter.boss, true); assert.equal(g.encounter.hits, 5); assert.equal(g.encounter.throws, 9); assert.equal(g.encounter.code, b.tiles[i].ghost);
+  const won = E.finishEncounter(g, { hits: 5, used: 5 });
+  assert.equal(E.myScore(won), 5); assert.equal(won.points, 200); assert.equal(won.bosses['8'], 'me');
   const again = E.land({ ...won, encounter: null }, i, seq([0.99]));
-  assert.equal(again.encounter.boss, false); assert.ok(again.encounter.hits < 4);
+  assert.equal(again.encounter.boss, false); assert.equal(again.encounter.hits, TIERS[10].hits);
+  assert.equal(E.finishEncounter({ ...again, combo: 0 }, { hits: 5, used: 5 }).points - won.points, TIERS[10].points, '두 번째부터는 보너스 없이');
 });
 
-test('원귀를 잡으면 등급에 따라 퇴마 점수: 보통 10 · 희귀 25 · 전설 50', () => {
+test('원귀를 잡으면 10단계에 따라 퇴마 점수와 결계가 늘어요', () => {
   const b = getBoard('2');
-  for (const [r, pts] of [['common', 10], ['rare', 25], ['legend', 50]]) {
+  for (const r of ['common', 'rare', 'legend']) {
     const i = b.tiles.findIndex((t) => t.type === 'ghost' && t.rarity === r && !t.boss);
     const g = E.land(E.newGame({ line: '2' }), i, seq([0.99]));
-    const w = E.finishEncounter(g, { hits: 3, used: 1 });
-    assert.equal(w.points, pts, r);
+    const T = TIERS[tierOf(b.tiles[i].ghost)];
+    assert.equal(g.encounter.hits, T.hits); assert.equal(g.encounter.tier, T.n);
+    const w = E.finishEncounter(g, { hits: 5, used: 1 });
+    assert.equal(w.points, T.points, r);
     assert.equal(E.finishEncounter(g, { hits: 0, used: 1 }).points, 0);
   }
 });
@@ -112,6 +117,7 @@ test('상점·환승을 섞어 여러 노선에서 400턴을 돌려도 막히지
       if (s.encounter) s = E.finishEncounter(s, { hits: rng() < 0.6 ? 4 : 0, used: 1 });
       else if (s.pendingTrap) s = E.resolveTrap(s, false);
       else if (s.slot) s = E.spinSlot(s, rng).state;
+      else if (s.mini) s = E.finishMini(s, { win: rng() < 0.5 });
       else if (s.lastTrain) s = E.rideLastTrain(s, getBoard(s.line).tiles.findIndex((x) => x.station), rng);
       else if (s.points >= 30 && rng() < 0.2) s = E.buy(s, ['ticket', 'talisman', 'slot', 'helper'][Math.floor(rng() * 4)], rng);
       else if (E.transferOptions(s).length && s.tickets > 3 && rng() < 0.3) s = E.transfer(s, E.transferOptions(s)[0].line);

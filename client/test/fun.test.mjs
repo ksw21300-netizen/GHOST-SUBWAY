@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import GHOSTS from '../src/data/ghosts.json' with { type: 'json' };
 import { getBoard, GHOST_BY_CODE } from '../src/game/board.js';
 import * as E from '../src/game/engine.js';
+import { TIERS, tierOf } from '../src/game/tiers.js';
 import * as L from '../src/game/ladder.js';
 import { newYut, PERSONAS } from '../src/game/yut.js';
 import { FEMALE_GHOSTS } from '../src/game/network.js';
@@ -18,9 +19,11 @@ test('콤보: 연달아 잡으면 퇴마 점수 1.5배·2배, 놓치면 끊긴�
   const b = getBoard('2'); const i = ghostAt(b, 'common');
   let s = E.newGame({ line: '2' });
   const catchOne = (st) => E.finishEncounter(E.land({ ...st, encounter: null }, i, seq([0.99])), { hits: 3, used: 1 });
-  s = catchOne(s); assert.equal(s.points, 10); assert.equal(s.combo, 1);
-  s = catchOne(s); assert.equal(s.points, 25); assert.equal(s.combo, 2);
-  s = catchOne(s); assert.equal(s.points, 45); assert.match(s.log[0].text, /3연속 콤보 ×2/);
+  const p = TIERS[tierOf(b.tiles[i].ghost)].points;
+  s = catchOne(s); assert.equal(s.points, p); assert.equal(s.combo, 1);
+  s = catchOne(s); assert.equal(s.points, p + Math.round(p * 1.5)); assert.equal(s.combo, 2);
+  s = catchOne(s); assert.equal(s.points, p + Math.round(p * 1.5) + p * 2); assert.match(s.log[0].text, /3연속 콤보 ×2/);
+  assert.equal(s.earned, s.points, '모은 퇴마 점수는 따로 쌓여요 (순위판용)');
   s = E.finishEncounter(E.land(s, i, seq([0.99])), { hits: 0, used: 1 }); assert.equal(s.combo, 0);
   assert.equal(E.skipEncounter({ ...E.land(s, i, seq([0.99])), combo: 2 }).combo, 0);
 });
@@ -45,7 +48,7 @@ test('금부적은 결계 한 겹을 먼저, 번개부적은 부적 한 장 더.
   assert.equal(g.encounter.gold, true); assert.equal(g.encounter.preset, 1); assert.equal(g.encounter.thunder, true);
   const plain = E.land(E.newGame({ line: '2' }), i, seq([0.99]));
   assert.equal(g.encounter.throws, plain.encounter.throws + 1);
-  const done = E.finishEncounter(g, { hits: 2, used: 3 });
+  const done = E.finishEncounter(g, { hits: 5, used: 3 });
   assert.deepEqual(done.charms, { gold: 0, thunder: 0 }); assert.ok(done.caught[g.encounter.code]);
   // 보통 원귀(결계 1겹)에는 금부적을 아껴 둬요
   const c = E.land(s, ghostAt(b, 'common'), seq([0.99])); assert.equal(c.encounter.gold, false);

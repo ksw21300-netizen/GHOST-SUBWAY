@@ -127,3 +127,25 @@ test('없는 주소 404, AI 키 없으면 503', async () => {
   delete process.env.ANTHROPIC_API_KEY;
   assert.equal((await call('POST', '/api/ai/narrate', { code: 'g001' })).status, 503);
 });
+
+test('공개 순위판: 출입증이 있어야 올리고, 최고 기록만 남고, 꾸민 점수는 막는다', async () => {
+  db.reset();
+  const hunter = async (name) => (await call('POST', '/api/marble/hunters', { name })).body.token;
+  const a = await hunter('달빛'); const b = await hunter('새벽');
+  const send = (token, body) => call('POST', '/api/ranking', { game: 'marble', line: '2', caught: 5, finals: 1, win: true, ...body }, undefined, { 'x-hunter-token': token });
+  assert.equal((await call('POST', '/api/ranking', { game: 'marble', score: 10 })).status, 401);
+  assert.equal((await send(a, { score: 999999 })).status, 400, '상한을 넘는 점수');
+  assert.equal((await send(a, { score: 10, finals: 9, caught: 2 })).status, 400, '잡은 수보다 많은 보스');
+  assert.equal((await send(a, { score: 10, game: 'poker' })).status, 400);
+  const r1 = await send(a, { score: 300 });
+  assert.equal(r1.status, 201); assert.equal(r1.body.rank, 1); assert.equal(r1.body.best, 300);
+  const r2 = await send(a, { score: 120, name: '<b>달빛</b>' });
+  assert.equal(r2.status, 200); assert.equal(r2.body.improved, false); assert.equal(r2.body.best, 300);
+  const r3 = await send(b, { score: 500, line: 'gtx-a' });
+  assert.equal(r3.body.rank, 1);
+  const list = await call('GET', '/api/ranking?game=marble');
+  assert.equal(list.status, 200);
+  assert.deepEqual(list.body.rows.map((x) => [x.name, x.score]), [['새벽', 500], ['b달빛/b', 300]]);
+  assert.equal(list.body.rows[0].line, 'gtx-a');
+  assert.equal((await call('GET', '/api/ranking?game=yut')).body.rows.length, 0);
+});

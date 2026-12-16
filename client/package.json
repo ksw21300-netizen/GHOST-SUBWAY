@@ -8,7 +8,7 @@
     "dev:phone": "vite --host --mode phone",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --import ./test/register.mjs --test src/game/engine.test.mjs src/game/yut.test.mjs src/game/ladder.test.mjs src/game/network.test.mjs test/hosting.test.mjs test/videos.test.mjs src/lib/josa.test.mjs test/metro.test.mjs test/puppy.test.mjs test/fortune.test.mjs test/lines.test.mjs test/devices.test.mjs test/fun.test.mjs"
+    "test": "node --import ./test/register.mjs --test src/game/engine.test.mjs src/game/yut.test.mjs src/game/ladder.test.mjs src/game/network.test.mjs test/hosting.test.mjs test/videos.test.mjs src/lib/josa.test.mjs test/metro.test.mjs test/puppy.test.mjs test/fortune.test.mjs test/lines.test.mjs test/devices.test.mjs test/fun.test.mjs test/tiers.test.mjs"
   },
   "dependencies": {
     "react": "^19.1.0",

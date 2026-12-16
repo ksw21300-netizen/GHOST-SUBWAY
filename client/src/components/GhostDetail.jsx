@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { tierLabel } from '../game/tiers.js';
 import Modal from './Modal.jsx';
 import { ghostImg } from '../lib/route.js';
 import GhostHero from './GhostHero.jsx';
@@ -19,7 +20,7 @@ export default function GhostDetail({ g, count, onClose }) {
         )}
       </GhostHero>
       <div className={`modal-body r-${g.rarity}`}>
-        <span className="rar">No.{String(g.no).padStart(3, '0')} · {RLABEL[g.rarity]}{count ? ` · ${count}번 잡음` : ''}</span>
+        <span className="rar">No.{String(g.no).padStart(3, '0')} · {RLABEL[g.rarity]} · {tierLabel(g)}{count ? ` · ${count}번 잡음` : ''}</span>
         <h2>{g.name}</h2>
         {g.subtitle && <p style={{ color: 'var(--muted)' }}>{g.subtitle}</p>}
         {g.pending

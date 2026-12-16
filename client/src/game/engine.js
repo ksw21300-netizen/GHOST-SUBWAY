@@ -6,6 +6,8 @@ const tilesOf = (s) => boardOf(s).tiles;
 const wander = (s, rng) => { const w = boardOf(s).wanderers; return w[Math.floor(rng() * w.length)]; };
 import { PERSONAS, aiCatchChance } from './yut.js';
 import { jo } from '../lib/josa.js';
+import { TIERS, MAX_TIER, tierOf, tierRule, FINAL_BOSSES } from './tiers.js';
+import { MINIS, MINI_PRIZE, AI_MINI_WIN, prizeText } from './minigames.js';
 
 export const RULES = {
   tickets: 10, talismans: 5, passStart: 2, rest: 1, hellTurns: 3, hellBail: 3, trapTalisman: 1, backSteps: 3,
@@ -13,12 +15,9 @@ export const RULES = {
   turnCost: 1,            // 방향을 환승역이 아닌 곳에서 바꿀 때 승차권
   reaperStart: 26, reaperBonus: 1, reaperNight: 1, repelCost: 2,   // 저승사자: 주사위 1개 + 1칸 (자정~새벽 4시 +1)
   shortcutCost: 1, tunnelChance: 0.35,
-  // 등급별: 맞혀야 하는 횟수, 던질 수 있는 부적 수, 잡으면 주는 부적
-  catch: { common: { hits: 1, throws: 3, reward: 1 }, rare: { hits: 2, throws: 4, reward: 2 }, legend: { hits: 3, throws: 5, reward: 3 } },
-  // 종점 보스: 결계 4겹, 부적 7장까지, 잡으면 보물 5점·부적 +4
-  boss: { hits: 4, throws: 7, reward: 4, treasure: 5 },
-  // 퇴마 점수 (상점에서 쓰는 점수): 원귀 등급이 높을수록 많이
-  points: { common: 10, rare: 25, legend: 50, boss: 100 },
+  // 결계·부적·퇴마 점수는 원귀 10단계표(tiers.js)를 따라요. 종점 보스는 10단계: 결계 5겹, 부적 9장까지
+  // 종점 보스를 잡으면 보물 5점과 퇴마 점수 보너스 50점을 더 받아요
+  boss: { treasure: 5, points: 50 },
   transferCost: 2,
 };
 
@@ -110,7 +109,7 @@ export function moveRival(s, rng = Math.random) {
   if (t.type === 'ghost' && !taken[rv.pos]) {
     const g = GHOST_BY_CODE[t.ghost];
     const boss = isBossTile(s, rv.pos);
-    const chance = (aiCatchChance[g.rarity] + (rv.persona === 'aggressive' ? 0.1 : rv.persona === 'careful' ? 0.05 : 0)) * (boss ? 0.4 : 1);
+    const chance = (aiCatchChance[g.rarity] + (rv.persona === 'aggressive' ? 0.1 : rv.persona === 'careful' ? 0.05 : 0)) * (boss || tierOf(g) === MAX_TIER ? 0.4 : 1);
     if (rng() < chance) {
       rv.caught = { ...rv.caught, [t.ghost]: (rv.caught[t.ghost] || 0) + 1 };
       if (boss) { rv.bonus = (rv.bonus || 0) + RULES.boss.treasure - (RIVAL.pts[g.rarity] || 1); bosses = { ...bosses, [lineOf(s)]: 'ai' }; }
@@ -121,6 +120,9 @@ export function moveRival(s, rng = Math.random) {
     const win = rng() < 0.3;
     if (win) rv.bonus = (rv.bonus || 0) + 1;
     ev = { tile: rv.pos, text: win ? `AI ${jo(P.name, '이/가')} 행운 슬롯에서 보물 1점을 땄어요.` : `AI ${jo(P.name, '이/가')} 행운 슬롯을 돌렸지만 꽝!`, good: !win, rival: true };
+  } else if (t.type === 'mini') {
+    const win = rng() < AI_MINI_WIN[t.game];
+    ev = { tile: rv.pos, text: `AI ${jo(P.name, '이/가')} ${t.name}${t.station ? '역' : ''}에서 도깨비와 ${MINIS[t.game].name} 한 판! ${win ? '이겼어요.' : '졌어요.'}`, good: !win, rival: true };
   } else if (t.type === 'hellgo') {
     rv.skip = 2;
     ev = { tile: rv.pos, text: `AI ${jo(P.name, '이/가')} 지옥행에 걸려 두 턴 쉬어요.`, good: true, rival: true };
@@ -142,7 +144,7 @@ export function rollDice(rng = Math.random) { return [1 + Math.floor(rng() * 6),
 
 export function canRoll(s) {
   if (s.over) return { ok: false, why: '대결이 끝났어요. 새 판을 시작하세요' };
-  if (s.encounter || s.pendingTrap || s.slot) return { ok: false, why: '먼저 지금 칸을 마무리하세요' };
+  if (s.encounter || s.pendingTrap || s.slot || s.mini) return { ok: false, why: '먼저 지금 칸을 마무리하세요' };
   if (s.lastTrain) return { ok: false, why: '막차: 갈 역을 고르세요' };
   if (s.tickets <= 0) return { ok: false, why: '승차권이 없어요' };
   return { ok: true };
@@ -155,7 +157,7 @@ export const isBossTile = (s, i) => !!tilesOf(s)[i]?.boss && !(s.bosses || {})[l
 export function makeEncounter(code, tileIndex, s) {
   const g = GHOST_BY_CODE[code];
   const boss = isBossTile(s, tileIndex) && tilesOf(s)[tileIndex].ghost === code;
-  const r = boss ? RULES.boss : RULES.catch[g.rarity];
+  const r = tierRule(boss ? FINAL_BOSSES[0] : g);
   const bonus = s.helpers.includes('mudang') ? 2 : 0;
   const head0 = s.helpers.includes('dokkaebi') && r.hits > 1 ? 1 : 0;
   // 금부적: 첫 결계를 두 겹으로 (결계가 한 겹 남을 때까지만). 번개부적: 부적 한 장 더
@@ -164,7 +166,7 @@ export function makeEncounter(code, tileIndex, s) {
   const thunder = (s.charms?.thunder || 0) > 0;
   // 부적이 모자라도 최소 한 장은 던질 수 있어요
   const throws = Math.max(1, Math.min(r.throws, s.talismans)) + bonus + (thunder ? 1 : 0);
-  return { code, tile: tileIndex, rarity: g.rarity, hits: r.hits, preset: head, throws, mudang: bonus > 0, dokkaebi: head0 > 0, gold, thunder, boss };
+  return { code, tile: tileIndex, rarity: g.rarity, tier: boss ? MAX_TIER : tierOf(g), hits: r.hits, preset: head, throws, mudang: bonus > 0, dokkaebi: head0 > 0, gold, thunder, boss };
 }
 
 // 칸에 도착했을 때
@@ -177,7 +179,7 @@ export function land(s, idx, rng = Math.random) {
       const gone = !!st.taken?.[idx];
       if (!gone && isBossTile(st, idx)) {
         st.encounter = makeEncounter(t.ghost, idx, st);
-        return push(st, { ...ev, text: `종점 ${t.name}역의 보스 원귀 ${GHOST_BY_CODE[t.ghost].name} 출현! 결계 ${RULES.boss.hits}겹이 필요해요.`, ghost: t.ghost, boss: true });
+        return push(st, { ...ev, text: `종점 ${t.name}역의 보스 원귀 ${GHOST_BY_CODE[t.ghost].name} 출현! 결계 ${TIERS[MAX_TIER].hits}겹이 필요해요.`, ghost: t.ghost, boss: true });
       }
       const legends = (st.moon || 0) > 0 ? boardOf(s).wanderers.filter((c) => GHOST_BY_CODE[c].rarity === 'legend') : [];
       if (legends.length && rng() < MOON.legendChance) {
@@ -226,6 +228,7 @@ export function land(s, idx, rng = Math.random) {
       return land(st, to, rng);
     }
     case 'slot': return push({ ...st, slot: true }, { ...ev, text: '행운 슬롯 칸! 슬롯머신을 돌려 보세요.', good: true });
+    case 'mini': return push({ ...st, mini: { game: t.game, tile: idx } }, { ...ev, text: `${t.name}${t.station ? '역' : ''}에 도깨비 노름판! ${MINIS[t.game].name} 한 판 해요.`, good: true, mini: t.game });
     case 'lasttrain': return push({ ...st, lastTrain: true }, { ...ev, text: '막차에 올라탔어요. 다음엔 원하는 역으로!', good: true });
     default: return st;
   }
@@ -268,7 +271,7 @@ export function moveReaper(s, rng = Math.random, { night = false } = {}) {
     const st = push({ ...s, talismans: s.talismans - RULES.repelCost, reaper: away }, { text: `저승사자가 덮쳤어요! 부적 ${RULES.repelCost}장을 태워 판 반대편으로 쫓아냈어요.`, good: false, reaper: 'repel' });
     return { state: st, path: p, speed, repelled: true };
   }
-  const st = push({ ...s, pos: HELL, hell: RULES.hellTurns, encounter: null, pendingTrap: false, slot: false, lastTrain: false, reaper: (HELL + N / 2) % N },
+  const st = push({ ...s, pos: HELL, hell: RULES.hellTurns, encounter: null, pendingTrap: false, slot: false, mini: null, lastTrain: false, reaper: (HELL + N / 2) % N },
     { text: '저승사자에게 붙잡혔어요! 저승 대기실로 끌려갑니다.', good: false, reaper: 'caught' });
   return { state: st, path: p, speed, caught: true };
 }
@@ -366,10 +369,10 @@ export function finishEncounter(s, { hits, used }) {
   if (e.dokkaebi) st = spendHelper(st, 'dokkaebi');
   const g = GHOST_BY_CODE[e.code];
   if (ok) {
-    const reward = e.boss ? RULES.boss.reward : RULES.catch[e.rarity].reward;
+    const tr = TIERS[e.boss ? MAX_TIER : (e.tier || tierOf(e.code))]; const reward = tr.reward;
     const combo = (st.combo || 0) + 1; const mult = comboMult(combo);
-    const pts = Math.round((e.boss ? RULES.points.boss : RULES.points[e.rarity]) * mult);
-    st = { ...st, combo, caught: { ...st.caught, [e.code]: (st.caught[e.code] || 0) + 1 }, talismans: st.talismans + reward, points: (st.points || 0) + pts };
+    const pts = Math.round((tr.points + (e.boss ? RULES.boss.points : 0)) * mult);
+    st = { ...st, combo, caught: { ...st.caught, [e.code]: (st.caught[e.code] || 0) + 1 }, talismans: st.talismans + reward, points: (st.points || 0) + pts, earned: (st.earned || 0) + pts };
     if (e.boss) st = { ...st, bonus: (st.bonus || 0) + RULES.boss.treasure - (RIVAL.pts[e.rarity] || 1), bosses: { ...(st.bosses || {}), [lineOf(st)]: 'me' } };
     return checkOver(push(st, { text: e.boss ? `종점 보스 ${g.name} 퇴치! 보물 ${RULES.boss.treasure}점 · 퇴마 점수 +${pts}${mult > 1 ? ` (${combo}연속 콤보 ×${mult})` : ''} · 부적 +${reward}` : `${g.name} 포획! 퇴마 점수 +${pts}${mult > 1 ? ` (${combo}연속 콤보 ×${mult})` : ''} · 부적 +${reward}`, good: true, ghost: e.code, caught: true, rarity: e.rarity, boss: !!e.boss, points: pts, combo }));
   }
@@ -475,4 +478,15 @@ export function transfer(s, line) {
   if (s.tickets < RULES.transferCost) throw new Error(`승차권이 ${RULES.transferCost}장 필요해요`);
   const st = { ...s, line, pos: o.to, taken: {}, tickets: s.tickets - RULES.transferCost };
   return push(st, { tile: o.to, text: `${tilesOf(s)[s.pos].name}역에서 ${jo(o.name, '으로/로')} 갈아탔어요. 승차권 -${RULES.transferCost}`, good: true, transfer: line });
+}
+
+// ─── 미니게임 (가위바위보 · 홀짝 · 야바위) ───
+/** 미니게임 결과: win=true 면 상, false 면 부적 1장을 잃어요. 그냥 지나가면 skip=true */
+export function finishMini(s, { win, skip = false } = {}) {
+  if (!s.mini) return s;
+  const key = s.mini.game; const name = MINIS[key].name;
+  if (skip) return push({ ...s, mini: null }, { text: `도깨비의 ${name} 판을 그냥 지나쳤어요.` });
+  const p = MINI_PRIZE[key][win ? 'win' : 'lose'];
+  const st = { ...s, mini: null, talismans: Math.max(0, s.talismans + (p.talismans || 0)), points: (s.points || 0) + (p.points || 0), earned: (s.earned || 0) + (p.points || 0) };
+  return push(st, { text: win ? `${name}에서 도깨비를 이겼어요! ${prizeText(key, true)}` : `${name}에서 졌어요. ${prizeText(key, false)}`, good: !!win, miniResult: key, win: !!win });
 }

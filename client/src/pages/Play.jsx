@@ -2,7 +2,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import Board, { B, tileCenter } from '../components/Board.jsx';
 import Dice3D from '../components/Dice3D.jsx';
 import ArHunt from '../components/ArHunt.jsx';
-import { RLABEL } from '../components/GhostCard.jsx';
 import { IconBack2, IconMap, IconSound, IconCam, TalismanMini } from '../components/Icons.jsx';
 import { GHOST_BY_CODE, HELL, LINE_COLORS, LINES, boardOf, getBoard } from '../game/board.js';
 import SlotMachine from '../components/SlotMachine.jsx';
@@ -18,6 +17,11 @@ import { ghostImg } from '../lib/route.js';
 import Shaman from '../components/Shaman.jsx';
 import { PERSONAS } from '../game/yut.js';
 import Puppy, { BREEDS, breedOf } from '../components/Puppy.jsx';
+import MiniGame from '../components/MiniGame.jsx';
+import RankSubmit from '../components/RankSubmit.jsx';
+import { prizeText } from '../game/minigames.js';
+import { TIERS, tierLabel } from '../game/tiers.js';
+import { runScore } from '../lib/ranking.js';
 
 const TILT = 50;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -71,7 +75,7 @@ export default function Play() {
     const done = evs.length ? recordMissions(evs, applyMission) : [];
     if (done.length) {
       const pts = done.reduce((a, m) => a + m.reward, 0);
-      out = { ...next, points: (next.points || 0) + pts, log: [{ text: `오늘의 임무 완료: ${done.map((m) => m.text).join(', ')} · 퇴마 점수 +${pts}`, good: true, mission: true }, ...next.log].slice(0, 30) };
+      out = { ...next, points: (next.points || 0) + pts, earned: (next.earned || 0) + pts, log: [{ text: `오늘의 임무 완료: ${done.map((m) => m.text).join(', ')} · 퇴마 점수 +${pts}`, good: true, mission: true }, ...next.log].slice(0, 30) };
       setTimeout(() => setMsg({ text: `오늘의 임무 완료! ${done[0].text} · 퇴마 점수 +${pts}`, good: true }), 50);
     }
     gameRef.current = out;
@@ -97,8 +101,9 @@ export default function Play() {
     if (game.encounter) openEncounter(game.encounter, false);
     else if (game.pendingTrap) setSheet({ kind: 'trap' });
     else if (game.slot) setSheet({ kind: 'slot' });
+    else if (game.mini) setSheet({ kind: 'mini' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [game?.encounter, game?.pendingTrap, game?.slot]);
+  }, [game?.encounter, game?.pendingTrap, game?.slot, game?.mini]);
 
   const onHuntDone = useCallback(({ hits, used }) => {
     const g0 = gameRef.current; const enc = g0.encounter; setHunt(null);
@@ -176,6 +181,7 @@ export default function Play() {
     if (r.state.encounter) openEncounter(r.state.encounter);
     else if (r.state.pendingTrap) { buzz('bad'); sfx.bad(); setSheet({ kind: 'trap' }); }
     else if (r.state.slot) { buzz('near'); sfx.good(); setSheet({ kind: 'slot' }); }
+    else if (r.state.mini) { buzz('near'); sfx.good(); setSheet({ kind: 'mini' }); }
     else if (r.state.lastTrain) setSheet({ kind: 'lasttrain' });
     else if (r.toHell || (r.state.hell > 0 && r.state.pos === HELL && g0.hell === 0)) { buzz('bad'); sfx.bad(); setSheet({ kind: 'info', title: '저승 대기실', text: last.text, bad: true }); }
     else if (last && r.path?.length) { if (last.good) sfx.good(); else if (last.good === false) sfx.bad(); setSheet({ kind: 'info', title: TILES[r.state.pos].name, text: last.text, bad: last.good === false, good: last.good }); }
@@ -260,7 +266,7 @@ export default function Play() {
         <Board board={board} bossLive={bossLive} pos={shown} trail={trail} caught={game.caught} transform={transform} origin={origin} tilt={tilt} hop={hop}
           dir={game.dir || 1} reaper={reaperShown} reaperHop={reaperHop} shortcut={sc} riding={riding}
           rival={P ? { pos: rivalShown, color: P.color, name: P.name, persona: game.rival.persona } : null} rivalHop={rivalHop} taken={game.taken || {}}
-          pickable={sheet?.kind === 'lasttrain-pick'} onPick={(i) => { const n = E.rideLastTrain(gameRef.current, i); setGame(n); setSheet(null); setView('follow'); if (n.encounter) openEncounter(n.encounter); else if (n.log[0]) setSheet({ kind: 'info', title: TILES[i].name, text: n.log[0].text, good: n.log[0].good }); }} />
+          pickable={sheet?.kind === 'lasttrain-pick'} onPick={(i) => { const n = E.rideLastTrain(gameRef.current, i); setGame(n); setSheet(null); setView('follow'); if (n.encounter) openEncounter(n.encounter); else if (n.mini) setSheet({ kind: 'mini' }); else if (n.slot) setSheet({ kind: 'slot' }); else if (n.log[0]) setSheet({ kind: 'info', title: TILES[i].name, text: n.log[0].text, good: n.log[0].good }); }} />
         {diceShown && <Dice3D dice={dice} spinKey={spinKey} showSum={!busy || true} />}
 
         {sheet?.kind === 'lasttrain-pick' && <p className="ar-hint" style={{ position: 'absolute', bottom: 16, zIndex: 9 }}>막차: 반짝이는 역 중에서 갈 곳을 누르세요</p>}
@@ -292,6 +298,7 @@ export default function Play() {
                 trap={(use) => { try { setGame(E.resolveTrap(gameRef.current, use)); setSheet(null); } catch (err) { setMsg({ text: err.message, bad: true }); } }}
                 lastTrain={() => { setView('all'); setSheet({ kind: 'lasttrain-pick' }); }}
                 spin={() => { const r = E.spinSlot(gameRef.current); setGame(r.state); return r; }}
+                mini={(res) => { const n = setGame(E.finishMini(gameRef.current, res)); setSheet(null); if (!res.skip) setMsg({ text: n.log[0].text, good: res.win, bad: !res.win }); }}
                 buy={(k) => { try { const n = setGame(E.buy(gameRef.current, k)); sfx.good(); if (k === 'slot') setSheet({ kind: 'slot' }); return n; } catch (err) { setMsg({ text: err.message, bad: true }); return null; } }}
                 transfer={(line) => { try { const n = setGame(E.transfer(gameRef.current, line)); sfx.whoosh(); buzz('dice'); setSheet(null); setView('follow'); setShown(n.pos); setMsg({ text: n.log[0].text, good: true }); } catch (err) { setMsg({ text: err.message, bad: true }); } }} />
             </div>
@@ -302,7 +309,11 @@ export default function Play() {
   );
 }
 
-function SheetBody({ sheet, game, board, missions, badges, close, hunt, skip, trap, lastTrain, newMatch, spin, buy, transfer }) {
+function SheetBody({ sheet, game, board, missions, badges, close, hunt, skip, trap, lastTrain, newMatch, spin, buy, transfer, mini }) {
+  if (sheet.kind === 'mini' && game.mini) {
+    const k = game.mini.game; const t = board.tiles[game.mini.tile];
+    return <MiniGame game={k} place={`${t.name}${t.station ? '역' : ''}`} prize={{ win: prizeText(k, true), lose: prizeText(k, false) }} onDone={(win) => mini({ win })} onSkip={() => mini({ skip: true })} />;
+  }
   const TILES = board.tiles;
   if (sheet.kind === 'rival') {
     return (
@@ -338,6 +349,7 @@ function SheetBody({ sheet, game, board, missions, badges, close, hunt, skip, tr
             <div className="review-ghosts">{theirs.map((c) => <img key={c} src={ghostImg(c, true)} alt={GHOST_BY_CODE[c]?.name} title={GHOST_BY_CODE[c]?.name} />)}</div></div>
         </div>
         <p style={{ color: 'var(--muted)', marginTop: 10 }}>잡은 원귀는 모두 도감에 남았어요. {game.turn}턴 동안 겨뤘어요.</p>
+        <RankSubmit game="marble" line={game.line || 'all'} run={runScore({ game: 'marble', points: game.earned ?? game.points, caught: game.caught, win: o.winner === 'me' })} />
         <div className="modal-actions">
           <button type="button" className="btn btn-hot" onClick={() => newMatch(game.rival.persona)}>같은 상대와 한 판 더</button>
           <button type="button" className="btn btn-ghost" onClick={() => newMatch(Object.keys(PERSONAS)[(Object.keys(PERSONAS).indexOf(game.rival.persona) + 1) % 3])}>다른 AI와 겨루기</button>
@@ -356,7 +368,7 @@ function SheetBody({ sheet, game, board, missions, badges, close, hunt, skip, tr
         <div className={`modal-body r-${g.rarity}`}>
           <p className="kicker bad">{t.name}{t.station ? '역' : ''} · {e.boss ? '👑 종점 보스 원귀' : game.log[0]?.moonLegend ? '🌕 보름달의 전설 원귀' : wander ? '떠돌이 원귀 출몰' : '상주 원귀 출몰'}</p>
           {(e.gold || e.thunder) && <p className="charm-note">{e.gold ? '📜 금부적이 결계 한 겹을 먼저 쳤어요. ' : ''}{e.thunder ? '⚡ 번개부적으로 부적을 한 장 더 던질 수 있어요.' : ''}</p>}
-          <span className="rar">{RLABEL[g.rarity]} · 결계 {e.hits}겹{e.boss ? ` · 잡으면 보물 ${E.RULES.boss.treasure}점 · 퇴마 점수 +${E.RULES.points.boss}` : ` · 퇴마 점수 +${E.RULES.points[g.rarity]}`}</span>
+          <span className="rar">{e.boss ? `👑 최종 보스 · ${tierLabel(g)}` : tierLabel(g)} · 결계 {e.hits}겹 · 부적 {e.throws}장{e.boss ? ` · 잡으면 보물 ${E.RULES.boss.treasure}점 · 퇴마 점수 +${TIERS[10].points + E.RULES.boss.points}` : ` · 퇴마 점수 +${TIERS[e.tier || 1].points}`}</span>
           <h2>{g.name}</h2>
           <Shaman code={g.code} place={`${t.name}${t.station ? '역' : ''}`} event="appear" />
           {!canVibrate && <p style={{ fontSize: '.85rem', color: 'var(--muted)' }}>이 기기는 진동을 지원하지 않아 화면 흔들림으로 알려요.</p>}
@@ -391,7 +403,7 @@ function SheetBody({ sheet, game, board, missions, badges, close, hunt, skip, tr
       <div className="modal-body shop">
         <p className="kicker good">퇴마 상점</p>
         <h2>퇴마 점수 {pts}점</h2>
-        <p style={{ color: '#e7dcff', lineHeight: 1.7 }}>원귀를 잡으면 등급에 따라 퇴마 점수를 받아요. 보통 {E.RULES.points.common}점 · 희귀 {E.RULES.points.rare}점 · 전설 {E.RULES.points.legend}점 · 종점 보스 {E.RULES.points.boss}점. 오늘의 임무를 채워도 받아요.</p>
+        <p style={{ color: '#e7dcff', lineHeight: 1.7 }}>원귀를 잡으면 10단계 등급에 따라 퇴마 점수를 받아요. 1단계 {TIERS[1].points}점부터 9단계 {TIERS[9].points}점, 최종 보스 {TIERS[10].points}점(종점 보스면 +{E.RULES.boss.points}). 오늘의 임무와 미니게임으로도 받아요.</p>
         <ul className="shop-list">
           {Object.entries(E.SHOP).map(([k, it]) => {
             const lock = pts < it.cost || (k === 'slot' && (game.slot || game.encounter || game.pendingTrap)) || !!game.over;
