@@ -1,5 +1,6 @@
 # Ghost Subway (고스트 서브웨이) · 새 웹 (web/)
 
+> 12월 16일: 원귀 영상 168개. 사진을 누르면 상세 창에서 바로 영상이 재생돼요 (`components/GhostHero.jsx`, 목록 `data/ghostVideos.json`, 파일 `public/ghosts/video/`). 대응 원칙과 점검 결과는 `docs/영상_점검표.md`.
 > 12월 12일 (2): 배포 준비. 카카오톡·SNS 공유 미리보기(og 태그·대표 그림), 홈 화면 앱(PWA: 앱 정보·아이콘·서비스 워커·설치 버튼), 윷놀이·사다리 이어하기(새로고침해도 그 판부터, "새 판 시작"은 두 번 눌러야), 웹 호스팅 보안 헤더(`security-headers.mjs` → `_headers`·`vercel.json`), AI 무당은 원귀 코드만 보내기, 순위표 출입증(토큰).
 > 12월 12일: 서비스 이름을 **Ghost Subway(고스트 서브웨이)**로 바꿨어요. 로고, 첫 화면, 보드 가운데, 출발 칸(서브웨이 본부), 페이지 제목, AI 무당 문장을 바꿨어요. 배포 전이라 저장 공간 이름도 `ghost-subway-save-v1`(소리 설정 `ghost-subway-muted`)로 바꿨어요. 예전 이름으로 저장된 시험 기록은 이어지지 않아요.
 

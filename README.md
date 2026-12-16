@@ -72,6 +72,7 @@ ghost-subway/
 │  ├─ security-headers.mjs      웹 호스팅 보안 헤더 (한곳 관리) · vercel.json
 │  ├─ pwa/sw.js                 서비스 워커 틀 (빌드 때 dist/sw.js 로)
 │  ├─ public/manifest.webmanifest, icons/, og-image.jpg   홈 화면 앱 · 공유 미리보기
+│  ├─ public/ghosts/video/      원귀 영상 168개 (사진을 누르면 재생, docs/영상_점검표.md)
 │  ├─ src/game/  규칙 엔진 + 테스트 (engine·yut·ladder·board)
 │  ├─ src/pages/ 화면 (Home, Play, Yut, Ladder, Dex, Stations, TestCenter …)
 │  ├─ src/data/ghosts.json      도감 175종 (생성물)

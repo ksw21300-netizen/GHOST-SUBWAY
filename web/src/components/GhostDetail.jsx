@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Modal from './Modal.jsx';
 import { ghostImg } from '../lib/route.js';
+import GhostHero from './GhostHero.jsx';
 import { RLABEL } from './GhostCard.jsx';
 import { TILES } from '../game/board.js';
 export default function GhostDetail({ g, count, onClose }) {
@@ -9,15 +10,14 @@ export default function GhostDetail({ g, count, onClose }) {
   const src = alt ? `ghosts/${g.code}_b.webp` : ghostImg(g.code);
   return (
     <Modal onClose={onClose} label={g.name}>
-      <div className={`ghost-hero r-${g.rarity}`}>
-        <img src={src} alt={`${g.name} 그림${alt ? ' (두 번째)' : ''}`} />
+      <GhostHero g={g} src={src} alt={`${g.name} 그림${alt ? ' (두 번째)' : ''}`} className={`r-${g.rarity}`} autoPlay>
         {g.alt && (
           <div className="art-switch" role="group" aria-label="그림 고르기">
             <button type="button" aria-pressed={!alt} onClick={() => setAlt(false)}>그림 1</button>
             <button type="button" aria-pressed={alt} onClick={() => setAlt(true)}>그림 2</button>
           </div>
         )}
-      </div>
+      </GhostHero>
       <div className={`modal-body r-${g.rarity}`}>
         <span className="rar">No.{String(g.no).padStart(3, '0')} · {RLABEL[g.rarity]}{count ? ` · ${count}번 잡음` : ''}</span>
         <h2>{g.name}</h2>

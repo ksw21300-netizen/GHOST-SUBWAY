@@ -16,3 +16,4 @@ alwaysApply: false
 - 홈 화면 앱(PWA): `public/manifest.webmanifest`, `public/icons/`, 서비스 워커 틀 `pwa/sw.js`(빌드 때 `vite.config.js`가 파일 목록을 채움), 설치 버튼 `components/InstallButton.jsx`·`lib/install.js`. 서비스 워커는 배포 빌드에서만 켜진다.
 - 보안 헤더·CSP 는 `security-headers.mjs` 한곳에서만 고친다. 바꾸면 `vercel.json` 도 같게 맞추고 `npm test`(hosting.test.mjs)로 확인. 새 외부 주소(폰트·API 등)를 쓰면 CSP 에 추가해야 한다.
 - 공유 미리보기(og 태그)는 `index.html` 의 `__SITE_URL__` 을 빌드 때 `VITE_SITE_URL` 로 바꾼다.
+- 원귀 영상: `components/GhostHero.jsx`(사진 누르면 재생, 상세 창은 자동 재생), 경로는 `lib/route.js`의 `ghostVideo`. 영상을 바꾸거나 더하면 `tools/videos/make_web_videos.py` 로 다시 만들고 `npm test`(videos.test.mjs)로 확인. 영상은 원본 그림 번호를 따르므로 `tools/images/entries.py`의 IMAGE_FROM 을 지킨다.

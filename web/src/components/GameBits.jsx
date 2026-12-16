@@ -3,6 +3,7 @@ import { IconBack2, IconSound } from './Icons.jsx';
 import { isMuted, setMuted } from '../lib/sound.js';
 import { GHOST_BY_CODE } from '../game/board.js';
 import { ghostImg } from '../lib/route.js';
+import GhostHero from './GhostHero.jsx';
 import { RLABEL } from './GhostCard.jsx';
 import Shaman from './Shaman.jsx';
 import { IconCam } from './Icons.jsx';
@@ -40,7 +41,7 @@ export function HauntSheet({ code, place, onHunt, onSkip }) {
   return (
     <div className="sheet-back fixed">
       <div className="sheet" role="dialog" aria-modal="true" aria-label={`${g.name} 출몰`}>
-        <div className={`ghost-hero appear r-${g.rarity}`}><img src={ghostImg(g.code)} alt={g.name} /></div>
+        <GhostHero g={g} src={ghostImg(g.code)} alt={g.name} className={`appear r-${g.rarity}`} />
         <div className={`modal-body r-${g.rarity}`}>
           <p className="kicker bad">{place} · 원귀 출몰</p>
           <span className="rar">{RLABEL[g.rarity]}</span>
