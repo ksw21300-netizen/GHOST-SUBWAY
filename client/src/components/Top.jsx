@@ -3,7 +3,7 @@ import { Logo } from './Icons.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { go } from '../lib/route.js';
 
-const LINKS = [['/', '홈'], ['/games', '게임'], ['/dex', '도감'], ['/fortune', '운세'], ['/ranking', '순위판'], ['/stations', '역 안내도'], ['/test', '테스트']];
+const LINKS = [['/', '홈'], ['/games', '게임'], ['/dex', '도감'], ['/fortune', '운세'], ['/madang', '놀이 마당'], ['/shop', '상점'], ['/ranking', '순위판'], ['/stations', '역 안내도'], ['/test', '테스트']];
 
 export default function Top({ route }) {
   const { user, isAdmin, logout } = useAuth();

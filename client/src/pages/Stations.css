@@ -81,3 +81,10 @@
 .st-card .st-empty { grid-template-columns: 1fr; }
 .st-empty small { color: var(--jade, #00d68f); }
 @media (max-width: 560px) { .st-row { grid-template-columns: 1fr; gap: 4px; } .st-name { flex-direction: row; align-items: center; justify-content: space-between; padding: 10px 12px; } }
+/* 공식 노선도 모양 */
+.mm-box { aspect-ratio: 4 / 3.3; background: radial-gradient(circle at 50% 40%, #1f0d3c, #0e0518 75%); }
+.mm-st.out text { fill: #d9d2ee; }
+.mm-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; font-size: .78rem; color: #e7dcff; }
+.mm-legend span { display: inline-flex; align-items: center; gap: 5px; } .mm-legend span.dim { opacity: .35; }
+.mm-legend i { width: 16px; height: 5px; border-radius: 3px; background: var(--lc); }
+@media (max-width: 600px) { .mm-box { aspect-ratio: 1 / 1.15 !important; } }

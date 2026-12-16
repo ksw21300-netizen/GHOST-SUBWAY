@@ -18,6 +18,8 @@ import RankSubmit from '../components/RankSubmit.jsx';
 import { runScore } from '../lib/ranking.js';
 import { AI_MINI_WIN } from '../game/minigames.js';
 import MINI_ROCK from '../assets/minigames/rock.webp';
+import YUT_FLAT from '../assets/folk/yut_flat.webp';
+import YUT_ROUND from '../assets/folk/yut_round.webp';
 import MINI_FIST from '../assets/minigames/fist.webp';
 import MINI_BOWL from '../assets/minigames/bowl.webp';
 
@@ -32,7 +34,7 @@ function Sticks({ t, spin }) {
     <div className="sticks" aria-hidden="true">
       {[0, 1, 2, 3].map((i) => {
         const flat = t ? (t.sticks.length ? t.sticks[i] : i < (t.value === 5 ? 0 : t.value)) : false;
-        return <span key={i} className={`stick${flat ? ' flat' : ''}${spin ? ' spin' : ''}`} style={{ animationDelay: `${i * 60}ms` }}>{flat && <i />}</span>;
+        return <span key={i} className={`stick real${flat ? ' flat' : ''}${spin ? ' spin' : ''}`} style={{ animationDelay: `${i * 60}ms` }}><img src={flat ? YUT_FLAT : YUT_ROUND} alt="" draggable="false" /></span>;
       })}
     </div>
   );

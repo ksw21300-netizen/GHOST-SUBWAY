@@ -10,7 +10,11 @@ import FIST from '../assets/minigames/fist.webp';
 import STONE from '../assets/minigames/stone.webp';
 import BOWL from '../assets/minigames/bowl.webp';
 import BEAD from '../assets/minigames/bead.webp';
+import { FOLK } from '../game/folk.js';
+import { Ddakji, Gonggi, Jegi, Mukjjippa, Tuho, Biseok, Paengi } from './FolkGames.jsx';
 import './MiniGame.css';
+
+const FOLK_VIEW = { ddakji: Ddakji, gonggi: Gonggi, jegi: Jegi, mukjjippa: Mukjjippa, tuho: Tuho, biseok: Biseok, paengi: Paengi };
 
 const HAND = { rock: ROCK, paper: PAPER, scissors: SCISSORS };
 const DEALER = 'g049'; // 노름판을 차린 도깨비
@@ -30,17 +34,18 @@ export default function MiniGame({ game, prize, place, onDone, onSkip }) {
     setResult(win ? 'win' : 'lose'); setSay(win ? '허허, 내가 졌구먼. 옜다, 가져가거라!' : '히히, 내가 이겼다! 부적 한 장은 내 거야.');
     if (win) { sfx.win(); buzz('caught'); } else { sfx.lose(); buzz('miss'); }
   };
-  const m = MINIS[game];
+  const m = MINIS[game] || FOLK[game]; const Folk = FOLK_VIEW[game];
   return (
     <div className={`mini mini-${game}`}>
       <div className="mini-head">
         <img className="mini-dealer" src={ghostImg(DEALER, true)} alt="" />
-        <div><p className="kicker good">{place} · 도깨비 노름판</p><h2>{m.name}</h2><p className="mini-say">“{say}”</p></div>
+        <div><p className="kicker good">{place} · {Folk ? '도깨비 놀이 마당' : '도깨비 노름판'}</p><h2>{m.name}</h2><p className="mini-say">“{say}”</p></div>
       </div>
       <div className="mini-table">
         {game === 'rps' && <Rps alive={alive} setSay={setSay} onEnd={end} locked={!!result} />}
         {game === 'holjjak' && <Holjjak alive={alive} setSay={setSay} onEnd={end} locked={!!result} />}
         {game === 'yabawi' && <Yabawi alive={alive} setSay={setSay} onEnd={end} locked={!!result} />}
+        {Folk && <Folk alive={alive} setSay={setSay} onEnd={end} locked={!!result} />}
       </div>
       {result ? (
         <div className={`mini-result ${result}`}>
@@ -58,6 +63,13 @@ const GREET = {
   rps: '이 도깨비랑 가위바위보 한 판 붙어 보겠느냐?',
   holjjak: '내 주먹 속 바둑돌, 홀이냐 짝이냐?',
   yabawi: '여의주가 든 그릇을 찾으면 큰 상을 주마. 눈 크게 떠라!',
+  ddakji: '내 왕딱지를 뒤집어 보거라. 어림없지!',
+  gonggi: '공깃돌 다섯 알, 손이 눈보다 빨라야 한다.',
+  jegi: '제기를 열 번 차 올리면 엽전을 주마.',
+  mukjjippa: '묵찌빠 한 판! 공격이 되면 같은 손을 내게 만들어라.',
+  tuho: '항아리에 화살 세 개를 넣어 보거라.',
+  biseok: '저 비석을 넘어뜨리면 네가 이긴 거다.',
+  paengi: '팽이를 10초 동안 돌려 보거라. 살살, 꾸준히!',
 };
 
 function Rps({ alive, setSay, onEnd, locked }) {

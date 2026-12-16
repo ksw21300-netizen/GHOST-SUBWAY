@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import METRO from '../data/metro.json';
+import METRO_MAP from '../data/metro_map.json';
 import MetroMap from '../components/MetroMap.jsx';
 import { LINES, ALL, getBoard } from '../game/board.js';
 import { useStore, startGame } from '../lib/store.js';
@@ -60,7 +61,7 @@ export default function LinePick() {
 
       <div className="lp-wrap">
         <section className="lp-map" aria-label="서울 지하철 노선표">
-          <MetroMap data={METRO} line={sel === ALL ? '' : sel} station="" onPick={pickStation} />
+          <MetroMap data={METRO_MAP} line={sel === ALL ? '' : sel} station="" onPick={pickStation} />
         </section>
 
         <section className="lp-side" aria-label="노선 목록">

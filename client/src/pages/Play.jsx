@@ -19,6 +19,7 @@ import { PERSONAS } from '../game/yut.js';
 import Puppy, { BREEDS, breedOf } from '../components/Puppy.jsx';
 import MiniGame from '../components/MiniGame.jsx';
 import RankSubmit from '../components/RankSubmit.jsx';
+import { ToolShop } from './Shop.jsx';
 import { prizeText } from '../game/minigames.js';
 import { TIERS, tierLabel } from '../game/tiers.js';
 import { runScore } from '../lib/ranking.js';
@@ -416,6 +417,8 @@ function SheetBody({ sheet, game, board, missions, badges, close, hunt, skip, tr
             );
           })}
         </ul>
+        <h3 className="shop-tools-h">퇴마 도구 <small>놀이 마당에서 번 엽전으로 사요 · 원귀를 잡을 때 골라 써요</small></h3>
+        <ToolShop compact />
         <div className="modal-actions"><button type="button" className="btn btn-ghost" onClick={close}>닫기</button></div>
       </div>
     );

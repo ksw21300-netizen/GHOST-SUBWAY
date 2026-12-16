@@ -192,3 +192,31 @@
 .ynode:has(.ymini) { box-shadow: inset 0 0 0 2px #ffb02e, 0 0 0 1.5px #1b0d03, 0 0 16px rgba(255,140,40,.6); }
 .ylabel.ymini-l { color: #ffd23a; }
 .sheet.sheet-mini { background: linear-gradient(180deg, rgba(30,8,10,.92), rgba(14,4,22,.96)); }
+
+/* 실사 강아지 말 (components/Puppy.jsx) */
+.puppy-head { display: inline-block; position: relative; border-radius: 50%; overflow: hidden; flex: none; vertical-align: middle;
+  background: radial-gradient(circle at 50% 35%, #3a2a5a, #120820); box-shadow: 0 0 0 2px var(--pc), 0 0 10px var(--pc); }
+.puppy-head img { position: absolute; left: 50%; top: 4%; width: 150%; max-width: none; transform: translateX(-50%); object-fit: contain; }
+.puppy-real { display: block; position: relative; }
+.puppy-real img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 6px 6px rgba(0,0,0,.6)); }
+.puppy-real .pr-ring { position: absolute; left: 14%; right: 14%; bottom: -2%; height: 16%; border-radius: 50%; box-shadow: 0 0 0 2px var(--pc), 0 0 16px 4px var(--pc); }
+.ypiece .puppy-real, .ltoken .puppy-real { width: 92% !important; height: auto !important; aspect-ratio: 64 / 76; }
+.ltoken .puppy-head { width: 92% !important; height: auto !important; aspect-ratio: 1; }
+
+/* 실사 윷가락: 배(평평한 면, 엑스 표시)와 등(둥근 면) */
+.stick.real { width: 26px; height: 120px; background: none; box-shadow: none; border-radius: 0; display: block; transform-style: preserve-3d; }
+.stick.real img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 6px rgba(0,0,0,.65)); }
+.stick.real.flat img { filter: drop-shadow(0 6px 6px rgba(0,0,0,.65)) drop-shadow(0 0 6px rgba(255,230,160,.45)); }
+.sticks:has(.stick.real) { gap: 16px; align-items: center; }
+@media (max-width: 640px) { .stick.real { width: 20px; height: 84px; } }
+
+/* AR 포획: 퇴마 도구 고르기 */
+.ar-tools { width: 100%; display: grid; gap: 6px; margin: 4px 0 8px; }
+.ar-tools > p { margin: 0; font-weight: 800; color: #ffd23a; } .ar-tools > p small { font-weight: 500; color: var(--muted); margin-left: 6px; }
+.ar-tool-row { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 6px; justify-content: center; flex-wrap: wrap; }
+.ar-tool { display: grid; justify-items: center; gap: 2px; width: 74px; padding: 6px 4px; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: rgba(10,4,20,.6); color: #fff; cursor: pointer; }
+.ar-tool img { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.6)); }
+.ar-tool b { font-size: .74rem; } .ar-tool small { font-size: .68rem; color: #cbbde6; }
+.ar-tool.on { border-color: #ffd23a; box-shadow: 0 0 0 2px #ffd23a, 0 0 16px rgba(255,210,58,.5); background: rgba(60,30,0,.6); }
+.ar-tool-fx { margin: 0; font-size: .8rem; color: #ffe7a8; line-height: 1.45; }
+.ar-tool-tip { margin: 0 0 8px; font-size: .85rem; color: var(--muted); } .ar-tool-tip a { color: #9fe8ff; }

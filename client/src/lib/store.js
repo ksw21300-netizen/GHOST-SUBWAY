@@ -9,7 +9,9 @@ import { api, apiUrl, getToken } from '../api/client.js';
 const KEY = 'ghost-subway-save-v1'; // 서비스 이름(Ghost Subway)에 맞춘 저장 공간. 저장 형식을 크게 바꾸면 -v2 처럼 숫자를 올려요.
 const blank = () => ({ game: null, dex: {}, nickname: '', fear: 'medium', seen: {}, hunterToken: '', yut: null, ladder: null, syncedAt: '' });
 // 예전에 저장한 윷놀이·사다리 판의 AI 이름을 지금 이름(뽀뽀·타니·설이)으로 맞춰요
-const renameAi = (g) => (g?.players ? { ...g, players: g.players.map((p) => (p.ai && PERSONAS[p.ai] ? { ...p, name: PERSONAS[p.ai].name } : p)) } : g);
+const renamePlayers = (g) => (g?.players ? { ...g, players: g.players.map((p) => (p.ai && PERSONAS[p.ai] ? { ...p, name: PERSONAS[p.ai].name } : p)) } : g);
+// 저장본은 { v, at, ai, g: { players } } 모양이라 g 안의 선수 이름을 고쳐요 (예전 이름 두억·서하·무영 → 설이·타니·뽀뽀)
+const renameAi = (save) => (save?.g ? { ...save, g: renamePlayers(save.g) } : renamePlayers(save));
 let state = (() => {
   try { const s = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; return { ...s, yut: renameAi(s.yut), ladder: renameAi(s.ladder) }; } catch { return blank(); }
 })();
@@ -102,4 +104,36 @@ export function addBadge(line, { me } = {}) {
     const b = s.badges?.[line] || { wins: 0, best: 0 };
     return { ...s, badges: { ...(s.badges || {}), [line]: { wins: b.wins + 1, best: Math.max(b.best, me || 0), day: new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10) } } };
   });
+}
+
+// ─── 퇴마 엽전과 퇴마 도구 ───
+// 놀이 마당에서 미션을 이기면 엽전을 받고, 엽전으로 퇴마 상점에서 도구를 사요. 도구는 원귀를 잡을 때 써요.
+const kstToday = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+/** 미션 성공 보상: 놀이마다 하루 cap 번까지. 받은 엽전 수를 돌려줘요 (0 = 오늘은 다 받음) */
+export function rewardFolk(game, coins, cap = 5) {
+  let got = 0;
+  setState((s) => {
+    const day = kstToday(); const f = s.folk?.day === day ? s.folk : { day, wins: {} };
+    const n = f.wins[game] || 0;
+    got = n < cap ? coins : 0;
+    return { ...s, coins: (s.coins || 0) + got, folk: { day, wins: { ...f.wins, [game]: n + 1 } } };
+  });
+  return got;
+}
+export const folkWinsToday = (s, game) => (s.folk?.day === kstToday() ? s.folk.wins[game] || 0 : 0);
+/** 도구 사기: 엽전이 모자라면 Error */
+export function buyTool(key, cost) {
+  const s = getState();
+  if ((s.coins || 0) < cost) throw new Error('엽전이 모자라요. 놀이 마당에서 미션을 해 보세요.');
+  setState((st) => ({ ...st, coins: (st.coins || 0) - cost, tools: { ...(st.tools || {}), [key]: ((st.tools || {})[key] || 0) + 1 } }));
+}
+/** 포획에 쓸 도구를 하나씩 덜어요. 실제로 쓴 도구 목록을 돌려줘요 */
+export function spendTools(keys) {
+  const used = [];
+  setState((s) => {
+    const t = { ...(s.tools || {}) };
+    for (const k of keys) if ((t[k] || 0) > 0) { t[k] -= 1; used.push(k); }
+    return { ...s, tools: t };
+  });
+  return used;
 }

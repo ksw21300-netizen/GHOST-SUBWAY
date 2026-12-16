@@ -159,7 +159,7 @@ export default function Ladder() {
             );
           })}
           <Overlay />
-          {g.players.map((p, i) => { const c = center(shown[i] ?? 0); return <span key={p.id} className="ltoken" style={{ left: `${c.x + (i - 1.5) * 1.6}%`, top: `${c.y + (i % 2 ? 1.5 : -1.5)}%`, '--pc': p.color }} title={`${p.name} (${BREEDS[breedOf(p)].name})`}><Puppy head breed={breedOf(p)} color={p.color} size={40} /></span>; })}
+          {g.players.map((p, i) => { const c = center(shown[i] ?? 0); return <span key={p.id} className="ltoken" style={{ left: `${c.x + (i - 1.5) * 1.6}%`, top: `${c.y + (i % 2 ? 1.5 : -1.5)}%`, '--pc': p.color }} title={`${p.name} (${BREEDS[breedOf(p)].name})`}><Puppy breed={breedOf(p)} color={p.color} size={38} /></span>; })}
           {diceOn && <Dice3D dice={dice} spinKey={spinKey} showSum={false} />}
         </div>
         <aside className="yut-side">

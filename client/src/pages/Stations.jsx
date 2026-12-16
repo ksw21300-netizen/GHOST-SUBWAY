@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import METRO from '../data/metro.json';
+import METRO_MAP from '../data/metro_map.json';
 import { GHOST_BY_CODE } from '../game/board.js';
 import { RLABEL } from '../components/GhostCard.jsx';
 import GhostDetail from '../components/GhostDetail.jsx';
@@ -57,9 +58,14 @@ export default function Stations() {
       </div>
 
       <div className="st-main">
-        <MetroMap data={METRO} line={line} station={station} onPick={pick} />
+        <MetroMap data={METRO_MAP} line={line} station={station} onPick={pick} />
         <aside className="st-card" aria-live="polite">
-          {!s ? (
+          {!s && station && METRO_MAP.stations[station] ? (
+            <>
+              <div className="st-card-head"><small>{METRO_MAP.stations[station].lines.map((l) => LINE[l]?.name || l).join(' · ')}</small><h2>{station}</h2><LineBadges lines={METRO_MAP.stations[station].lines.filter((l) => LINE[l])} /></div>
+              <div className="st-ghost st-empty"><span><small>서울 밖 역</small><b>게임 판에는 없는 역이에요</b><em>보드게임은 서울 안의 역만 써요. 이 역에는 원귀가 살지 않아요.</em></span></div>
+            </>
+          ) : !s ? (
             <div className="st-hint"><b>역을 눌러 보세요</b><p>지도에서 역을 누르거나 이름을 찾으면, 그 역에 사는 원귀와 이야기가 여기 나와요.</p></div>
           ) : (
             <>

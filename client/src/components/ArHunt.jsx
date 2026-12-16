@@ -7,6 +7,11 @@ import { celebrate } from '../lib/celebrate.js';
 import { IconX, SealCircle, Talisman, TalismanMini } from './Icons.jsx';
 import { jo } from '../lib/josa.js';
 import { TIERS, tierOf, tierLabel } from '../game/tiers.js';
+import { TOOLS, TOOL_KEYS, MAX_TOOLS_PER_HUNT, boostEncounter } from '../game/tools.js';
+import { TOOL_IMG } from '../lib/toolImages.js';
+import { spendTools, useStore } from '../lib/store.js';
+
+const NO_TOOLS = {}; // 늘 같은 빈 객체 (useStore 가 매번 새 값으로 착각하지 않게)
 
 const FOV = 62;              // 가로 시야각(도)
 const COLOR = { common: '#00e7ff', rare: '#ff2e88', legend: '#ffcc00' };
@@ -16,11 +21,19 @@ const wrap = (a) => ((a + 540) % 360) - 180;
  * AR 포획. 카메라 위에 귀신을 띄우고, 화면 아래 부적을 귀신 쪽으로 밀어 던져 맞혀요.
  * 맞힐 때마다 결계가 한 겹씩 쳐지고, 필요한 만큼 맞히면 결계가 닫히며 포획.
  */
-export default function ArHunt({ encounter, onDone }) {
-  const g = GHOST_BY_CODE[encounter.code];
+export default function ArHunt({ encounter: base, onDone }) {
+  const g = GHOST_BY_CODE[base.code];
+  // 퇴마 도구: 시작 전에 골라 쓰면 결계·부적·흔들림이 달라져요
+  const owned = useStore((s) => s.tools || NO_TOOLS);
+  const [pick, setPick] = useState([]);
+  const [encounter, setEncounter] = useState(base);
+  const tfx = encounter.fx || { sway: 1, speed: 1, radius: 1 };
   const need = encounter.hits - (encounter.preset || 0);
   // 단계가 높을수록 귀신이 크고 빠르게 흔들리고, 부적이 맞는 범위가 좁아요
-  const T = TIERS[encounter.boss ? 10 : encounter.tier || tierOf(g)];
+  const T0 = TIERS[encounter.boss ? 10 : encounter.tier || tierOf(g)];
+  const T = { ...T0, sway: T0.sway * tfx.sway, speed: T0.speed * tfx.speed, radius: T0.radius * tfx.radius };
+  // 매 프레임 함수가 늘 지금 값을 보도록 (도구를 쓰면 값이 바뀌어요)
+  const B = useRef({}); B.current = { need, T, throws: encounter.throws, preset: encounter.preset || 0, free: encounter.free || 0 };
   const [phase, setPhase] = useState('intro');       // intro → search → fight → won | lost
   const [cam, setCam] = useState(null);              // true | false | null
   const [hits, setHits] = useState(0);
@@ -65,8 +78,14 @@ export default function ArHunt({ encounter, onDone }) {
     try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch { /* 거부해도 손가락으로 둘러볼 수 있어요 */ }
     startCam();
     buzz('near');
+    const used = pick.length ? spendTools(pick) : [];
+    if (used.length) {
+      const e2 = boostEncounter(base, used); setEncounter(e2);
+      if (e2.fx.reveal) { S.current.gy = S.current.vy; S.current.gp = S.current.vp + 4; } // 명두: 귀신이 바로 눈앞에
+      sfx.seal(1);
+    }
     setPhase('search');
-    setHint('휴대폰을 들고 천천히 둘러보세요. 화면 가장자리 화살표가 귀신 쪽이에요.');
+    setHint(used.length ? `${jo(used.map((k) => TOOLS[k].name).join('·'), '을/를')} 썼어요! 천천히 둘러보세요.` : '휴대폰을 들고 천천히 둘러보세요. 화면 가장자리 화살표가 귀신 쪽이에요.');
   };
 
   // 매 프레임: 귀신·결계 위치, 날아가는 부적
@@ -75,7 +94,7 @@ export default function ArHunt({ encounter, onDone }) {
     const tick = (now) => {
       const s = S.current; const el = root.current; if (!el) return;
       const W = el.clientWidth; const H = el.clientHeight; const t = (now - s.t0) / 1000;
-      const k = T.speed; const wobY = (Math.sin(t * .7 * k) * 5 + Math.sin(t * 1.9 * k) * 2) * T.sway; const wobP = Math.sin(t * 1.1 * k) * 3 * T.sway;
+      const TT = B.current.T; const k = TT.speed; const wobY = (Math.sin(t * .7 * k) * 5 + Math.sin(t * 1.9 * k) * 2) * TT.sway; const wobP = Math.sin(t * 1.1 * k) * 3 * TT.sway;
       const dx = wrap(s.gy + wobY - s.vy); const dp = s.gp + wobP - s.vp;
       const fovV = FOV * H / W;
       const x = W / 2 + (dx / FOV) * W; const y = H * .42 - (dp / fovV) * H;
@@ -119,7 +138,7 @@ export default function ArHunt({ encounter, onDone }) {
 
   function land(tx, ty, scale) {
     const s = S.current; const L = live.current;
-    const R = 120 * scale * T.radius;
+    const R = 120 * scale * B.current.T.radius; const { need, preset, throws, free } = B.current;
     const d = Math.hypot(tx - s.x, ty - (s.y - 20 * scale));
     const used2 = L.used + 1; L.used = used2; setUsed(used2);
     if (d < R && L.phase === 'fight') {
@@ -129,15 +148,15 @@ export default function ArHunt({ encounter, onDone }) {
       if (h >= need) {
         L.phase = 'won'; setPhase('won'); setHint('결계가 닫힙니다…');
         setTimeout(() => { setFlash(true); sfx.fanfare(g.rarity); buzz('caught'); celebrate({ rarity: g.rarity, title: '포획!', subtitle: `${tierLabel(g)} ${g.name}` }); }, 1100);
-        finish({ hits: h + (encounter.preset || 0), used: used2 }, 3600);
-      } else setHint(`명중! 결계 ${h + (encounter.preset || 0)}겹. 한 번 더!`);
+        finish({ hits: h + preset, used: Math.max(0, used2 - free) }, 3600);
+      } else setHint(`명중! 결계 ${h + preset}겹. 한 번 더!`);
     } else {
       setFx((a) => [...a, { id: Math.random(), x: tx, y: ty }]); setTimeout(() => setFx((a) => a.slice(1)), 700);
       sfx.miss(); buzz('miss');
       s.gy += (Math.random() < .5 ? -1 : 1) * (8 + Math.random() * 8);
-      if (used2 >= encounter.throws && L.hits < need) {
+      if (used2 >= throws && L.hits < need) {
         L.phase = 'lost'; setPhase('lost'); setHint(`${jo(g.name, '이/가')} 어둠 속으로 사라졌어요.`); sfx.lose();
-        finish({ hits: L.hits + (encounter.preset || 0), used: used2 }, 2200);
+        finish({ hits: L.hits + preset, used: Math.max(0, used2 - free) }, 2200);
       } else setHint('빗나갔어요! 귀신이 자리를 옮겼어요.');
     }
   }
@@ -161,7 +180,7 @@ export default function ArHunt({ encounter, onDone }) {
     if (talEl.current) talEl.current.style.transform = '';
     if (!st) return;
     const dx = e.clientX - st.x; const dy = e.clientY - st.y;
-    if (dy > -30 || live.current.used >= encounter.throws) { if (dy > -30) setHint('위쪽으로 휙 밀어 던져야 해요.'); return; }
+    if (dy > -30 || live.current.used >= B.current.throws) { if (dy > -30) setHint('위쪽으로 휙 밀어 던져야 해요.'); return; }
     const first = st.pts[0]; const dt = Math.max(16, performance.now() - first.t);
     const vx = (e.clientX - first.x) / dt; const vy = (e.clientY - first.y) / dt; const sp = Math.hypot(vx, vy);
     const el = root.current; const W = el.clientWidth; const H = el.clientHeight;
@@ -199,7 +218,7 @@ export default function ArHunt({ encounter, onDone }) {
       {flash && <div className="flash" />}
 
       <div className="ar-top">
-        <button type="button" className="x" aria-label="포획 그만두기" onClick={() => onDone({ hits: live.current.hits + (encounter.preset || 0), used: live.current.used, gaveUp: true })}><IconX size={20} /></button>
+        <button type="button" className="x" aria-label="포획 그만두기" onClick={() => onDone({ hits: live.current.hits + (encounter.preset || 0), used: Math.max(0, live.current.used - (encounter.free || 0)), gaveUp: true })}><IconX size={20} /></button>
         <div className="who"><b>{g.name}</b><small>{encounter.boss ? '👑 최종 보스 · ' : ''}{tierLabel(g)} · 결계 {need + (encounter.preset || 0)}겹 필요</small></div>
         <div className="pips" aria-label={`결계 ${hits + (encounter.preset || 0)}겹 / ${encounter.hits}겹`}>{Array.from({ length: encounter.hits }, (_, i) => <i key={i} className={i < hits + (encounter.preset || 0) ? 'on' : ''} />)}</div>
       </div>
@@ -211,6 +230,23 @@ export default function ArHunt({ encounter, onDone }) {
               <p className="kicker bad">원귀의 기척</p>
               <h2>{g.name}</h2>
               <p style={{ color: 'var(--muted)', lineHeight: 1.6 }}>카메라와 움직임 센서를 켜고 주변을 둘러보세요. 귀신이 시야에 들어오면 휴대폰이 떨려요. 부적 {encounter.throws}장, 결계 {encounter.hits}겹이 필요해요.{encounter.dokkaebi ? ' 도깨비 친구가 결계 한 겹을 먼저 쳐 뒀어요.' : ''}{encounter.gold ? ' 금부적이 결계 한 겹을 먼저 쳐 뒀어요.' : ''}{encounter.mudang ? ' 무녀 덕분에 부적이 2장 더 있어요.' : ''}{encounter.thunder ? ' 번개부적 덕분에 부적이 1장 더 있어요.' : ''}</p>
+              {TOOL_KEYS.some((k) => owned[k] > 0) ? (
+                <div className="ar-tools" role="group" aria-label={`퇴마 도구 고르기 (${MAX_TOOLS_PER_HUNT}개까지)`}>
+                  <p>퇴마 도구 쓰기 <small>{MAX_TOOLS_PER_HUNT}개까지 · 쓰면 하나씩 없어져요</small></p>
+                  <div className="ar-tool-row">
+                    {TOOL_KEYS.filter((k) => owned[k] > 0).map((k) => {
+                      const on = pick.includes(k);
+                      return (
+                        <button key={k} type="button" className={`ar-tool${on ? ' on' : ''}`} aria-pressed={on} title={TOOLS[k].desc}
+                          onClick={() => setPick((p) => (on ? p.filter((x) => x !== k) : p.length < MAX_TOOLS_PER_HUNT ? [...p, k] : p))}>
+                          <img src={TOOL_IMG[k]} alt="" /><b>{TOOLS[k].name}</b><small>×{owned[k]}</small>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {pick.length > 0 && <p className="ar-tool-fx">{pick.map((k) => TOOLS[k].desc.split('.')[0]).join(' · ')}</p>}
+                </div>
+              ) : <p className="ar-tool-tip">놀이 마당에서 엽전을 벌어 <a href="#/shop">퇴마 상점</a>에서 방울·소금·금줄 같은 도구를 사면 더 쉽게 잡을 수 있어요.</p>}
               <button type="button" className="btn btn-hot btn-big" onClick={begin}>카메라 켜고 찾기</button>
             </div>
           </div>
