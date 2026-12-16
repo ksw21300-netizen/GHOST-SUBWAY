@@ -13,6 +13,8 @@ export default function FortunePage() {
   const dex = useStore((s) => s.dex);
   const fortunes = useStore((s) => s.fortunes);
   const [open, setOpen] = useState(null);
+  const [all, setAll] = useState(false); // 잡지 않은 원귀의 카드도 미리 보기
+  const [q, setQ] = useState('');
   const today = kstDay();
   const list = fortunes?.day === today ? fortunes.list : [];
   const opened = CARDS.filter((c) => dex[c.code]).length;
@@ -33,15 +35,19 @@ export default function FortunePage() {
         <div className="ft-empty"><p>오늘은 아직 받은 운세가 없어요. 게임에서 원귀를 잡으면 운세 카드가 열려요.</p><a className="btn btn-hot" href="#/games">게임 하러 가기</a></div>
       )}
 
-      <h2 className="ft-h2">운세 카드 모음</h2>
+      <div className="ft-bar">
+        <h2 className="ft-h2">운세 카드 모음</h2>
+        <label className="ft-switch"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /><span>모든 카드 내용 보기 (미리 보기)</span></label>
+        {all && <input className="ft-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="원귀·카드 이름 찾기" aria-label="운세 카드 찾기" />}
+      </div>
       <ul className="ft-grid">
-        {CARDS.map((c) => {
-          const g = GHOST_BY_CODE[c.code]; const on = !!dex[c.code];
+        {CARDS.filter((c) => !all || !q.trim() || `${GHOST_BY_CODE[c.code].name} ${c.card} ${c.message}`.includes(q.trim())).map((c) => {
+          const g = GHOST_BY_CODE[c.code]; const on = all || !!dex[c.code];
           return (
             <li key={c.code}>
-              <button type="button" className={`ft-mini r-${g.rarity}${on ? '' : ' locked'}`} disabled={!on} onClick={() => setOpen(c.code)} aria-label={on ? `${g.name}의 ${c.card} 보기` : '아직 잠긴 운세 카드'}>
+              <button type="button" className={`ft-mini r-${g.rarity}${on ? '' : ' locked'}`} disabled={!on} onClick={() => setOpen(c.code)} aria-label={on ? `${g.name}의 ${c.card} 보기` : '아직 잠긴 운세 카드'} title={on ? c.message : undefined}>
                 <img src={ghostImg(c.code, true)} alt="" loading="lazy" />
-                <span><small>No.{Number(c.code.slice(1))} · {on ? g.name : '???'}</small><b>{on ? c.card : '잠긴 카드'}</b></span>
+                <span><small>No.{Number(c.code.slice(1))} · {on ? g.name : '???'}{all && !dex[c.code] ? ' · 미리 보기' : ''}</small><b>{on ? c.card : '잠긴 카드'}</b>{all && <em>{c.message}</em>}</span>
               </button>
             </li>
           );
