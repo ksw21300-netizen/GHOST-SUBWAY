@@ -2,84 +2,71 @@ import { useEffect, useRef, useState } from 'react';
 import { SLOT_SYMBOLS } from '../game/engine.js';
 import { sfx } from '../lib/sound.js';
 import { buzz } from '../lib/haptics.js';
-import './SlotMachine.css';
+import './SlotMachine.css'; // 판 위 슬롯·꽝 칸 모양
+import './slot/ghost-slot.css';
+import './slot/slot-modal.css';
 
-// 행운 슬롯: 레버를 당기면 릴 세 개가 차례로 멈춰요. 결과는 엔진(spinSlot)이 정하고, 화면은 그 결과에 맞춰 돌기만 해요.
-export const SLOT_FACE = { talisman: '🧧', ticket: '🎫', dokkaebi: '👹', pouch: '💰', reaper: '💀', miss: '꽝' };
-const KEYS = Object.keys(SLOT_SYMBOLS);
-const STRIP = 18; // 멈추기 전에 지나가는 그림 수
-const STOP_MS = [1100, 1650, 2200];
-const reduce = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-function Reel({ result, spinning, delay, index }) {
-  // 지나가는 그림: 무작위 그림 몇 개 + 마지막에 결과
-  const [strip, setStrip] = useState(() => [KEYS[index % KEYS.length]]);
-  useEffect(() => {
-    if (!result) return;
-    setStrip([...Array.from({ length: STRIP }, (_, i) => KEYS[(i * 7 + index * 3) % KEYS.length]), result]);
-  }, [result, index]);
-  const run = spinning && strip.length > 1;
-  return (
-    <div className="sl-window" aria-hidden="true">
-      <div className={`sl-strip${run ? ' run' : ''}`} style={{ '--n': strip.length - 1, '--ms': `${delay}ms` }}>
-        {strip.map((k, i) => <span key={i} className={`sl-sym s-${k}`}>{SLOT_FACE[k]}</span>)}
-      </div>
-    </div>
-  );
-}
+// 행운 슬롯: 실사 슬롯머신의 레버나 빨간 버튼을 누르면 릴 세 개가 차례로 멈춰요.
+// 결과와 상품은 엔진(spinSlot)이 정하고, 기계(slot/ghost-slot.js)는 그 결과에 맞춰 돌기만 해요.
+const BASE = `${import.meta.env.BASE_URL}slot/`;
+const KEYS = ['talisman', 'ticket', 'dokkaebi', 'pouch', 'reaper']; // slot/symbols.webp 의 그림 순서
+const TABLE = [['pouch', '보물 점수', '셋 +3 · 둘 +1'], ['dokkaebi', '도우미 카드', '셋 2장 · 둘 1장'], ['talisman', '부적', '셋 +5 · 둘 +2'], ['ticket', '승차권', '셋 +6 · 둘 +2'], ['reaper', '저승사자', '둘부터 다가와요']];
+const muted = () => { try { return localStorage.getItem('ghost-subway-muted') === '1'; } catch { return false; } };
+const titleOf = (p) => (p.kind === 'miss' ? '꽝!' : p.kind === 'reaper' ? '앗, 저승사자!' : p.jackpot ? '대박!' : '당첨!');
 
 export default function SlotMachine({ spin, close }) {
-  const [res, setRes] = useState(null);   // { reels, prize }
-  const [stopped, setStopped] = useState(0);
-  const timers = useRef([]);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const [done, setDone] = useState(null);      // { reels, prize }
+  const [spinning, setSpinning] = useState(false);
+  const [broken, setBroken] = useState(false); // 기계를 못 불러오면 버튼으로 결과만 보여 줘요 (게임이 막히지 않게)
+  const box = useRef(null);
+  const spinRef = useRef(spin);
+  useEffect(() => { spinRef.current = spin; });
 
-  const pull = () => {
-    if (res) return;
-    sfx.unlock?.(); sfx.whoosh(); buzz('dice');
-    const r = spin();
-    setRes(r);
-    const fast = reduce();
-    STOP_MS.forEach((ms, i) => {
-      timers.current.push(setTimeout(() => {
-        setStopped(i + 1); sfx.tap();
-        if (i === 2) {
+  useEffect(() => {
+    let api; let off = false; const el = document.createElement('div');
+    box.current.append(el);
+    import('./slot/ghost-slot.js').then(({ mountGhostSlot }) => {
+      if (off) return;
+      api = mountGhostSlot(el, {
+        base: BASE, width: 'min(300px, 40svh)', sound: !muted(),
+        play: () => { setSpinning(true); buzz('dice'); return spinRef.current(); },
+        onDone: (r) => {
           const k = r.prize.kind;
-          if (k === 'reaper') { sfx.bad(); buzz('bad'); } else if (k === 'miss') sfx.miss(); else { sfx.good(); buzz(r.prize.jackpot ? 'caught' : 'hit'); }
-        }
-      }, fast ? 80 * (i + 1) : ms));
-    });
-  };
+          if (k === 'reaper') { sfx.bad(); buzz('bad'); } else if (k === 'miss') sfx.miss(); else buzz(r.prize.jackpot ? 'caught' : 'hit');
+          setDone(r);
+        },
+        onError: () => { if (!off) setBroken(true); },
+      });
+    }).catch(() => { if (!off) setBroken(true); });
+    return () => { off = true; api?.destroy(); el.remove(); };
+  }, []);
 
-  const done = stopped >= 3;
-  const p = res?.prize;
-  const tone = !done ? '' : p.kind === 'reaper' ? 'bad' : p.kind === 'miss' ? 'miss' : p.jackpot ? 'jackpot' : 'win';
+  const plain = () => { sfx.unlock?.(); sfx.whoosh(); const r = spinRef.current(); setSpinning(true); setDone(r); };
+  const p = done?.prize;
   return (
-    <div className="modal-body sl">
+    <div className="modal-body lucky">
       <p className="kicker good">행운 슬롯</p>
-      <h2>{done ? (p.jackpot && p.kind !== 'reaper' ? '대박!' : p.kind === 'miss' ? '꽝!' : p.kind === 'reaper' ? '앗, 저승사자!' : '당첨!') : '레버를 당겨 보세요'}</h2>
-      <div className={`sl-cabinet ${tone}`}>
-        <div className="sl-lights" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ '--i': i }} />)}</div>
-        <div className="sl-reels">
-          {[0, 1, 2].map((i) => <Reel key={i} index={i} result={res?.reels[i]} spinning={!!res} delay={reduce() ? 80 * (i + 1) : STOP_MS[i]} />)}
-        </div>
-        <div className="sl-line" aria-hidden="true" />
-      </div>
-      <p className="sl-result" role="status" aria-live="polite">
-        {done ? p.text : res ? '돌아가는 중…' : '같은 그림 셋이면 대박, 둘이면 상품이에요.'}
-        {done && <span className="sr-only"> (나온 그림: {res.reels.map((k) => SLOT_SYMBOLS[k].name).join(', ')})</span>}
+      <h2>{done ? titleOf(p) : spinning ? '돌아가는 중…' : '레버를 당겨 보세요'}</h2>
+      <div className="lucky-machine" ref={box} hidden={broken} />
+      <p className="lucky-result" role="status" aria-live="polite">
+        {done ? p.text : '같은 그림 셋이면 대박, 둘이면 상품이에요.'}
+        {done && <span className="sr-only"> (나온 그림: {done.reels.map((k) => SLOT_SYMBOLS[k].name).join(', ')})</span>}
       </p>
-      <ul className="sl-table" aria-label="상품표">
-        <li><b>{SLOT_FACE.pouch}</b> 복주머니 <small>셋 보물 +3 · 둘 +1</small></li>
-        <li><b>{SLOT_FACE.dokkaebi}</b> 도깨비 <small>셋 도우미 2장 · 둘 1장</small></li>
-        <li><b>{SLOT_FACE.talisman}</b> 부적 <small>셋 +5 · 둘 +2</small></li>
-        <li><b>{SLOT_FACE.ticket}</b> 승차권 <small>셋 +6 · 둘 +2</small></li>
-        <li className="bad"><b>{SLOT_FACE.reaper}</b> 저승사자 <small>둘 이상이면 다가와요</small></li>
-      </ul>
-      <div className="modal-actions">
-        {!res && <button type="button" className="btn btn-hot btn-big" onClick={pull}>레버 당기기</button>}
-        {done && <button type="button" className="btn btn-hot" onClick={close}>판으로 돌아가기</button>}
-      </div>
+      {done ? (
+        <div className="modal-actions"><button type="button" className="btn btn-hot" onClick={close}>판으로 돌아가기</button></div>
+      ) : (
+        <>
+          {broken && <div className="modal-actions"><button type="button" className="btn btn-hot btn-big" onClick={plain}>레버 당기기</button></div>}
+          <ul className="lucky-table" aria-label="상품표">
+            {TABLE.map(([k, name, text]) => (
+              <li key={k} className={k === 'reaper' ? 'bad' : undefined}>
+                <i aria-hidden="true" style={{ backgroundImage: `url("${BASE}symbols.webp")`, backgroundPosition: `${KEYS.indexOf(k) * 20}% 0` }} />
+                <span>{name}<small>{text}</small></span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }

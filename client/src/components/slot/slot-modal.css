@@ -1,0 +1,12 @@
+/* ═══ 실사 행운 슬롯 창 (기계 모양은 ghost-slot.css) ═══ */
+.lucky { text-align: center; gap: 8px; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.lucky > * { width: 100%; min-width: 0; }
+.lucky-machine { min-height: calc(min(300px, 40svh) * 1.34); }
+.lucky-machine[hidden] { display: none; }
+.lucky-result { min-height: 1.6em; margin: 4px 0; font-weight: 700; font-size: 1.05rem; color: #fff; }
+.lucky-table { list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 6px; max-width: 480px; word-break: keep-all; text-align: left; }
+.lucky-table li { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 10px; background: rgba(255,255,255,.07); color: #f4e9ff; font-size: .9rem; line-height: 1.25; }
+.lucky-table li i { flex: none; width: 34px; height: 34px; background-size: 600% 100%; }
+.lucky-table li small { display: block; color: #c9b6ef; font-size: .8rem; }
+.lucky-table li.bad small { color: #ffc58f; }
+
