@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import { newGame } from '../game/engine.js';
 import { PERSONAS } from '../game/yut.js';
+import { setBonusOf } from './sets.js';
 import { api, apiUrl, getToken } from '../api/client.js';
 
 const KEY = 'ghost-subway-save-v1'; // 서비스 이름(Ghost Subway)에 맞춘 저장 공간. 저장 형식을 크게 바꾸면 -v2 처럼 숫자를 올려요.
@@ -18,7 +19,8 @@ export function getState() { return state; }
 export function setState(fn) { state = typeof fn === 'function' ? fn(state) : { ...state, ...fn }; save(); subs.forEach((f) => f()); }
 export function useStore(sel = (s) => s) { return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => sel(state)); }
 
-export function startGame(opts) { setState((s) => ({ ...s, game: newGame(opts) })); }
+// 새 판: 도감 세트를 하나라도 다 모았으면 부적 +3으로 시작해요
+export function startGame(opts = {}) { setState((s) => ({ ...s, game: newGame({ ...opts, setBonus: setBonusOf(s.dex) }) })); }
 export function setGame(game) {
   setState((s) => {
     const dex = { ...s.dex };

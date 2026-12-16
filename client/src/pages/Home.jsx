@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import InstallButton from '../components/InstallButton.jsx';
 import HomeTheater from '../components/HomeTheater.jsx';
 import GHOSTS from '../data/ghosts.json';
-import { TILES, gridPos } from '../game/board.js';
+import { TILES, getBoard } from '../game/board.js';
+import Board, { B } from '../components/Board.jsx';
 import Embers from '../components/Embers.jsx';
 import GhostCard, { RLABEL } from '../components/GhostCard.jsx';
 import GhostDetail from '../components/GhostDetail.jsx';
@@ -154,21 +155,20 @@ const STEPS = [
   { c: 'var(--fire)', t: '부적을 던져라', d: '화면 아래 부적을 귀신 쪽으로 휙 밀어 던지세요. 맞히면 결계가 쳐지고, 결계가 닫히면 포획!', i: <svg viewBox="0 0 72 112" width="40" height="54" aria-hidden="true"><rect x="6" y="6" width="60" height="100" rx="3" fill="none" stroke="currentColor" strokeWidth="5" /><path d="M20 24 H52 M36 16 V100 M22 60 H50" stroke="currentColor" strokeWidth="5" /></svg> },
 ];
 
+// 메인의 보드판 미리 보기: 게임과 똑같은 실사 보드판(2호선 판)을 비스듬히 눕혀 보여 줘요
 function MiniBoard() {
+  const ref = useRef(null);
+  const [box, setBox] = useState({ w: 600, h: 520 });
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return undefined;
+    const f = () => setBox({ w: el.clientWidth, h: el.clientHeight });
+    f(); const ro = new ResizeObserver(f); ro.observe(el); return () => ro.disconnect();
+  }, []);
+  const sc = (Math.min(box.w, box.h * 1.25) / B) * 0.92;
   return (
-    <div className="preview-board" aria-hidden="true">
-      <div style={{ position: 'absolute', inset: 0, display: 'grid', gridTemplateColumns: 'repeat(14, 1fr)', gridTemplateRows: 'repeat(14, 1fr)', gap: 3, padding: 6, borderRadius: 14, background: 'linear-gradient(135deg,#5b1fd6,#3a0f9c)', boxShadow: '0 0 0 4px #ff2e88, 0 0 80px rgba(255,46,136,.6)' }}>
-        {TILES.map((t, i) => {
-          const p = gridPos(i);
-          const bg = t.ghost ? undefined : { start: '#ff2e88', hell: '#ff3d1f', shrine: '#00d68f', lasttrain: '#00e7ff', trap: '#ff3d1f', back: '#ff3d1f', hellgo: '#ff3d1f', helper: '#00e7ff', omen: '#ffcc00', rest: '#00d68f' }[t.type];
-          return (
-            <div key={i} style={{ gridRow: p.r, gridColumn: p.c, borderRadius: 4, overflow: 'hidden', background: bg, boxShadow: t.ghost ? `0 0 0 2px ${t.rarity === 'legend' ? '#ffcc00' : t.rarity === 'rare' ? '#ff2e88' : '#00e7ff'} inset` : 'none' }}>
-              {t.ghost && <img src={ghostImg(t.ghost, true)} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
-            </div>
-          );
-        })}
-        <div style={{ gridRow: '2 / 14', gridColumn: '2 / 14', display: 'grid', placeItems: 'center', fontFamily: 'var(--serif)', fontSize: 'clamp(28px, 6vw, 54px)', textAlign: 'center', textShadow: '-2px 0 #ff2e88, 2px 0 #00e7ff', lineHeight: 1 }}>Ghost<br />Subway</div>
-      </div>
+    <div className="preview-board3d" ref={ref} aria-hidden="true">
+      <Board board={getBoard('2')} bossLive pos={0} dir={1} reaper={26} tilt={26}
+        transform={`translate3d(${box.w / 2 - B / 2}px, ${box.h / 2 - B / 2}px, 0) rotateX(26deg) scale(${sc})`} origin={`${B / 2}px ${B / 2}px`} />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { makeEncounter, newGame } from '../game/engine.js';
 import { GHOST_BY_CODE } from '../game/board.js';
 import ArHunt from '../components/ArHunt.jsx';
 import Dice3D from '../components/Dice3D.jsx';
+import { banter } from '../lib/banter.js';
 import { GameTop, HauntSheet, NewGameButton, Review, resumedLog, summarize } from '../components/GameBits.jsx';
 import { clearSave, loadSave, writeSave } from '../lib/saves.js';
 import { ghostImg } from '../lib/route.js';
@@ -54,6 +55,10 @@ export default function Ladder() {
   const [haunt, setHaunt] = useState(saved?.haunt ?? null); const [hunt, setHunt] = useState(null);
   const [fortune, setFortune] = useState(null); // 포획하면 보여 줄 오늘의 운세 (원귀 코드)
   const gRef = useRef(g); gRef.current = g;
+  const [bubble, setBubble] = useState(null); // AI 강아지 말풍선 { id, text }
+  const bubbleT = useRef(0);
+  const talk = (p, kind) => { const t = p?.ai && banter(p.ai, kind); if (!t) return; clearTimeout(bubbleT.current); setBubble({ id: p.id, text: t }); bubbleT.current = setTimeout(() => setBubble(null), 3200); };
+  const human = (gg, i = gg?.turn) => !!gg && !gg.players[i].ai;
 
   // 판이 바뀔 때마다 저장, 끝나면 지워요
   useEffect(() => {
@@ -67,6 +72,7 @@ export default function Ladder() {
   async function moveVisual(pi, ev) {
     for (const n of ev.path || []) { setShown((s) => s.map((v, i) => (i === pi ? n : v))); sfx.step(); await sleep(190); }
     if (ev.ladder) { sfx.good(); buzz('hit'); await sleep(250); setShown((s) => s.map((v, i) => (i === pi ? ev.ladder[1] : v))); await sleep(600); }
+    if (ev.blocked || ev.orb) { sfx.good(); buzz('hit'); }
     if (ev.serpent) { sfx.bad(); buzz('bad'); await sleep(250); setShown((s) => s.map((v, i) => (i === pi ? ev.serpent[1] : v))); await sleep(600); }
     setShown((s) => s.map((v, i) => (i === pi ? ev.to : v)));
   }
@@ -78,26 +84,28 @@ export default function Ladder() {
     await moveVisual(pi, r.ev);
     let ng = r.game;
     if (r.ev.ghost && !r.ev.win) {
-      if (pi === 0) { setG(ng); buzz('appear'); sfx.apparition(); setHaunt({ code: r.ev.ghost, sq: r.ev.to }); return 'wait'; }
+      if (human(cur, pi)) { setG(ng); buzz('appear'); sfx.apparition(); setHaunt({ code: r.ev.ghost, sq: r.ev.to }); return 'wait'; }
       const ok = Math.random() < aiCatchChance[GHOST_BY_CODE[r.ev.ghost].rarity];
       const rr = L.resolveGhost(ng, ok); ng = rr.game; if (rr.ev) await moveVisual(pi, { path: [], ...rr.ev });
-    }
+      talk(cur.players[pi], ok ? 'rivalCatch' : 'rivalMiss');
+    } else if (!human(cur, pi)) talk(cur.players[pi], r.ev.ladder ? 'ladder' : r.ev.serpent ? 'serpent' : '');
     setG(L.nextTurn(ng));
     return 'next';
   }
 
-  async function myRoll() { if (busy || !g || g.turn !== 0 || g.winner) return; sfx.unlock(); setBusy(true); const s = await turnFor(0); if (s !== 'wait') setBusy(false); }
+  async function myRoll() { if (busy || !g || !human(g) || g.winner) return; sfx.unlock(); setBusy(true); const s = await turnFor(g.turn); if (s !== 'wait') setBusy(false); }
 
   async function afterHaunt(caught) {
     const { code } = haunt; setHaunt(null); setHunt(null);
     if (caught) { setState((s) => ({ ...s, dex: { ...s.dex, [code]: (s.dex[code] || 0) + 1 } })); reportCatch(code, gRef.current.stations?.[haunt.sq] ? `${gRef.current.stations[haunt.sq]}역` : '이무기 사다리'); addFortune(code); setFortune(code); }
     const rr = L.resolveGhost(gRef.current, caught);
-    if (rr.ev) await moveVisual(0, { path: [], ...rr.ev });
+    if (rr.ev) await moveVisual(gRef.current.turn, { path: [], ...rr.ev });
+    const ai = gRef.current.players.find((p) => p.ai); if (ai) talk(ai, caught ? 'myCatch' : 'myMiss');
     setG(L.nextTurn(rr.game)); setBusy(false);
   }
 
   useEffect(() => {
-    if (!g || g.winner || g.turn === 0 || haunt || fortune) return;
+    if (!g || g.winner || human(g) || haunt || fortune) return;
     let alive = true;
     (async () => { setBusy(true); await sleep(700); if (alive) { await turnFor(gRef.current.turn); setBusy(false); } })();
     return () => { alive = false; };
@@ -118,12 +126,21 @@ export default function Ladder() {
               </button>
             ))}
           </div>
+          <h2 className="picker-h2">친구와 대결 <small>한 휴대폰을 번갈아 잡고 굴려요</small></h2>
+          <div className="picker-grid">
+            {[1, 2, 3].map((n) => (
+              <button key={n} type="button" className="persona" style={{ '--pc': L.FRIEND_COLORS[n - 1] }} onClick={() => start(Array(n).fill('friend'))}>
+                <b>친구 {n + 1}인</b><small>나 + 친구 {n}명</small><span>원귀도 각자 AR로 잡아요</span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     );
   }
 
-  const myTurn = g.turn === 0 && !g.winner;
+  const myTurn = human(g) && !g.winner;
+  const cur = g.players[g.turn];
   return (
     <div className="play">
       <GameTop title="이무기 사다리">{g.players.slice(1).map((p) => <span key={p.id} className="chip"><b style={{ color: p.color }}>{p.name}</b></span>)}</GameTop>
@@ -132,7 +149,8 @@ export default function Ladder() {
           {Array.from({ length: 100 }, (_, k) => {
             const n = 100 - k; const c = L.cell(n); const gc = g.ghosts[n];
             return (
-              <div key={n} className={`lcell${(c.row + c.col) % 2 ? ' alt' : ''}${L.LADDERS[n] ? ' up' : ''}${L.SERPENTS[n] ? ' down' : ''}`} style={{ gridRow: c.row + 1, gridColumn: c.col + 1 }}>
+              <div key={n} className={`lcell${(c.row + c.col) % 2 ? ' alt' : ''}${L.LADDERS[n] ? ' up' : ''}${L.SERPENTS[n] ? ' down' : ''}${L.ORB_SQ.includes(n) ? ' orb' : ''}`} style={{ gridRow: c.row + 1, gridColumn: c.col + 1 }} title={L.ORB_SQ.includes(n) ? '승천 구슬: 다음 이무기 한 번을 막아 줘요' : undefined}>
+                {L.ORB_SQ.includes(n) && <i className="orb-gem" aria-label="승천 구슬 칸" />}
                 {gc && <img src={ghostImg(gc, true)} alt={`${GHOST_BY_CODE[gc].name} 칸${g.stations?.[n] ? ` (${g.stations[n]}역)` : ''}`} title={g.stations?.[n] ? `${g.stations[n]}역 · ${GHOST_BY_CODE[gc].name}` : GHOST_BY_CODE[gc].name} className={`r-${GHOST_BY_CODE[gc].rarity}`} />}
                 <span>{n}</span>
               </div>
@@ -143,10 +161,11 @@ export default function Ladder() {
           {diceOn && <Dice3D dice={dice} spinKey={spinKey} showSum={false} />}
         </div>
         <aside className="yut-side">
-          <button type="button" className="btn btn-hot btn-big" onClick={myRoll} disabled={!myTurn || busy}>{myTurn ? '주사위 굴리기' : `${g.players[g.turn].name}의 차례…`}</button>
+          <button type="button" className="btn btn-hot btn-big" onClick={myRoll} disabled={!myTurn || busy}>{myTurn ? (cur.id === 'me' ? '주사위 굴리기' : `${cur.name} 차례 · 주사위 굴리기`) : `${cur.name}의 차례…`}</button>
           {g.players.map((p, i) => (
             <div key={p.id} className={`yplayer${g.turn === i ? ' on' : ''}`} style={{ '--pc': p.color }}>
-              <b><Puppy head breed={breedOf(p)} color={p.color} size={30} />{p.name}</b><small>{p.title || '퇴치단원'} · {BREEDS[breedOf(p)].name} 말</small><span>{p.pos}칸 · 원귀 {p.ghosts.length}</span>
+              <b><Puppy head breed={breedOf(p)} color={p.color} size={30} />{p.name}</b><small>{p.title || '퇴치단원'} · {BREEDS[breedOf(p)].name} 말</small><span>{p.pos}칸 · 원귀 {p.ghosts.length}{p.orb ? ' · 🔮 승천 구슬' : ''}</span>
+              {bubble?.id === p.id && <p className="say-bubble" role="status">{bubble.text}</p>}
             </div>
           ))}
           {!g.winner && <NewGameButton onConfirm={reset} disabled={busy} />}

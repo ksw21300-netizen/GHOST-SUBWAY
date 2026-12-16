@@ -208,7 +208,7 @@ export default function ArHunt({ encounter, onDone }) {
             <div className="modal-body" style={{ textAlign: 'center', justifyItems: 'center' }}>
               <p className="kicker bad">원귀의 기척</p>
               <h2>{g.name}</h2>
-              <p style={{ color: 'var(--muted)', lineHeight: 1.6 }}>카메라와 움직임 센서를 켜고 주변을 둘러보세요. 귀신이 시야에 들어오면 휴대폰이 떨려요. 부적 {encounter.throws}장, 결계 {encounter.hits}겹이 필요해요.{encounter.preset ? ' 도깨비 친구가 결계 한 겹을 먼저 쳐 뒀어요.' : ''}{encounter.mudang ? ' 무녀 덕분에 부적이 2장 더 있어요.' : ''}</p>
+              <p style={{ color: 'var(--muted)', lineHeight: 1.6 }}>카메라와 움직임 센서를 켜고 주변을 둘러보세요. 귀신이 시야에 들어오면 휴대폰이 떨려요. 부적 {encounter.throws}장, 결계 {encounter.hits}겹이 필요해요.{encounter.dokkaebi ? ' 도깨비 친구가 결계 한 겹을 먼저 쳐 뒀어요.' : ''}{encounter.gold ? ' 금부적이 결계 한 겹을 먼저 쳐 뒀어요.' : ''}{encounter.mudang ? ' 무녀 덕분에 부적이 2장 더 있어요.' : ''}{encounter.thunder ? ' 번개부적 덕분에 부적이 1장 더 있어요.' : ''}</p>
               <button type="button" className="btn btn-hot btn-big" onClick={begin}>카메라 켜고 찾기</button>
             </div>
           </div>

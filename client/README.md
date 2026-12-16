@@ -1,5 +1,7 @@
 # Ghost Subway (고스트 서브웨이) · 화면 (client/)
 
+> 12월 16일 (9): 화면마다 실사 배경(`App.jsx` 의 `SCENES`, `src/scenes.css`). 재미 장치: 콤보(`engine.comboMult`), 보름달(`MOON`), 금부적·번개부적(`SHOP.gold/thunder`, `game.charms`), 도감 세트(`lib/sets.js`), 말풍선(`lib/banter.js`), 사다리 친구 대결(`cfg` 에 'friend')·승천 구슬(`ORB_SQ`). 윷판은 여자 귀신만(`network.FEMALE_GHOSTS`). 메인 보드판 미리 보기는 실제 `Board` 컴포넌트.
+>
 > 12월 16일 (8): 실사 보드판(`src/boards.css`, `src/assets/boards/` 그림 5장: 마블 가운데 나전칠기·자단목·부적·윷판 비단·이무기 밤하늘). 부적은 `Icons.jsx` 의 `Talisman`(실사 그림 + 금빛 기운). 사다리 판은 높이를 따로 정해(--lb) 아래 버튼을 덮지 않게 고쳤어요.
 >
 > 12월 16일 (7): 급행열차(`express` 칸), 환승 갈아타기(`engine.transfer`), 종점 보스(`tile.boss`, `RULES.boss`), 퇴마 점수(`game.points`, `RULES.points`)와 상점(`engine.buy`, `SHOP`), 오늘의 임무(`lib/missions.js`, store `missions`), 노선 정복 배지(store `badges`)를 넣었어요. Play 의 `setGame` 은 게임 기록에서 새 일을 찾아 임무를 채우고 보상을 더해요.

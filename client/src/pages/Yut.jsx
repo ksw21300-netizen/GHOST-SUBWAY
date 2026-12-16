@@ -3,6 +3,7 @@ import * as Y from '../game/yut.js';
 import { makeEncounter, newGame } from '../game/engine.js';
 import { GHOST_BY_CODE } from '../game/board.js';
 import ArHunt from '../components/ArHunt.jsx';
+import { banter } from '../lib/banter.js';
 import { GameTop, HauntSheet, NewGameButton, Review, resumedLog, summarize } from '../components/GameBits.jsx';
 import { clearSave, loadSave, writeSave } from '../lib/saves.js';
 import { ghostImg } from '../lib/route.js';
@@ -45,6 +46,9 @@ export default function Yut() {
     if (!g) return;
     if (g.winner) clearSave('yut'); else writeSave('yut', { ai, g, haunt });
   }, [ai, g, haunt]);
+  const [bubble, setBubble] = useState(null); // AI 강아지 말풍선
+  const bubbleT = useRef(0);
+  const talk = (kind) => { const p = gRef.current?.players[1]; const t = p?.ai && banter(p.ai, kind); if (!t) return; clearTimeout(bubbleT.current); setBubble(t); bubbleT.current = setTimeout(() => setBubble(null), 3200); };
   const reset = () => { clearSave('yut'); setG(null); setHaunt(null); setHunt(null); setToss(null); };
 
   const start = (a) => { setAi(a); setG(Y.newYut({ ai: a })); setSel(0); setHaunt(null); };
@@ -79,6 +83,7 @@ export default function Yut() {
 
   function afterHaunt(caught) {
     const node = haunt.node; const code = haunt.code; setHaunt(null); setHunt(null);
+    talk(caught ? 'myCatch' : 'myMiss');
     if (caught) { setState((s) => ({ ...s, dex: { ...s.dex, [code]: (s.dex[code] || 0) + 1 } })); reportCatch(code, gRef.current.stations?.[node] ? `${gRef.current.stations[node]}역` : `윷판 ${NODE_NAME[node] || node}`); addFortune(code); setFortune(code); }
     const ng = Y.resolveHaunt(gRef.current, node, caught);
     setG(Y.endTurnIfDone(ng));
@@ -94,7 +99,7 @@ export default function Yut() {
       await sleep(600);
       while (alive && cur.canThrow && !cur.winner) {
         setSpin(true); sfx.dice(); await sleep(600); setSpin(false);
-        const r = Y.doThrow(cur); cur = r.game; setToss(r.throw); setG(cur); await sleep(500);
+        const r = Y.doThrow(cur); cur = r.game; setToss(r.throw); setG(cur); if (r.throw?.again) talk('yut'); await sleep(500);
       }
       while (alive && cur.pending.length && !cur.winner) {
         const c = Y.aiChoose(cur);
@@ -102,10 +107,10 @@ export default function Yut() {
         const r = Y.move(cur, c.pi, c.piece);
         await animate(r, 1);
         cur = r.game;
-        if (r.events.includes('capture')) { buzz('bad'); sfx.bad(); }
+        if (r.events.includes('capture')) { buzz('bad'); sfx.bad(); talk('capture'); }
         if (r.events.includes('haunt') && !r.events.includes('win')) {
           const code = cur.haunts[r.end]; const ok = Math.random() < Y.aiCatchChance[GHOST_BY_CODE[code].rarity];
-          cur = Y.resolveHaunt(cur, r.end, ok);
+          cur = Y.resolveHaunt(cur, r.end, ok); talk(ok ? 'rivalCatch' : 'rivalMiss');
         }
         setG(cur); await sleep(350);
         while (alive && cur.canThrow && !cur.winner) {
@@ -191,6 +196,7 @@ export default function Yut() {
             <div key={p.id} className={`yplayer${g.turn === i ? ' on' : ''}`} style={{ '--pc': p.color }}>
               <b><Puppy head breed={breedOf(p)} color={p.color} size={30} />{p.name}</b><small>{p.title || '퇴치단원'} · {BREEDS[breedOf(p)].name} 말</small>
               <span>대기 {off(p)} · 골인 {home(p)} · 원귀 {p.ghosts.length}</span>
+              {i === 1 && bubble && <p className="say-bubble" role="status">{bubble}</p>}
             </div>
           ))}
           {!g.winner && <NewGameButton onConfirm={reset} disabled={busy} />}

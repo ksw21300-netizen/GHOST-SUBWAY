@@ -28,7 +28,14 @@ export const SHOP = {
   talisman: { name: '부적 1장', cost: 15 },
   slot: { name: '행운 슬롯 한 번', cost: 30 },
   helper: { name: '도우미 카드 1장', cost: 40 },
+  gold: { name: '금부적', cost: 35 },
+  thunder: { name: '번개부적', cost: 25 },
 };
+
+// 콤보: 연달아 잡을수록 퇴마 점수가 늘어요 (2연속 1.5배, 3연속부터 2배)
+export const comboMult = (n) => (n >= 3 ? 2 : n === 2 ? 1.5 : 1);
+// 보름달 밤: 10턴마다 3턴 동안 떠요. 그동안 원귀 칸에 전설 원귀가 자주 나와요
+export const MOON = { every: 10, turns: 3, legendChance: 0.35 };
 
 export const HELPERS = {
   mudang: { name: '무녀', desc: '포획 때 부적을 두 장 더 던질 수 있어요' },
@@ -68,9 +75,9 @@ export const myScore = (s) => score(s.caught) + (s.bonus || 0);
 export const rivalScore = (s) => (s.rival ? score(s.rival.caught) + (s.rival.bonus || 0) : 0);
 export const score = (caught = {}) => Object.entries(caught).reduce((a, [c, n]) => a + (RIVAL.pts[GHOST_BY_CODE[c]?.rarity] || 1) * n, 0);
 
-export function newGame({ persona = 'aggressive', rival = true, line = ALL, picked = false } = {}) {
+export function newGame({ persona = 'aggressive', rival = true, line = ALL, picked = false, setBonus = 0 } = {}) {
   const b = boardOf({ line });
-  return { picked, line: b.id, goal: b.goal, bonus: 0, points: 0, bosses: {}, slot: false, pos: START, tickets: RULES.tickets, talismans: RULES.talismans, helpers: [], caught: {}, laps: 0, turn: 0,
+  return { picked, line: b.id, goal: b.goal, bonus: 0, points: 0, bosses: {}, slot: false, combo: 0, moon: 0, charms: { gold: 0, thunder: 0 }, setBonus, pos: START, tickets: RULES.tickets, talismans: RULES.talismans + setBonus, helpers: [], caught: {}, laps: 0, turn: 0,
     hell: 0, skip: 0, lastTrain: false, encounter: null, pendingTrap: false, log: [],
     dir: 1, reaper: RULES.reaperStart,
     rival: rival ? { persona, pos: RIVAL.start, caught: {}, skip: 0, bonus: 0 } : null, taken: {}, over: null };
@@ -150,10 +157,14 @@ export function makeEncounter(code, tileIndex, s) {
   const boss = isBossTile(s, tileIndex) && tilesOf(s)[tileIndex].ghost === code;
   const r = boss ? RULES.boss : RULES.catch[g.rarity];
   const bonus = s.helpers.includes('mudang') ? 2 : 0;
-  const head = s.helpers.includes('dokkaebi') && r.hits > 1 ? 1 : 0;
+  const head0 = s.helpers.includes('dokkaebi') && r.hits > 1 ? 1 : 0;
+  // 금부적: 첫 결계를 두 겹으로 (결계가 한 겹 남을 때까지만). 번개부적: 부적 한 장 더
+  const gold = (s.charms?.gold || 0) > 0 && r.hits - head0 > 1;
+  const head = head0 + (gold ? 1 : 0);
+  const thunder = (s.charms?.thunder || 0) > 0;
   // 부적이 모자라도 최소 한 장은 던질 수 있어요
-  const throws = Math.max(1, Math.min(r.throws, s.talismans)) + bonus;
-  return { code, tile: tileIndex, rarity: g.rarity, hits: r.hits, preset: head, throws, mudang: bonus > 0, dokkaebi: head > 0, boss };
+  const throws = Math.max(1, Math.min(r.throws, s.talismans)) + bonus + (thunder ? 1 : 0);
+  return { code, tile: tileIndex, rarity: g.rarity, hits: r.hits, preset: head, throws, mudang: bonus > 0, dokkaebi: head0 > 0, gold, thunder, boss };
 }
 
 // 칸에 도착했을 때
@@ -167,6 +178,12 @@ export function land(s, idx, rng = Math.random) {
       if (!gone && isBossTile(st, idx)) {
         st.encounter = makeEncounter(t.ghost, idx, st);
         return push(st, { ...ev, text: `종점 ${t.name}역의 보스 원귀 ${GHOST_BY_CODE[t.ghost].name} 출현! 결계 ${RULES.boss.hits}겹이 필요해요.`, ghost: t.ghost, boss: true });
+      }
+      const legends = (st.moon || 0) > 0 ? boardOf(s).wanderers.filter((c) => GHOST_BY_CODE[c].rarity === 'legend') : [];
+      if (legends.length && rng() < MOON.legendChance) {
+        const code = legends[Math.floor(rng() * legends.length)];
+        st.encounter = makeEncounter(code, idx, st);
+        return push(st, { ...ev, text: `보름달 아래 ${t.name}역에 전설의 ${GHOST_BY_CODE[code].name} 출현!`, ghost: code, moonLegend: true });
       }
       const code = gone || rng() < RULES.wanderChance ? wander(s, rng) : t.ghost;
       st.encounter = makeEncounter(code, idx, st);
@@ -281,7 +298,8 @@ export function rideShortcut(s, rng = Math.random, opts = {}) {
 export function takeTurn(s, rng = Math.random, dice = rollDice(rng), opts = {}) {
   const chk = canRoll(s);
   if (!chk.ok) throw new Error(chk.why);
-  let st = { ...s, tickets: s.tickets - 1, turn: s.turn + 1 };
+  let st = { ...s, tickets: s.tickets - 1, turn: s.turn + 1, moon: Math.max(0, (s.moon || 0) - 1) };
+  if (st.turn % MOON.every === 0) st = push({ ...st, moon: MOON.turns }, { text: `보름달이 떴어요! ${MOON.turns}턴 동안 전설 원귀가 자주 나타나요.`, moon: true });
   const [a, b] = dice; const doubles = a === b;
   const withReaper = (out) => {
     const r = moveReaper(out.state, rng, opts);
@@ -341,21 +359,23 @@ export function finishEncounter(s, { hits, used }) {
   const e = s.encounter;
   if (!e) return s;
   const ok = hits + (e.preset || 0) >= e.hits;
-  const spent = Math.max(0, used - (e.mudang ? 2 : 0));
+  const spent = Math.max(0, used - (e.mudang ? 2 : 0) - (e.thunder ? 1 : 0));
   let st = { ...s, encounter: null, talismans: Math.max(0, s.talismans - spent) };
   if (e.mudang) st = spendHelper(st, 'mudang');
+  if (e.gold || e.thunder) st = { ...st, charms: { gold: (st.charms?.gold || 0) - (e.gold ? 1 : 0), thunder: (st.charms?.thunder || 0) - (e.thunder ? 1 : 0) } };
   if (e.dokkaebi) st = spendHelper(st, 'dokkaebi');
   const g = GHOST_BY_CODE[e.code];
   if (ok) {
     const reward = e.boss ? RULES.boss.reward : RULES.catch[e.rarity].reward;
-    const pts = e.boss ? RULES.points.boss : RULES.points[e.rarity];
-    st = { ...st, caught: { ...st.caught, [e.code]: (st.caught[e.code] || 0) + 1 }, talismans: st.talismans + reward, points: (st.points || 0) + pts };
+    const combo = (st.combo || 0) + 1; const mult = comboMult(combo);
+    const pts = Math.round((e.boss ? RULES.points.boss : RULES.points[e.rarity]) * mult);
+    st = { ...st, combo, caught: { ...st.caught, [e.code]: (st.caught[e.code] || 0) + 1 }, talismans: st.talismans + reward, points: (st.points || 0) + pts };
     if (e.boss) st = { ...st, bonus: (st.bonus || 0) + RULES.boss.treasure - (RIVAL.pts[e.rarity] || 1), bosses: { ...(st.bosses || {}), [lineOf(st)]: 'me' } };
-    return checkOver(push(st, { text: e.boss ? `종점 보스 ${g.name} 퇴치! 보물 ${RULES.boss.treasure}점 · 퇴마 점수 +${pts} · 부적 +${reward}` : `${g.name} 포획! 퇴마 점수 +${pts} · 부적 +${reward}`, good: true, ghost: e.code, caught: true, rarity: e.rarity, boss: !!e.boss, points: pts }));
+    return checkOver(push(st, { text: e.boss ? `종점 보스 ${g.name} 퇴치! 보물 ${RULES.boss.treasure}점 · 퇴마 점수 +${pts}${mult > 1 ? ` (${combo}연속 콤보 ×${mult})` : ''} · 부적 +${reward}` : `${g.name} 포획! 퇴마 점수 +${pts}${mult > 1 ? ` (${combo}연속 콤보 ×${mult})` : ''} · 부적 +${reward}`, good: true, ghost: e.code, caught: true, rarity: e.rarity, boss: !!e.boss, points: pts, combo }));
   }
-  return push(st, { text: `${jo(g.name, '이/가')} 달아났어요.`, good: false, ghost: e.code });
+  return push({ ...st, combo: 0 }, { text: `${jo(g.name, '이/가')} 달아났어요.${(s.combo || 0) > 1 ? ' 콤보가 끊겼어요.' : ''}`, good: false, ghost: e.code });
 }
-export function skipEncounter(s) { return s.encounter ? push({ ...s, encounter: null }, { text: '귀신을 그냥 보냈어요.' }) : s; }
+export function skipEncounter(s) { return s.encounter ? push({ ...s, encounter: null, combo: 0 }, { text: '귀신을 그냥 보냈어요.' }) : s; }
 
 // 부적이 바닥나면 본부에서 기본 부적을 다시 받을 수 있게 (막힘 방지)
 export function ensurePlayable(s) {
@@ -434,6 +454,7 @@ export function buy(s, key, rng = Math.random) {
   if (key === 'talisman') st = { ...st, talismans: st.talismans + 1 };
   if (key === 'helper') st = giveHelper(st, rng);
   if (key === 'slot') st = { ...st, slot: true };
+  if (key === 'gold' || key === 'thunder') st = { ...st, charms: { gold: st.charms?.gold || 0, thunder: st.charms?.thunder || 0, [key]: (st.charms?.[key] || 0) + 1 } };
   const extra = key === 'helper' ? ` (${HELPERS[st.helpers[st.helpers.length - 1]].name})` : '';
   return push(st, { text: `상점에서 ${item.name}${extra}을(를) 샀어요. 퇴마 점수 -${item.cost}`, good: true, shop: key });
 }

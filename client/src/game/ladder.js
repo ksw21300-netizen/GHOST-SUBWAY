@@ -10,6 +10,10 @@ export const SERPENTS = { 27: 5, 40: 3, 43: 18, 54: 31, 66: 45, 76: 58, 89: 53, 
 // 원귀 칸 14곳 (예전 9곳보다 많아요). 서울 전 노선의 역에서 골라요: 전설 3·희귀 5·보통 6
 export const GHOST_SQ = [7, 9, 17, 23, 29, 36, 47, 52, 58, 68, 71, 79, 84, 95];
 export const BONUS = 3;          // 원귀를 잡으면 앞으로 3칸
+// 승천 구슬 칸: 밟으면 구슬을 얻고, 다음에 이무기에게 물려도 한 번은 미끄러지지 않아요
+export const ORB_SQ = [11, 38, 60, 86];
+// 친구와 대결 (한 휴대폰을 번갈아): 친구 말 색
+export const FRIEND_COLORS = ['#ffcc00', '#00e7ff', '#00d68f'];
 
 // 칸 번호 → 격자 위치 (1은 왼쪽 아래, 지그재그)
 export function cell(n) {
@@ -25,8 +29,12 @@ export function newLadder({ ais = ['careful'], rng = Math.random } = {}) {
   picks.sort((a, b) => order[a.rarity] - order[b.rarity] || rng() - 0.5);
   const ghosts = {}; const stations = {};
   GHOST_SQ.forEach((sq, i) => { ghosts[sq] = picks[i].code; stations[sq] = picks[i].name; });
-  const players = [{ id: 'me', name: '나', color: '#ff2e88', ai: null, pos: 0, ghosts: [] },
-    ...ais.map((a, i) => ({ id: `cpu${i}`, name: PERSONAS[a].name, title: PERSONAS[a].title, color: PERSONAS[a].color, ai: a, pos: 0, ghosts: [] }))];
+  // ais 칸이 'friend' 면 사람 친구 (한 휴대폰을 번갈아 써요), 그 밖에는 AI 퇴마사
+  let f = 0;
+  const players = [{ id: 'me', name: '나', color: '#ff2e88', ai: null, pos: 0, ghosts: [], orb: false },
+    ...ais.map((a, i) => (a === 'friend'
+      ? { id: `p${i + 2}`, name: `친구 ${f + 1}`, title: '퇴치단원', color: FRIEND_COLORS[f % 3], ai: null, friend: f++, pos: 0, ghosts: [], orb: false }
+      : { id: `cpu${i}`, name: PERSONAS[a].name, title: PERSONAS[a].title, color: PERSONAS[a].color, ai: a, pos: 0, ghosts: [], orb: false }))];
   return { players, turn: 0, ghosts, stations, winner: null, log: [], lastRoll: null, round: 1 };
 }
 const push = (g, text, extra = {}) => ({ ...g, log: [{ text, ...extra }, ...g.log].slice(0, 80) });
@@ -41,10 +49,13 @@ export function roll(g, rng = Math.random, forced) {
   if (to > SIZE) to = SIZE - (to - SIZE);
   let ng = push({ ...g, lastRoll: d }, `${pl.name}: ${d}`, { who: pl.id });
   const ev = { roll: d, path, from: pl.pos, landed: to, to };
+  let orb = !!pl.orb;
   if (LADDERS[to]) { ev.ladder = [to, LADDERS[to]]; ev.to = LADDERS[to]; ng = push(ng, `${jo(pl.name, '이/가')} 승천 사다리를 타고 ${to} → ${ev.to}`, { who: pl.id, good: true }); }
+  else if (SERPENTS[to] && orb) { orb = false; ev.blocked = true; ng = push(ng, `${pl.name}의 승천 구슬이 빛나며 이무기를 막았어요! ${to}칸 그대로`, { who: pl.id, good: true }); }
   else if (SERPENTS[to]) { ev.serpent = [to, SERPENTS[to]]; ev.to = SERPENTS[to]; ng = push(ng, `${jo(pl.name, '이/가')} 이무기에게 물려 ${to} → ${ev.to}`, { who: pl.id, good: false }); }
+  if (ORB_SQ.includes(ev.to) && !orb) { orb = true; ev.orb = true; ng = push(ng, `${jo(pl.name, '이/가')} 승천 구슬을 얻었어요. 다음 이무기 한 번은 막아 줘요`, { who: pl.id, good: true }); }
   if (ng.ghosts[ev.to]) ev.ghost = ng.ghosts[ev.to];
-  const players = ng.players.map((p, i) => (i === g.turn ? { ...p, pos: ev.to } : p));
+  const players = ng.players.map((p, i) => (i === g.turn ? { ...p, pos: ev.to, orb } : p));
   ng = { ...ng, players };
   if (ev.to === SIZE) { ng = push({ ...ng, winner: pl.id }, `${jo(pl.name, '이/가')} 100칸에 올라 승천했어요!`, { who: pl.id, good: true }); ev.win = true; }
   return { game: ng, ev };
@@ -60,10 +71,13 @@ export function resolveGhost(g, caught) {
   let to = Math.min(SIZE, pl.pos + BONUS);
   let ng = push({ ...g, ghosts }, `${jo(pl.name, '이/가')} ${gname} 포획! ${BONUS}칸 앞으로`, { who: pl.id, ghost: code, good: true });
   const ev = { from: pl.pos, to };
+  let orb = !!pl.orb;
   if (LADDERS[to]) { ev.ladder = [to, LADDERS[to]]; to = LADDERS[to]; ng = push(ng, `이어서 승천 사다리! → ${to}`, { who: pl.id, good: true }); }
+  else if (SERPENTS[to] && orb) { orb = false; ev.blocked = true; ng = push(ng, `승천 구슬이 이무기를 막았어요! ${to}칸 그대로`, { who: pl.id, good: true }); }
   else if (SERPENTS[to]) { ev.serpent = [to, SERPENTS[to]]; to = SERPENTS[to]; ng = push(ng, `하필 이무기 자리… → ${to}`, { who: pl.id, good: false }); }
+  if (ORB_SQ.includes(to) && !orb) { orb = true; ev.orb = true; ng = push(ng, `승천 구슬을 얻었어요`, { who: pl.id, good: true }); }
   ev.to = to;
-  const players = ng.players.map((p, i) => (i === g.turn ? { ...p, pos: to, ghosts: [...p.ghosts, code] } : p));
+  const players = ng.players.map((p, i) => (i === g.turn ? { ...p, pos: to, orb, ghosts: [...p.ghosts, code] } : p));
   ng = { ...ng, players };
   if (to === SIZE) ng = push({ ...ng, winner: pl.id }, `${pl.name} 승천!`, { who: pl.id, good: true });
   return { game: ng, ev };
@@ -80,13 +94,14 @@ const CODES = new Set(GHOSTS.map((g) => g.code));
 const isInt = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
 /** 저장해 둔 사다리 판 { cfg, g, haunt } 이 그대로 이어서 쓸 수 있는지 */
 export function isValidLadderSave(s) {
-  if (!s || typeof s !== 'object' || !Array.isArray(s.cfg) || !s.cfg.every((a) => Object.hasOwn(PERSONAS, a))) return false;
+  if (!s || typeof s !== 'object' || !Array.isArray(s.cfg) || !s.cfg.every((a) => a === 'friend' || Object.hasOwn(PERSONAS, a))) return false;
   const g = s.g;
   if (!g || !Array.isArray(g.players) || g.players.length !== s.cfg.length + 1 || g.winner) return false;
   if (!g.players.every((p) => p && isInt(p.pos, 0, SIZE - 1) && Array.isArray(p.ghosts) && p.ghosts.every((c) => CODES.has(c)))) return false;
   if (!isInt(g.turn, 0, g.players.length - 1) || !isInt(g.round, 1, 100000) || !Array.isArray(g.log)) return false;
   if (!g.ghosts || typeof g.ghosts !== 'object' || !Object.entries(g.ghosts).every(([sq, c]) => GHOST_SQ.includes(Number(sq)) && CODES.has(c))) return false;
   if (g.stations != null && (typeof g.stations !== 'object' || !Object.entries(g.stations).every(([sq, st]) => GHOST_SQ.includes(Number(sq)) && STATION_NAMES.has(st)))) return false;
-  if (s.haunt != null && !(g.turn === 0 && g.ghosts[g.players[0].pos] === s.haunt.code)) return false;
+  if (!g.players.every((p) => p.orb == null || typeof p.orb === 'boolean')) return false;
+  if (s.haunt != null && !(!g.players[g.turn].ai && g.ghosts[g.players[g.turn].pos] === s.haunt.code)) return false;
   return true;
 }

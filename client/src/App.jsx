@@ -40,16 +40,25 @@ function Guard({ need, path, children }) {
   return children;
 }
 
+// 화면마다 다른 실사 배경 (assets/scenes/, 힉스필드로 만든 그림)
+const SCENES = {
+  '/': 'home', '/games': 'hall', '/dex': 'dex', '/fortune': 'fortune', '/stations': 'stations', '/lines': 'stations',
+  '/login': 'auth', '/signup': 'auth', '/me': 'office', '/admin': 'office', '/test': 'office', '/check': 'office',
+  '/ar-test': 'tunnel', '/play': 'tunnel', '/yut': 'palace', '/ladder': 'clouds',
+};
+const Scene = ({ path }) => <div className={`scene scene-${SCENES[path] || 'home'}${FULLSCREEN[path] ? ' scene-game' : ''}`} aria-hidden="true" />;
+
 export default function App() {
   const route = useRoute();
   const path = route.split('?')[0];
-  if (FULLSCREEN[path]) { const P = FULLSCREEN[path]; return <P />; }
+  if (FULLSCREEN[path]) { const P = FULLSCREEN[path]; return <><Scene path={path} /><P /></>; }
   let page;
   if (MEMBER[path]) { const P = MEMBER[path]; page = <Guard path={path}><P /></Guard>; }
   else if (ADMIN[path]) { const P = ADMIN[path]; page = <Guard need="admin" path={path}><P /></Guard>; }
   else { const P = PAGES[path] || Home; page = <P route={route} />; }
   return (
     <>
+      <Scene path={path} />
       <Top route={path} />
       {page}
     </>

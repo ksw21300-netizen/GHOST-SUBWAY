@@ -1,7 +1,7 @@
 // 윷놀이 귀신판: 말 4개, 지름길(모서리·방), 잡기, 업기, 원귀 자리
 import GHOSTS from '../data/ghosts.json';
 import { jo } from '../lib/josa.js';
-import { pickStations, STATION_NAMES } from './network.js';
+import { pickStations, STATION_NAMES, FEMALE_GHOSTS } from './network.js';
 
 export const THROWS = { 1: '도', 2: '개', 3: '걸', 4: '윷', 5: '모' };
 export const AGAIN = new Set([4, 5]);           // 윷·모는 한 번 더
@@ -67,7 +67,8 @@ export const HAUNT_NODES = ['o2', 'o4', 'o7', 'o9', 'a2', 'b2', 'o12', 'o14', 'o
 
 export function newYut({ ai = 'aggressive', rng = Math.random } = {}) {
   // 서울 전 노선의 역에서 원귀를 골라 윷판 자리에 앉혀요
-  const picks = pickStations(HAUNT_NODES.length, rng, { legend: 3, rare: 4 });
+  // 윷놀이 귀신판은 여자 귀신만 (처녀귀신·구미호·아랑·물귀신 같은 원귀들)
+  const picks = pickStations(HAUNT_NODES.length, rng, { legend: 3, rare: 4, only: FEMALE_GHOSTS });
   const legend = picks.find((p) => p.rarity === 'legend');
   const others = picks.filter((p) => p !== legend).sort(() => rng() - 0.5);
   const haunts = {}; const stations = {};

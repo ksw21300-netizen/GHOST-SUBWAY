@@ -10,6 +10,7 @@ const BY_PERSONA = { aggressive: 'pomGold', careful: 'pomBlackTan', rush: 'malte
 
 /** 플레이어 → 견종. 나(사람)는 포메라니안, AI 는 성격(뽀뽀·타니·설이)에 따라 */
 export function breedOf(p) {
+  if (p && p.friend != null) return ['pomGold', 'pomBlackTan', 'maltese'][p.friend % 3]; // 친구와 대결: 친구 말
   if (!p || p.id === 'me' || !p.ai) return 'pomeranian';
   return BY_PERSONA[typeof p.ai === 'string' ? p.ai : p.persona] || 'maltese';
 }

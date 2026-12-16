@@ -9,10 +9,12 @@ export const GHOST_STATIONS = Object.entries(METRO.stations)
   .map(([name, s]) => ({ name, lines: s.lines, code: s.ghost, rarity: RARITY[s.ghost] }));
 export const STATION_NAMES = new Set(Object.keys(METRO.stations));
 const ROUTED = METRO.lines.filter((l) => l.paths.length).map((l) => l.id);
+// 여자 귀신 (그림과 설화를 보고 골랐어요). 윷놀이 귀신판은 이 원귀들만 자리 잡아요
+export const FEMALE_GHOSTS = new Set('g008 g011 g018 g025 g029 g036 g041 g060 g062 g066 g068 g076 g080 g084 g095 g096 g097 g098 g102 g104 g105 g106 g109 g110 g114 g116 g120 g121 g132 g133 g134 g135 g139 g146 g151 g161 g162 g174 g175'.split(' '));
 
 /** 전 노선에서 원귀가 사는 역 n개. 원귀와 역이 겹치지 않고, 노선을 고루 섞어요 */
-export function pickStations(n, rng = Math.random, { legend = 0, rare = 0 } = {}) {
-  const pool = [...GHOST_STATIONS].sort(() => rng() - 0.5);
+export function pickStations(n, rng = Math.random, { legend = 0, rare = 0, only = null } = {}) {
+  const pool = GHOST_STATIONS.filter((x) => !only || only.has(x.code)).sort(() => rng() - 0.5);
   const lines = [...ROUTED].sort(() => rng() - 0.5);
   const out = []; const usedCode = new Set(); const usedName = new Set();
   const want = (r) => (r === 'legend' ? legend : r === 'rare' ? rare : n - legend - rare);

@@ -109,3 +109,49 @@
 .talisman { width: 86px; height: 134px; margin-left: -43px; }
 .flying { width: 86px; height: 134px; margin: -67px 0 0 -43px; }
 .talisman .tal, .flying .tal { width: 86px; height: 134px; }
+
+/* 메인의 보드판 미리 보기 (게임과 같은 실사 판) */
+.preview-board3d { position: relative; width: min(100%, 760px); height: 100%; transform-style: preserve-3d; }
+.preview-board3d .board { pointer-events: none; }
+
+/* 도감 세트 */
+.dex-sets { margin: 4px 0 22px; padding: 14px 16px; border-radius: 20px; background: rgba(18,6,31,.78); color: var(--paper); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.dex-sets h2 { font-size: 1.4rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.dex-sets h2 small { font-family: var(--sans); font-size: .85rem; color: #c9b6ef; }
+.set-titles { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: #ffe08a; }
+.set-titles b { padding: 2px 10px; border-radius: 999px; background: linear-gradient(135deg, #ffcc00, #ff8a00); color: #2a1000; font-size: .85rem; }
+.dex-sets ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.dex-sets li { position: relative; padding: 8px 10px 12px; border-radius: 12px; background: rgba(255,255,255,.07); }
+.dex-sets li.done { background: rgba(255,204,0,.16); box-shadow: inset 0 0 0 1.5px rgba(255,204,0,.7); }
+.dex-sets li span { display: flex; justify-content: space-between; gap: 6px; font-size: .9rem; }
+.dex-sets li small { color: #c9b6ef; font-size: .78rem; }
+.dex-sets li.done small { color: #ffe08a; }
+.set-bar { position: absolute; left: 10px; right: 10px; bottom: 5px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.12); }
+.set-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #38bdf8, #8b5cf6, #ffcc00); }
+
+/* 콤보·보름달·부적 칩, AI 강아지 말풍선 */
+.chip.combo { background: linear-gradient(135deg, #ff2e88, #ff8a00); animation: pulse 1.2s infinite; }
+.chip.combo b { color: #fff3a8; }
+.chip.moon { background: linear-gradient(135deg, #5a0a2a, #b8860b); }
+.chip.moon b { color: #ffe08a; }
+.chip.charm { background: linear-gradient(135deg, #7a4a06, #3a1d6a); }
+.chip.charm b { color: #ffe08a; }
+.stage.moon-night::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(30% 30% at 82% 14%, rgba(255,240,190,.55), transparent 70%), radial-gradient(90% 80% at 50% 50%, rgba(200,40,40,0), rgba(140,10,30,.38)); animation: moonglow 3s ease-in-out infinite; }
+@keyframes moonglow { 50% { opacity: .7; } }
+.rival-say { position: absolute; z-index: 8; left: 12px; top: 10px; display: flex; align-items: flex-end; gap: 8px; max-width: min(360px, calc(100% - 24px)); animation: say-in .35s cubic-bezier(.2,.9,.3,1.4); pointer-events: none; }
+.rival-say .puppy { flex: none; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
+.rival-say p { position: relative; padding: 9px 14px; border-radius: 16px 16px 16px 4px; background: #fffaf0; color: #1b0d03; font-size: .95rem; line-height: 1.4; box-shadow: 0 0 0 2.5px var(--pc), 0 10px 24px rgba(0,0,0,.4); }
+.rival-say p b { display: block; font-size: .78rem; color: var(--pc); filter: brightness(.8); }
+@keyframes say-in { from { transform: translateY(-10px) scale(.8); opacity: 0; } }
+.charm-note { color: #ffe08a; font-size: .92rem; }
+.yplayer .say-bubble { margin-top: 4px; padding: 6px 10px; border-radius: 12px 12px 12px 4px; background: #fffaf0; color: #1b0d03; font-size: .88rem; box-shadow: 0 0 0 2px var(--pc); animation: say-in .35s cubic-bezier(.2,.9,.3,1.4); }
+
+/* 사다리: 승천 구슬 칸, 친구와 대결 고르기 */
+.lcell.orb { background: radial-gradient(circle at 50% 55%, rgba(127,227,255,.5), rgba(80,40,170,.25) 70%); }
+.orb-gem { position: absolute; z-index: 1; left: 50%; top: 55%; width: 46%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #9ff3ff 25%, #38bdf8 50%, #6d28d9 85%); box-shadow: 0 0 10px 3px rgba(127,227,255,.85), inset 0 -3px 6px rgba(40,0,90,.6); animation: orb 2s ease-in-out infinite; }
+@keyframes orb { 50% { box-shadow: 0 0 18px 6px rgba(127,227,255,1), inset 0 -3px 6px rgba(40,0,90,.6); transform: translate(-50%, -58%); } }
+.picker-h2 { margin-top: 22px; font-size: 1.5rem; color: #fff6e6; text-shadow: 0 2px 8px rgba(0,0,0,.8); display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.picker-h2 small { font-family: var(--sans); font-size: .9rem; color: #e7dcff; }
+@media (prefers-reduced-motion: reduce) { .orb-gem { animation: none; } }

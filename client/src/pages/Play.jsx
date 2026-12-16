@@ -10,6 +10,7 @@ import { go } from '../lib/route.js';
 import * as E from '../game/engine.js';
 import { useStore, setGame as saveGame, startGame, reportCatch, addFortune, recordMissions, addBadge } from '../lib/store.js';
 import { applyMission, eventsFromLog, missionsFor, todayProgress } from '../lib/missions.js';
+import { banter } from '../lib/banter.js';
 import { FortuneCard } from '../components/Fortune.jsx';
 import { sfx, isMuted, setMuted } from '../lib/sound.js';
 import { buzz, canVibrate } from '../lib/haptics.js';
@@ -50,6 +51,9 @@ export default function Play() {
   const [sheet, setSheet] = useState(null);               // { kind, ... }
   const [hunt, setHunt] = useState(null);
   const [msg, setMsg] = useState(null);
+  const [say, setSay] = useState(null); // AI 강아지 말풍선
+  const sayTimer = useRef(0);
+  const talk = (kind) => { const g = gameRef.current; const t = g?.rival && banter(g.rival.persona, kind); if (!t) return; clearTimeout(sayTimer.current); setSay({ text: t, key: Date.now() }); sayTimer.current = setTimeout(() => setSay(null), 3200); };
   const [muted, setMut] = useState(isMuted());
   const [reaperShown, setReaperShown] = useState(game?.reaper ?? 26);
   const [reaperHop, setReaperHop] = useState(0);
@@ -101,8 +105,8 @@ export default function Play() {
     const next = E.finishEncounter(g0, { hits, used });
     setGame(next);
     const ok = enc && next.caught[enc.code] > (g0.caught[enc.code] || 0);
-    if (ok) { reportCatch(enc.code, boardOf(g0).tiles[enc.tile].name); addFortune(enc.code); setSheet({ kind: 'caught', code: enc.code }); }
-    else setSheet({ kind: 'info', title: '놓쳤어요', text: next.log[0].text, bad: true });
+    if (ok) { reportCatch(enc.code, boardOf(g0).tiles[enc.tile].name); addFortune(enc.code); setSheet({ kind: 'caught', code: enc.code }); talk('myCatch'); }
+    else { setSheet({ kind: 'info', title: '놓쳤어요', text: next.log[0].text, bad: true }); talk('myMiss'); }
   }, []);
 
   if (!game) return null;
@@ -162,6 +166,10 @@ export default function Play() {
     if (rp.caught) { buzz('bad'); sfx.apparition(); setSheet({ kind: 'info', title: '저승사자', text: '저승사자에게 붙잡혔다. 저승 대기실로 끌려간다.', bad: true }); return; }
     if (rp.repelled) { buzz('hit'); sfx.seal(2); setMsg({ text: `저승사자를 부적 ${E.RULES.repelCost}장으로 쫓아냈어요`, bad: true }); }
     else if (rv.event?.rivalCatch) { buzz('near'); setMsg({ text: rv.event.text, bad: true }); }
+    if (rv.event?.rivalCatch) talk('rivalCatch');
+    else if (rv.event && /놓쳤어요/.test(rv.event.text)) talk('rivalMiss');
+    else if (rv.event && /보물 1점을 땄어요/.test(rv.event.text)) talk('slotWin');
+    if ((r.state.moon || 0) > (g0.moon || 0)) { setMsg({ text: '🌕 보름달이 떴어요! 3턴 동안 전설 원귀가 자주 나타나요', good: true }); talk('moon'); }
     if (r.state.over && !r.state.encounter) return;
     const gap = E.reaperGap(r.state).dist;
     if (!rp.repelled && gap <= 6 && r.state.hell === 0) { buzz('near'); setMsg({ text: `저승사자가 ${gap}칸 뒤까지 쫓아왔어요!`, bad: true }); }
@@ -229,6 +237,10 @@ export default function Play() {
         <button type="button" className="chip pts" onClick={() => setSheet({ kind: 'shop' })} title="퇴마 점수로 상점에서 승차권·부적·슬롯을 사요">퇴마 점수 <b>{game.points || 0}</b></button>
         {P && <span className="chip vs" style={{ '--pc': P.color }} title={`보물 점수 ${goal}점을 먼저 모으면 이겨요`}>나 <b>{myPts}</b> : <b>{aiPts}</b> AI {P.name} <small>/ {goal}</small></span>}
         {game.helpers.length > 0 && <span className="chip">도우미 <b>{game.helpers.length}</b></span>}
+        {(game.combo || 0) >= 2 && <span className="chip combo" title="연달아 잡으면 퇴마 점수가 늘어요">{game.combo}연속 콤보 <b>×{E.comboMult(game.combo)}</b></span>}
+        {(game.moon || 0) > 0 && <span className="chip moon" title="보름달 밤: 전설 원귀가 자주 나와요">🌕 보름달 <b>{game.moon}턴</b></span>}
+        {(game.charms?.gold || 0) > 0 && <span className="chip charm">금부적 <b>{game.charms.gold}</b></span>}
+        {(game.charms?.thunder || 0) > 0 && <span className="chip charm">번개부적 <b>{game.charms.thunder}</b></span>}
         <span className={`chip${gap <= 6 && !inHell ? ' danger' : gap <= 12 ? ' warn' : ''}`} title="저승사자까지 거리">저승사자 <b>{inHell ? '대기' : `${gap}칸`}</b></span>
         <span className="sp" />
         <button type="button" className="tool" onClick={() => setView((v) => (v === 'follow' ? 'all' : 'follow'))} aria-pressed={view === 'all'}><IconMap size={18} /> {view === 'follow' ? '전체 보기' : '내 말 보기'}</button>
@@ -238,7 +250,13 @@ export default function Play() {
         <button type="button" className="tool" onClick={() => setSheet({ kind: 'log' })}>기록</button>
       </div>
 
-      <div className="stage" ref={stageRef}>
+      <div className={`stage${(game.moon || 0) > 0 ? ' moon-night' : ''}`} ref={stageRef}>
+        {say && game.rival && P && (
+          <div key={say.key} className="rival-say" style={{ '--pc': P.color }} role="status">
+            <Puppy head breed={breedOf({ id: 'cpu', ai: game.rival.persona })} color={P.color} size={40} />
+            <p><b>{P.name}</b>{say.text}</p>
+          </div>
+        )}
         <Board board={board} bossLive={bossLive} pos={shown} trail={trail} caught={game.caught} transform={transform} origin={origin} tilt={tilt} hop={hop}
           dir={game.dir || 1} reaper={reaperShown} reaperHop={reaperHop} shortcut={sc} riding={riding}
           rival={P ? { pos: rivalShown, color: P.color, name: P.name, persona: game.rival.persona } : null} rivalHop={rivalHop} taken={game.taken || {}}
@@ -291,7 +309,7 @@ function SheetBody({ sheet, game, board, missions, badges, close, hunt, skip, tr
       <div className="modal-body">
         <p className="kicker good">AI 대결</p>
         <h2>누구와 보물을 다툴까요?</h2>
-        <p style={{ color: '#e7dcff', lineHeight: 1.7 }}>AI 퇴마사도 같은 {board.name} 판을 돌며 원귀를 잡아요. 보통 1점, 희귀 2점, 전설 3점, 행운 슬롯의 복주머니도 점수예요. 보물 점수 {E.goalOf(game)}점을 먼저 모으면 이겨요. AI가 잡아 간 역에는 한동안 떠돌이 원귀만 나와요.</p>
+        <p style={{ color: '#e7dcff', lineHeight: 1.7 }}>{game.setBonus ? `도감 세트 보너스로 부적 +${game.setBonus}장을 더 받았어요. ` : ''}AI 퇴마사도 같은 {board.name} 판을 돌며 원귀를 잡아요. 보통 1점, 희귀 2점, 전설 3점, 행운 슬롯의 복주머니도 점수예요. 보물 점수 {E.goalOf(game)}점을 먼저 모으면 이겨요. AI가 잡아 간 역에는 한동안 떠돌이 원귀만 나와요.</p>
         <div className="persona-row">
           {Object.entries(PERSONAS).map(([k, p]) => (
             <button key={k} type="button" className="persona" style={{ '--pc': p.color }} aria-pressed={game.rival?.persona === k} onClick={() => newMatch(k)}>
@@ -336,7 +354,8 @@ function SheetBody({ sheet, game, board, missions, badges, close, hunt, skip, tr
       <>
         <div className={`ghost-hero appear r-${g.rarity}`}><img src={ghostImg(g.code)} alt={g.name} /></div>
         <div className={`modal-body r-${g.rarity}`}>
-          <p className="kicker bad">{t.name}{t.station ? '역' : ''} · {e.boss ? '👑 종점 보스 원귀' : wander ? '떠돌이 원귀 출몰' : '상주 원귀 출몰'}</p>
+          <p className="kicker bad">{t.name}{t.station ? '역' : ''} · {e.boss ? '👑 종점 보스 원귀' : game.log[0]?.moonLegend ? '🌕 보름달의 전설 원귀' : wander ? '떠돌이 원귀 출몰' : '상주 원귀 출몰'}</p>
+          {(e.gold || e.thunder) && <p className="charm-note">{e.gold ? '📜 금부적이 결계 한 겹을 먼저 쳤어요. ' : ''}{e.thunder ? '⚡ 번개부적으로 부적을 한 장 더 던질 수 있어요.' : ''}</p>}
           <span className="rar">{RLABEL[g.rarity]} · 결계 {e.hits}겹{e.boss ? ` · 잡으면 보물 ${E.RULES.boss.treasure}점 · 퇴마 점수 +${E.RULES.points.boss}` : ` · 퇴마 점수 +${E.RULES.points[g.rarity]}`}</span>
           <h2>{g.name}</h2>
           <Shaman code={g.code} place={`${t.name}${t.station ? '역' : ''}`} event="appear" />
@@ -378,8 +397,8 @@ function SheetBody({ sheet, game, board, missions, badges, close, hunt, skip, tr
             const lock = pts < it.cost || (k === 'slot' && (game.slot || game.encounter || game.pendingTrap)) || !!game.over;
             return (
               <li key={k}>
-                <span className="shop-ico" aria-hidden="true">{{ ticket: '🎫', talisman: '🧧', slot: '🎰', helper: '👹' }[k]}</span>
-                <span><b>{it.name}</b><small>{{ ticket: '주사위를 한 번 더 던질 수 있어요', talisman: '포획·함정·저승사자에 써요', slot: '바로 슬롯머신을 돌려요', helper: '무녀·스님·도깨비·박수무당 중 하나' }[k]}</small></span>
+                <span className="shop-ico" aria-hidden="true">{{ ticket: '🎫', talisman: '🧧', slot: '🎰', helper: '👹', gold: '📜', thunder: '⚡' }[k]}</span>
+                <span><b>{it.name}</b><small>{{ ticket: '주사위를 한 번 더 던질 수 있어요', talisman: '포획·함정·저승사자에 써요', slot: '바로 슬롯머신을 돌려요', helper: '무녀·스님·도깨비·박수무당 중 하나', gold: '다음 포획 때 결계 한 겹을 먼저 쳐요 (결계 2겹 이상일 때)', thunder: '다음 포획 때 부적을 한 장 더 던져요' }[k]}</small></span>
                 <button type="button" className="btn btn-hot" disabled={lock} onClick={() => buy(k)}>{it.cost}점</button>
               </li>
             );
