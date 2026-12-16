@@ -8,12 +8,12 @@ import { GHOST_BY_CODE } from '../game/board.js';
 import { ghostImg } from '../lib/route.js';
 import '../components/Fortune.css';
 
-// 오늘의 운세: 오늘 잡은 원귀가 남긴 운세 카드 + 175장 운세 카드 모음 (한 번이라도 잡은 원귀의 카드가 열려요)
+// 오늘의 운세: 오늘 잡은 원귀가 남긴 운세 카드 + 175장 운세 카드 모음
+// 카드 내용은 그 원귀를 잡아야만 열려요. 잡지 않은 원귀의 카드는 이름도 내용도 보이지 않아요.
 export default function FortunePage() {
   const dex = useStore((s) => s.dex);
   const fortunes = useStore((s) => s.fortunes);
   const [open, setOpen] = useState(null);
-  const [all, setAll] = useState(false); // 잡지 않은 원귀의 카드도 미리 보기
   const [q, setQ] = useState('');
   const today = kstDay();
   const list = fortunes?.day === today ? fortunes.list : [];
@@ -23,7 +23,7 @@ export default function FortunePage() {
       <div className="dex-head">
         <div style={{ display: 'grid', gap: 12 }}>
           <h1>오늘의 운세</h1>
-          <p className="ft-lead">마블·윷놀이·사다리에서 원귀를 잡으면, 그 원귀가 좋은 운세 카드 한 장을 남기고 가요. 원귀 {CARD_COUNT}종마다 모두 다른 카드이고, 별점과 행운의 색·숫자·방향·역은 날마다 바뀌어요.</p>
+          <p className="ft-lead">마블·윷놀이·사다리에서 원귀를 잡아야 그 원귀의 운세 카드가 열려요. 원귀 {CARD_COUNT}종마다 모두 다른 카드이고, 좋은 날과 조심할 날이 섞여 나와요. 별점과 원귀의 경고, 행운의 색·숫자·방향·역은 날마다 바뀌어요.</p>
         </div>
         <div className="st-stat"><b>{opened}</b><span>/ {CARD_COUNT}장 운세 카드를 모았어요</span></div>
       </div>
@@ -37,23 +37,23 @@ export default function FortunePage() {
 
       <div className="ft-bar">
         <h2 className="ft-h2">운세 카드 모음</h2>
-        <label className="ft-switch"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /><span>모든 카드 내용 보기 (미리 보기)</span></label>
-        {all && <input className="ft-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="원귀·카드 이름 찾기" aria-label="운세 카드 찾기" />}
+        <p className="ft-lock-note">🔒 잠긴 카드는 그 원귀를 잡으면 열려요</p>
+        {opened > 0 && <input className="ft-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="모은 카드에서 찾기" aria-label="모은 운세 카드 찾기" />}
       </div>
       <ul className="ft-grid">
-        {CARDS.filter((c) => !all || !q.trim() || `${GHOST_BY_CODE[c.code].name} ${c.card} ${c.message}`.includes(q.trim())).map((c) => {
-          const g = GHOST_BY_CODE[c.code]; const on = all || !!dex[c.code];
+        {CARDS.filter((c) => !q.trim() || (dex[c.code] && `${GHOST_BY_CODE[c.code].name} ${c.card} ${c.message}`.includes(q.trim()))).map((c) => {
+          const g = GHOST_BY_CODE[c.code]; const on = !!dex[c.code];
           return (
             <li key={c.code}>
               <button type="button" className={`ft-mini r-${g.rarity}${on ? '' : ' locked'}`} disabled={!on} onClick={() => setOpen(c.code)} aria-label={on ? `${g.name}의 ${c.card} 보기` : '아직 잠긴 운세 카드'} title={on ? c.message : undefined}>
-                <img src={ghostImg(c.code, true)} alt="" loading="lazy" />
-                <span><small>No.{Number(c.code.slice(1))} · {on ? g.name : '???'}{all && !dex[c.code] ? ' · 미리 보기' : ''}</small><b>{on ? c.card : '잠긴 카드'}</b>{all && <em>{c.message}</em>}</span>
+                {on ? <img src={ghostImg(c.code, true)} alt="" loading="lazy" /> : <span className="ft-lock" aria-hidden="true">🔒</span>}
+                <span><small>No.{Number(c.code.slice(1))} · {on ? g.name : '???'}</small><b>{on ? c.card : '잠긴 카드'}</b>{on && <em>{c.message}</em>}</span>
               </button>
             </li>
           );
         })}
       </ul>
-      {open && <Modal onClose={() => setOpen(null)} label="운세 카드"><div className="modal-body"><FortuneCard code={open} /></div></Modal>}
+      {open && dex[open] && <Modal onClose={() => setOpen(null)} label="운세 카드"><div className="modal-body"><FortuneCard code={open} /></div></Modal>}
     </main>
   );
 }

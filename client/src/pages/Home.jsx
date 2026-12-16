@@ -45,7 +45,7 @@ function Hero({ onTrailer }) {
         </div>
       </div>
       <button type="button" className="trailer" onClick={onTrailer}>
-        <span className="trailer-thumb"><img src={media('exorcism_poster.jpg')} alt="" /><span className="trailer-play"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 L20 12 L7 20 Z" fill="#fff" /></svg></span></span>
+        <span className="trailer-thumb"><img src={media('trailer_poster.jpg')} alt="" /><span className="trailer-play"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 L20 12 L7 20 Z" fill="#fff" /></svg></span></span>
         <p>예고편 보기</p><small>{GHOSTS.length}종 원귀 · 보드게임 3종</small>
       </button>
       <div className="scroll-cue" aria-hidden="true" />
@@ -97,12 +97,12 @@ function Film() {
   }, []);
   return (
     <section className="sec film" aria-labelledby="film-h">
-      <div className="sec-head"><h2 id="film-h">퇴치의<br /><span className="glow-m">순간</span></h2><p>원귀가 깨어나면 휴대폰이 떨리고, 부적을 던지는 순간 결계가 터져요. 실제 게임에서 포획에 성공하면 나오는 장면을 영상으로 담았어요.</p></div>
+      <div className="sec-head"><h2 id="film-h">퇴치의<br /><span className="glow-m">순간</span></h2><p>원귀가 깨어나면 휴대폰이 떨리고, 부적을 던지는 순간 결계가 터져요. 비 내리는 한옥 골목과 깊은 숲에서 퇴마사가 부적과 칼로 다섯 요괴를 차례로 물리쳐요.</p></div>
       <div className="film-frame">
-        <video ref={ref} src={media('exorcism.mp4')} poster={media('exorcism_poster.jpg')} muted={!sound} loop playsInline preload="metadata" aria-label="퇴치 장면 영상" />
+        <video ref={ref} src={media('films/exorcist_five.mp4')} poster={media('films/exorcist_five.jpg')} muted={!sound} loop playsInline preload="metadata" aria-label="퇴마사와 다섯 요괴 영상" />
         <div className="film-bar">
           <button type="button" className="btn btn-ghost" onClick={() => { setSound((x) => !x); ref.current?.play().catch(() => {}); }} aria-pressed={sound}>{sound ? '소리 끄기' : '소리 켜고 보기'}</button>
-          <span>10초 · 퇴마 시연 영상</span>
+          <span>1분 19초 · 퇴마사와 다섯 요괴</span>
         </div>
       </div>
     </section>
@@ -209,7 +209,7 @@ export default function Home() {
         <button type="button" className="btn btn-hot btn-big" onClick={() => { startGame(); go('/play'); }}>새 게임으로 출동</button>
         <small>귀신 이야기는 한국 민담과 전설을 바탕으로 했어요. 실제 역에서 게임을 할 때는 승강장 안전선 안쪽에서, 주변을 살피며 플레이하세요.</small>
       </footer>
-      {trailer && <Modal onClose={() => setTrailer(false)} label="예고편" wide><video src={media('exorcism.mp4')} poster={media('exorcism_poster.jpg')} autoPlay controls playsInline style={{ width: '100%', display: 'block' }} /></Modal>}
+      {trailer && <Modal onClose={() => setTrailer(false)} label="예고편" wide><video src={media('trailer.mp4')} poster={media('trailer_poster.jpg')} autoPlay controls playsInline style={{ width: '100%', display: 'block' }} aria-label="설화대전 예고편" /></Modal>}
       {open && <GhostDetail g={open} count={dex[open.code]} onClose={() => setOpen(null)} />}
     </main>
   );
