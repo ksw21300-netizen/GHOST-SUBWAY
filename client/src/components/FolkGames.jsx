@@ -21,7 +21,9 @@ import SCISSORS from '../assets/minigames/scissors.webp';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** 0 → 1 → 0 으로 오가는 막대. ref.current 에 지금 값이 있어요 */
-function useGauge(active, period = 1200) {
+// 게이지 한 번 왕복하는 시간(밀리초). 클수록 막대가 느리게 움직여요
+const GAUGE_MS = { ddakji: 2000, aim: 2300, power: 1800 };
+function useGauge(active, period = 2000) {
   const [v, setV] = useState(0); const ref = useRef(0);
   useEffect(() => {
     if (!active) return undefined;
@@ -45,7 +47,7 @@ function Gauge({ v, zone, label, vertical = false }) {
 // ── 딱지치기 ──
 export function Ddakji({ alive, setSay, onEnd, locked }) {
   const [tries, setTries] = useState(3); const [busy, setBusy] = useState(false); const [fx, setFx] = useState('');
-  const [v, ref] = useGauge(!busy && !locked, 1100);
+  const [v, ref] = useGauge(!busy && !locked, GAUGE_MS.ddakji);
   async function slam() {
     if (busy || locked) return;
     setBusy(true); const at = ref.current; sfx.whoosh();
@@ -190,7 +192,7 @@ export function Mukjjippa({ alive, setSay, onEnd, locked }) {
 // ── 투호 · 비석치기: 방향을 멈추고, 힘을 멈춰 던져요 ──
 function AimThrow({ alive, setSay, onEnd, locked, rule, total, need, kind }) {
   const [stage, setStage] = useState('aim'); const [aim, setAim] = useState(0.5); const [shots, setShots] = useState([]); const [fly, setFly] = useState(null);
-  const [va, ra] = useGauge(stage === 'aim' && !locked, 1300); const [vp, rp] = useGauge(stage === 'power' && !locked, 1000);
+  const [va, ra] = useGauge(stage === 'aim' && !locked, GAUGE_MS.aim); const [vp, rp] = useGauge(stage === 'power' && !locked, GAUGE_MS.power);
   const hits = shots.filter(Boolean).length; const left = total - shots.length;
   async function tap() {
     if (locked) return;
