@@ -1,0 +1,75 @@
+/* 지옥의 문 · 대마왕 */
+.hell { padding-top: 72px; max-width: 1100px; margin: 0 auto; color: #ffeede; }
+.hell-panel { position: relative; z-index: 3; display: grid; gap: 10px; padding: 18px 20px; border-radius: 18px; background: linear-gradient(180deg, rgba(40,6,4,.78), rgba(12,2,2,.9)); border: 1px solid rgba(255,90,30,.45); box-shadow: 0 0 40px rgba(255,60,0,.25); }
+.hell-panel h1 { margin: 0; font-size: clamp(2rem, 6vw, 3.4rem); color: #ff3b1f; letter-spacing: .04em; text-shadow: 0 0 8px #ff6a00, 0 0 28px rgba(255,40,0,.8), 0 3px 0 #2a0000; }
+.hell-panel p { margin: 0; line-height: 1.7; color: #ffe2cf; }
+.hell-panel.center { width: min(620px, 100%); margin: 0 auto; text-align: center; justify-items: center; }
+
+/* 문: 한 장의 그림을 가운데에서 둘로 나눠 양쪽으로 열어요 */
+.hell-gate { position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: 18px; overflow: hidden; margin-bottom: 14px; perspective: 1400px;
+  background: radial-gradient(60% 70% at 50% 55%, #ffb347 0%, #ff4800 30%, #5a0a00 70%, #120000 100%); box-shadow: 0 0 60px rgba(255,50,0,.35); }
+.hg-door { position: absolute; top: 0; bottom: 0; width: 50%; background-image: var(--gate); background-size: 200% 100%; transition: transform 2.4s cubic-bezier(.6,.02,.3,1) .7s, filter 2.4s; z-index: 2; }
+.hg-door.l { left: 0; background-position: 0 0; transform-origin: left center; }
+.hg-door.r { right: 0; background-position: 100% 0; transform-origin: right center; }
+.hg-light { position: absolute; inset: 0; z-index: 1; background: url('../assets/scenes/hell.webp') center / cover; opacity: 0; transition: opacity 1.2s 1.4s; }
+.hell-gate.opening { animation: hg-shake .14s 6 linear, hg-shake .1s 1.4s 14 linear; }
+.hell-gate.opening .hg-door.l { transform: rotateY(78deg); filter: brightness(.55); }
+.hell-gate.opening .hg-door.r { transform: rotateY(-78deg); filter: brightness(.55); }
+.hell-gate.opening .hg-light { opacity: 1; }
+.hell-gate.opening::after { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(circle at 50% 55%, rgba(255,200,120,.95), rgba(255,80,0,.6) 30%, transparent 65%); opacity: 0; animation: hg-burst 3.2s ease-out forwards; }
+.hell-gate:not(.opening):not(.sealed) .hg-door.l { box-shadow: inset -6px 0 18px rgba(255,80,0,.9); animation: hg-seam 2.2s ease-in-out infinite; }
+.hell-gate:not(.opening):not(.sealed) .hg-door.r { box-shadow: inset 6px 0 18px rgba(255,80,0,.9); animation: hg-seam 2.2s ease-in-out infinite; }
+.hell-gate.sealed .hg-door { filter: grayscale(.5) brightness(.6); }
+.hg-chains { position: absolute; inset: 0; z-index: 3; background: repeating-linear-gradient(35deg, transparent 0 46%, rgba(30,20,20,.85) 46% 49%, transparent 49% 100%), repeating-linear-gradient(-35deg, transparent 0 46%, rgba(30,20,20,.85) 46% 49%, transparent 49% 100%); background-size: 100% 100%; opacity: .7; }
+@keyframes hg-shake { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-3px, 2px); } 50% { transform: translate(3px, -2px); } 75% { transform: translate(-2px, -3px); } }
+@keyframes hg-burst { 0%, 40% { opacity: 0; } 70% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes hg-seam { 50% { filter: brightness(1.18) drop-shadow(0 0 14px #ff5000); } }
+
+.hell-count { font-size: 1.1rem; } .hell-count b { font-size: 2rem; color: #ffcc00; }
+.hell-bosses { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.hell-bosses li { display: grid; gap: 4px; justify-items: center; text-align: center; } .hell-bosses img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; filter: grayscale(1) brightness(.35); border: 1px solid rgba(255,255,255,.12); }
+.hell-bosses li.got img { filter: none; border-color: #ffcc00; box-shadow: 0 0 12px rgba(255,180,0,.5); } .hell-bosses small { font-size: .74rem; color: #ffd9c2; }
+
+/* 불구덩이 안 */
+.hell-inside { position: relative; display: grid; grid-template-columns: minmax(240px, 400px) 1fr; gap: 16px; align-items: center; animation: dm-in 1.2s ease-out; }
+.dm-pic { position: relative; z-index: 2; border-radius: 18px; overflow: hidden; border: 1px solid rgba(255,90,30,.6); box-shadow: 0 0 50px rgba(255,60,0,.55); animation: dm-pulse 2.6s ease-in-out infinite; }
+.dm-pic img { display: block; width: 100%; height: auto; animation: dm-rise 1.6s cubic-bezier(.2,.9,.3,1); }
+.dm-rule { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.dm-rule li { padding: 4px 10px; border-radius: 99px; background: rgba(255,60,0,.18); border: 1px solid rgba(255,90,30,.5); font-size: .88rem; } .dm-rule b { color: #ffcc00; }
+.dm-tip { font-size: .9rem; color: #ffd9a8 !important; } .dm-prize { font-weight: 800; color: #ffcc00 !important; }
+.dm-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.hell-embers { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image: radial-gradient(2px 2px at 10% 90%, #ffb347, transparent), radial-gradient(2px 2px at 30% 80%, #ff6a00, transparent), radial-gradient(3px 3px at 55% 95%, #ffcc66, transparent), radial-gradient(2px 2px at 75% 85%, #ff4500, transparent), radial-gradient(2px 2px at 90% 92%, #ffb347, transparent);
+  background-size: 100% 100%; animation: embers 6s linear infinite; opacity: .85; }
+@keyframes embers { from { transform: translateY(0); opacity: 0; } 15% { opacity: .9; } to { transform: translateY(-100vh); opacity: 0; } }
+@keyframes dm-in { from { opacity: 0; transform: scale(1.04); filter: brightness(2.2) saturate(1.6); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes dm-rise { from { transform: translateY(18%) scale(1.15); filter: brightness(.2); } to { transform: none; filter: none; } }
+@keyframes dm-pulse { 50% { box-shadow: 0 0 80px rgba(255,80,0,.85); } }
+
+/* 30초 영상 */
+.hell-film { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 12px; background: rgba(8,0,0,.92); }
+.hell-film-box { width: min(1100px, 100%); display: grid; gap: 10px; }
+.hell-film video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 14px; box-shadow: 0 0 60px rgba(255,50,0,.5); }
+.hell-film-bar { display: flex; gap: 8px; justify-content: flex-end; }
+.hell-won { display: grid; gap: 4px; padding: 12px 16px; border-radius: 14px; background: linear-gradient(90deg, rgba(120,20,0,.85), rgba(60,0,0,.85)); border: 1px solid #ffcc00; color: #fff2d6; }
+.hell-won b { font-size: 1.2rem; color: #ffcc00; }
+
+/* 지옥의 문이 열렸다는 알림 (어느 화면에서든 한 번) */
+.hell-notice { position: fixed; inset: 0; z-index: 190; display: grid; place-items: center; padding: 16px; background: rgba(10,0,0,.82); animation: dm-in .8s ease-out; }
+.hell-notice-box { width: min(520px, 100%); border-radius: 20px; overflow: hidden; border: 1px solid #ff5a1e; box-shadow: 0 0 60px rgba(255,60,0,.6); background: #140202; }
+.hell-notice-box img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; animation: hg-seam 1.6s ease-in-out infinite; }
+.hell-notice-box .hell-panel { border: 0; border-radius: 0; box-shadow: none; text-align: center; justify-items: center; }
+.hell-notice-box .dm-btns { justify-content: center; }
+
+/* 추가 게임에 새로 생긴 방 */
+.ex-card.hell-room { border-color: #ff5a1e; box-shadow: 0 0 26px rgba(255,60,0,.45); background: linear-gradient(180deg, rgba(60,6,0,.85), rgba(16,2,2,.95)); }
+.ex-card.hell-room small { color: #ffcc00; }
+
+@media (max-width: 720px) {
+  .hell-inside { grid-template-columns: 1fr; }
+  .dm-pic { max-width: 360px; margin: 0 auto; }
+  .hell-gate { aspect-ratio: 4 / 3; }
+  .hg-door { background-size: 266% 100%; }
+  .hg-door.l { background-position: 20% 0; } .hg-door.r { background-position: 80% 0; }
+  .hell-bosses { grid-template-columns: repeat(5, 1fr); gap: 5px; }
+}

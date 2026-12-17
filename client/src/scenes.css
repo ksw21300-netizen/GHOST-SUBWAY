@@ -6,6 +6,7 @@
 .scene-home { background-image: url('./assets/scenes/home.webp'); }
 @media (max-aspect-ratio: 3/4) { .scene-home { background-image: url('./assets/scenes/home_m.webp'); } }
 .scene-hall { background-image: url('./assets/scenes/hall.webp'); }
+.scene-hell { background-image: url('./assets/scenes/hell.webp'); }
 .scene-dex { background-image: url('./assets/scenes/dex.webp'); }
 .scene-fortune { background-image: url('./assets/scenes/fortune.webp'); }
 .scene-stations { background-image: url('./assets/scenes/stations.webp'); }
@@ -57,3 +58,7 @@ body::before { opacity: .45; }
 @media (prefers-reduced-motion: reduce) { .blood-drip { animation: none; height: var(--l); } .blood-drip::after { animation: none; } }
 .sheet.sheet-shop h2, .sheet.sheet-missions h2, .sheet.sheet-log h2, .sheet.sheet-shop .modal-body > p, .sheet.sheet-missions .modal-body > p { text-shadow: 0 2px 6px rgba(0,0,0,.9); }
 .sheet.sheet-log .log { background: rgba(18,6,31,.55); border-radius: 12px; padding: 8px 10px; }
+/* 지옥의 문: 보라색 대신 불구덩이의 붉고 어두운 빛 */
+.scene-hell { background-color: #1a0200; }
+.scene-hell::after { background: radial-gradient(80% 70% at 50% 45%, rgba(40,0,0,.05), rgba(20,0,0,.6)), linear-gradient(180deg, rgba(30,0,0,.35), rgba(10,0,0,.55)); }
+body:has(.hell)::before { opacity: 0; }

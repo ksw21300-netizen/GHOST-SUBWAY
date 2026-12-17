@@ -3,6 +3,7 @@ import { GHOST_BY_CODE, LINES, LINE_COLORS, LINE_SHORT, getBoard } from '../game
 import { FINAL_BOSSES, TIERS, tierLabel } from '../game/tiers.js';
 import { GAMES, SOURCE_NOTE, loadRanking, setChallenge } from '../lib/ranking.js';
 import { startGame, useStore } from '../lib/store.js';
+import { hellOpen } from '../game/hell.js';
 import { clearSave } from '../lib/saves.js';
 import { ghostImg, go } from '../lib/route.js';
 import './Ranking.css';
@@ -78,9 +79,12 @@ export default function Ranking() {
             );
           })}
         </ul>
+        {hellOpen(dex)
+          ? <a className="btn btn-hot rk-hell" href="#/hell">🔥 지옥의 문이 열렸어요 — 대마왕에게 가기</a>
+          : <p className="rk-hell-hint">열 보스를 모두 퇴치하면 어딘가에서 굳게 닫힌 문이 열린다는 소문이 있어요…</p>}
         <details className="rk-tiers"><summary>원귀 10단계표 보기</summary>
           <table><thead><tr><th>단계</th><th>결계</th><th>부적</th><th>퇴마 점수</th></tr></thead>
-            <tbody>{TIERS.slice(1).map((t) => <tr key={t.n}><td>{t.n}단계 {t.name}</td><td>{t.hits}겹</td><td>{t.throws}장</td><td>{t.points}점</td></tr>)}</tbody></table>
+            <tbody>{TIERS.slice(1, hellOpen(dex) ? 12 : 11).map((t) => <tr key={t.n}><td>{t.n}단계 {t.name}</td><td>{t.hits}겹</td><td>{t.throws}장</td><td>{t.points}점</td></tr>)}</tbody></table>
           <p>예: {tierLabel('g018')} · {tierLabel('g049')} · {tierLabel('g109')} · {tierLabel('g043')}</p>
         </details>
       </section>

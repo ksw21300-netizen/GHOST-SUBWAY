@@ -10,6 +10,7 @@ import { TIERS, tierOf, tierLabel } from '../game/tiers.js';
 import { TOOLS, TOOL_KEYS, MAX_TOOLS_PER_HUNT, boostEncounter } from '../game/tools.js';
 import { TOOL_IMG } from '../lib/toolImages.js';
 import { spendTools, useStore } from '../lib/store.js';
+import { DEMON, DEMON_CODE } from '../game/hell.js';
 
 const NO_TOOLS = {}; // 늘 같은 빈 객체 (useStore 가 매번 새 값으로 착각하지 않게)
 
@@ -22,7 +23,7 @@ const wrap = (a) => ((a + 540) % 360) - 180;
  * 맞힐 때마다 결계가 한 겹씩 쳐지고, 필요한 만큼 맞히면 결계가 닫히며 포획.
  */
 export default function ArHunt({ encounter: base, onDone }) {
-  const g = GHOST_BY_CODE[base.code];
+  const g = base.code === DEMON_CODE ? DEMON : GHOST_BY_CODE[base.code];
   // 퇴마 도구: 시작 전에 골라 쓰면 결계·부적·흔들림이 달라져요
   const owned = useStore((s) => s.tools || NO_TOOLS);
   const [pick, setPick] = useState([]);
@@ -229,7 +230,7 @@ export default function ArHunt({ encounter: base, onDone }) {
 
       <div className="ar-top">
         <button type="button" className="x" aria-label="포획 그만두기" onClick={() => onDone({ hits: live.current.hits + (encounter.preset || 0), used: Math.max(0, live.current.used - (encounter.free || 0)), gaveUp: true })}><IconX size={20} /></button>
-        <div className="who"><b>{g.name}</b><small>{encounter.boss ? '👑 최종 보스 · ' : ''}{tierLabel(g)} · 결계 {need + (encounter.preset || 0)}겹 필요</small></div>
+        <div className="who"><b>{g.name}</b><small>{encounter.boss ? '👑 최종 보스 · ' : encounter.demon ? '🔥 지옥의 주인 · ' : ''}{tierLabel(g)} · 결계 {need + (encounter.preset || 0)}겹 필요</small></div>
         <div className="pips" aria-label={`결계 ${hits + (encounter.preset || 0)}겹 / ${encounter.hits}겹`}>{Array.from({ length: encounter.hits }, (_, i) => <i key={i} className={i < hits + (encounter.preset || 0) ? 'on' : ''} />)}</div>
       </div>
 

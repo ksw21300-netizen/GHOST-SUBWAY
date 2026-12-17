@@ -16,6 +16,8 @@ export const TIERS = [
   { n: 8, name: '재앙신', hits: 3, throws: 6, reward: 3, points: 55, radius: 0.85, sway: 1.55, speed: 1.4 },
   { n: 9, name: '마왕', hits: 4, throws: 7, reward: 3, points: 70, radius: 0.8, sway: 1.7, speed: 1.5 },
   { n: 10, name: '최종 보스', hits: 5, throws: 9, reward: 5, points: 150, radius: 0.72, sway: 2, speed: 1.75 },
+  // 11단계는 대마왕 하나뿐: 최종 보스 10마리를 모두 잡아야 열리는 지옥의 문 안에 있어요 (game/hell.js)
+  { n: 11, name: '대마왕', hits: 7, throws: 12, reward: 10, points: 1000, radius: 0.62, sway: 2.4, speed: 2.1 },
 ];
 export const MAX_TIER = 10;
 

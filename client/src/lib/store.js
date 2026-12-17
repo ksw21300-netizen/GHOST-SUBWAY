@@ -168,3 +168,21 @@ export function claimAllowance(coins, below) {
   setState((s) => { if (!allowanceReady(s, below)) return s; got = coins; return { ...s, coins: (s.coins || 0) + coins, allowanceDay: kstToday() }; });
   return got;
 }
+
+// ─── 지옥의 문 · 대마왕 ───
+/** "지옥의 문이 열렸다" 알림을 봤다고 적어 둬요 (한 번만 떠요) */
+export function markHellNotice() { setState((s) => (s.hell?.notice ? s : { ...s, hell: { ...(s.hell || {}), notice: true } })); }
+/** 지옥의 문 안으로 처음 들어간 기록 */
+export function enterHell() { setState((s) => ({ ...s, hell: { ...(s.hell || {}), notice: true, entered: (s.hell?.entered || 0) + 1 } })); }
+/** 대마왕을 쓰러뜨렸어요: 처음이면 큰 상, 다시 잡으면 작은 상. 받은 상을 돌려줘요 */
+export function defeatDemon(rewards) {
+  let got = null;
+  setState((s) => {
+    const h = s.hell || {}; const first = !(h.wins > 0);
+    got = { ...(first ? rewards.first : rewards.again), first };
+    const tools = { ...(s.tools || {}) };
+    for (const [k, n] of Object.entries(got.tools || {})) tools[k] = (tools[k] || 0) + n;
+    return { ...s, coins: (s.coins || 0) + got.coins, tools, hell: { ...h, notice: true, wins: (h.wins || 0) + 1, firstWin: h.firstWin || kstToday() } };
+  });
+  return got;
+}

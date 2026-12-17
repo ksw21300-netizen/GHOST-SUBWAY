@@ -191,8 +191,29 @@ function aurora() {
   [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, { at: 4.2 + i * 0.06, dur: 0.9, type: 'triangle', gain: 0.05 }));
 }
 
+/** 지옥의 문: 땅이 울리며 거대한 쇠문이 끼익 열리는 4초짜리 소리 (직접 만든 소리) */
+function hellgate() {
+  pad(36.7, { at: 0, dur: 4.2, gain: 0.09, type: 'sawtooth', detune: 8 });
+  pad(55, { at: 0.3, dur: 3.8, gain: 0.06, type: 'sine', detune: 4 });
+  for (let i = 0; i < 6; i += 1) noise({ at: i * 0.5, dur: 0.6, gain: 0.07 + i * 0.012, freq: 140, type: 'lowpass', q: 0.8 });
+  // 녹슨 경첩이 끼익
+  tone(310, { at: 1.1, dur: 1.6, type: 'sawtooth', gain: 0.025, slide: 0.55 });
+  tone(470, { at: 1.4, dur: 1.2, type: 'square', gain: 0.012, slide: 0.7 });
+  // 문이 열리며 불길이 확
+  noise({ at: 2.6, dur: 1.6, gain: 0.16, freq: 900, type: 'bandpass', q: 0.4 });
+  [146.8, 174.6, 207.7].forEach((f) => brass(f, { at: 2.8, dur: 1.4, gain: 0.05 }));
+}
+/** 대마왕의 괴성 */
+function roar() {
+  tone(120, { dur: 1.4, type: 'sawtooth', gain: 0.09, slide: 0.45 });
+  tone(183, { dur: 1.2, type: 'sawtooth', gain: 0.05, slide: 0.5 });
+  noise({ dur: 1.3, gain: 0.14, freq: 500, type: 'bandpass', q: 0.5 });
+}
+
 export const sfx = {
   aurora,
+  hellgate,
+  roar,
   dice: () => { for (let i = 0; i < 9; i += 1) noise({ at: i * 0.07 + Math.random() * 0.03, dur: 0.05, gain: 0.12, freq: 1800 + Math.random() * 1500, type: 'bandpass', q: 3 }); },
   step: () => tone(520 + Math.random() * 80, { dur: 0.06, type: 'triangle', gain: 0.06 }),
   land: () => { tone(180, { dur: 0.25, type: 'sine', gain: 0.12, slide: 0.6 }); noise({ dur: 0.12, gain: 0.05, freq: 900, type: 'lowpass' }); },
