@@ -1,5 +1,7 @@
 # Ghost Subway (고스트 서브웨이) · 화면 (client/)
 
+> 12월 17일 (22): 메인 페이지 퇴마단 영상관 아래 '타니 대 괴물 혈투' 영상 칸 (`pages/Home.jsx` 의 `FilmSection`·`TaniFilm`, 영상 `public/media/films/tani_vs_monster.mp4`).
+>
 > 12월 17일 (21): 지옥문이 열리면 대마왕 등장 영상(30초, `public/hell/demon.mp4`, 건너뛰기 가능)이 나오고, 대마왕을 무찌르면 최후 영상(15초, `public/hell/ending.mp4`: 봉인 부적 → 균열 → 재 → 어둠)이 나와요 (`pages/Hell.jsx` 의 `FILMS`).
 >
 > 12월 17일 (20): 결투 보스 실사 연출. `public/ghosts/duel/{코드}_idle.mp4`(5초 반복 영상, 시작·끝 장면이 같아 끊김 없음)·`_atk.webp`·`_hurt.webp`·`_rage.webp`(동작 그림). `components/BossDuel.jsx` 의 `boss-stage`(영상 위에 동작 그림 겹치기), `lunge`(공격 직전 확대), `burst`(부위 조각).

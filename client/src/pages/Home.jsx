@@ -89,7 +89,8 @@ function Cast({ onOpen }) {
   );
 }
 
-function Film() {
+/** 화면에 보이면 소리 없이 저절로 재생되는 큰 영상 칸 (소리 켜기 버튼) */
+function FilmSection({ id, file, title, desc, meta, label, className = '' }) {
   const ref = useRef(null);
   const [sound, setSound] = useState(false);
   useEffect(() => {
@@ -98,18 +99,31 @@ function Film() {
     io.observe(v); return () => io.disconnect();
   }, []);
   return (
-    <section className="sec film" aria-labelledby="film-h">
-      <div className="sec-head"><h2 id="film-h">퇴치의<br /><span className="glow-m">순간</span></h2><p>원귀가 깨어나면 휴대폰이 떨리고, 부적을 던지는 순간 결계가 터져요. 비 내리는 한옥 골목과 깊은 숲에서 퇴마사가 부적과 칼로 다섯 요괴를 차례로 물리쳐요.</p></div>
+    <section className={`sec film ${className}`} aria-labelledby={id}>
+      <div className="sec-head"><h2 id={id}>{title}</h2><p>{desc}</p></div>
       <div className="film-frame">
-        <video ref={ref} src={media('films/exorcist_five.mp4')} poster={media('films/exorcist_five.jpg')} muted={!sound} loop playsInline preload="metadata" aria-label="퇴마사와 다섯 요괴 영상" />
+        <video ref={ref} src={media(`films/${file}.mp4`)} poster={media(`films/${file}.jpg`)} muted={!sound} loop playsInline preload="metadata" aria-label={label} />
         <div className="film-bar">
           <button type="button" className="btn btn-ghost" onClick={() => { setSound((x) => !x); ref.current?.play().catch(() => {}); }} aria-pressed={sound}>{sound ? '소리 끄기' : '소리 켜고 보기'}</button>
-          <span>1분 19초 · 퇴마사와 다섯 요괴</span>
+          <span>{meta}</span>
         </div>
       </div>
     </section>
   );
 }
+
+const Film = () => (
+  <FilmSection id="film-h" file="exorcist_five" label="퇴마사와 다섯 요괴 영상" meta="1분 19초 · 퇴마사와 다섯 요괴"
+    title={<>퇴치의<br /><span className="glow-m">순간</span></>}
+    desc="원귀가 깨어나면 휴대폰이 떨리고, 부적을 던지는 순간 결계가 터져요. 비 내리는 한옥 골목과 깊은 숲에서 퇴마사가 부적과 칼로 다섯 요괴를 차례로 물리쳐요." />
+);
+
+// 퇴마단 영상관 바로 아래: 블랙탄 포메 타니의 15초 혈투
+const TaniFilm = () => (
+  <FilmSection id="tani-h" file="tani_vs_monster" className="tani" label="타니 대 괴물 혈투 영상" meta="15초 · 퇴마단 타니 대 괴물 혈투"
+    title={<>타니 대<br /><span className="accent">괴물 혈투</span></>}
+    desc="안개 낀 돌다리 아래, 퇴마단의 블랙탄 포메라니안 타니가 홀로 괴물들과 맞서요. 번개 눈을 번뜩이며 몸을 날리는 15초의 혈투!" />
+);
 
 const MODES = [
   { href: '#/lines', tag: '대표 게임', t: '노선별 귀신 마블', d: '노선표에서 노선을 골라 그 노선의 역 52칸 판을 돌며 AI 퇴마사와 원귀(보물)를 먼저 모으는 대결이에요. 원귀가 모자란 칸은 꽝, 행운 슬롯에서는 슬롯머신을 돌려요. 역에 내리면 진동과 함께 원귀가 깨어나고, AR 카메라로 부적을 던져 잡아요. 저승사자가 뒤를 쫓고, 전 노선 순환판에서는 환승 지름길로 판을 가로질러요.', code: '강림차사', c: 'var(--magenta)' },
@@ -184,6 +198,7 @@ export default function Home() {
     <main>
       <Hero onTrailer={() => setTrailer(true)} />
       <HomeTheater />
+      <TaniFilm />
       <Cast onOpen={setOpen} />
       <Film />
       <Modes />
