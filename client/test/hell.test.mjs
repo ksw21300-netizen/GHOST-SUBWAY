@@ -33,7 +33,7 @@ test('대마왕 포획 판과 도구, 상, 그림·영상 파일', () => {
   const b = boostEncounter(e, ['sinkal', 'geumjul', 'devil']);
   assert.ok(b.preset < e.hits && b.fx.freeze);
   assert.ok(DEMON_REWARD.first.coins > DEMON_REWARD.again.coins);
-  for (const p of ['../public/ghosts/dmk.webp', '../public/ghosts/dmk_s.webp', '../public/hell/demon.mp4', '../public/hell/demon.jpg', '../src/assets/hell/gate.webp', '../src/assets/scenes/hell.webp']) {
+  for (const p of ['../public/ghosts/dmk.webp', '../public/ghosts/dmk_s.webp', '../public/hell/demon.mp4', '../public/hell/demon.jpg', '../public/hell/ending.mp4', '../public/hell/ending.jpg', '../src/assets/hell/gate.webp', '../src/assets/scenes/hell.webp']) {
     assert.ok(existsSync(new URL(p, import.meta.url)), `${p} 가 없어요`);
   }
 });

@@ -1,5 +1,7 @@
 # Ghost Subway (고스트 서브웨이) · 화면 (client/)
 
+> 12월 17일 (21): 지옥문이 열리면 대마왕 등장 영상(30초, `public/hell/demon.mp4`, 건너뛰기 가능)이 나오고, 대마왕을 무찌르면 최후 영상(15초, `public/hell/ending.mp4`: 봉인 부적 → 균열 → 재 → 어둠)이 나와요 (`pages/Hell.jsx` 의 `FILMS`).
+>
 > 12월 17일 (20): 결투 보스 실사 연출. `public/ghosts/duel/{코드}_idle.mp4`(5초 반복 영상, 시작·끝 장면이 같아 끊김 없음)·`_atk.webp`·`_hurt.webp`·`_rage.webp`(동작 그림). `components/BossDuel.jsx` 의 `boss-stage`(영상 위에 동작 그림 겹치기), `lunge`(공격 직전 확대), `burst`(부위 조각).
 >
 > 12월 17일 (19): 보스 결투. `game/duel.js`(결투 엔진: 체력·기력·터치 동작 판별·도구·공격 예고와 막기/피하기·보스 11종 패턴·봉인 의식·등급), `components/BossDuel.jsx`·`BossDuel.css`(결투 화면), `components/ArHunt.jsx` 는 결투 보스면 `BossDuel` 로 넘겨요. `lib/sound.js` 의 `sfx.duel`, `lib/store.js` 의 `addCoins`. AR 시험장에 보스 결투 시험장. 시험 `test/duel.test.mjs`.
