@@ -486,11 +486,18 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 .yut-side .log { background: rgba(255,255,255,.35); border-radius: 14px; padding: 10px 12px; color: var(--text); max-height: 180px; }
 .yut-side .log .good { color: #0a6b3a; } .yut-side .log .bad { color: #b32200; }
 /* 윷판 */
-.yut-board { position: relative; width: min(100%, 620px, calc(100svh - 160px)); aspect-ratio: 1; margin: 0 auto; border-radius: 24px; background: radial-gradient(70% 70% at 50% 50%, #7a2bff, #3a0f9c 70%); box-shadow: 0 0 0 6px var(--magenta), 0 0 0 10px #12061f, 0 30px 80px rgba(40,16,120,.5); }
+.yut-stage { position: relative; width: min(100%, 860px, calc(100svh - 170px)); margin: 0 auto; }
+.yut-view { width: 100%; aspect-ratio: 1; overflow: auto; padding: 12px; box-sizing: border-box; overscroll-behavior: contain; scrollbar-width: thin; border-radius: 26px; }
+.yut-zoom { width: max-content; margin: 8px 12px 0 auto; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(18,6,31,.82); box-shadow: 0 0 0 1.5px #e9c46a, 0 6px 16px rgba(0,0,0,.5); color: #fff3c4; font-weight: 700; font-size: .85rem; }
+.yut-zoom button { min-width: 40px; min-height: 40px; border-radius: 999px; border: 0; background: rgba(255,226,140,.16); color: #fff3c4; font-size: 1.15rem; font-weight: 800; cursor: pointer; }
+.yut-zoom button.wide { padding: 0 12px; font-size: .85rem; }
+.yut-zoom button[disabled] { opacity: .35; cursor: default; }
+.yut-zoom span { min-width: 38px; text-align: center; }
+.yut-board { position: relative; width: calc(100% * var(--z, 1)); aspect-ratio: 1; margin: 0; flex: none; border-radius: 24px; background: radial-gradient(70% 70% at 50% 50%, #7a2bff, #3a0f9c 70%); box-shadow: 0 0 0 6px var(--magenta), 0 0 0 10px #12061f, 0 30px 80px rgba(40,16,120,.5); }
 .yut-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
 .yut-lines line { stroke: rgba(255,243,214,.55); stroke-width: .7; stroke-dasharray: 1.2 1.2; }
-.ynode { position: absolute; width: 8.5%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #1d0a44; box-shadow: inset 0 0 0 2px rgba(255,243,214,.55); display: grid; place-items: center; }
-.ynode.corner { width: 12%; background: #2a0a6e; box-shadow: inset 0 0 0 3px var(--gold), 0 0 18px rgba(255,204,0,.5); }
+.ynode { position: absolute; width: 6.8%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #1d0a44; box-shadow: inset 0 0 0 2px rgba(255,243,214,.55); display: grid; place-items: center; }
+.ynode.corner { width: 9.6%; background: #2a0a6e; box-shadow: inset 0 0 0 3px var(--gold), 0 0 18px rgba(255,204,0,.5); }
 .ynode.dest { box-shadow: inset 0 0 0 3px var(--cyan), 0 0 22px var(--cyan); animation: pulse 1s infinite; }
 .ynode.anim { box-shadow: inset 0 0 0 4px var(--ac), 0 0 26px var(--ac); }
 .yghost { position: absolute; inset: 8%; width: 84%; height: 84%; border-radius: 50%; object-fit: cover; object-position: 50% 25%; box-shadow: 0 0 0 2px var(--rc); opacity: .9; }
@@ -544,7 +551,8 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 .tc-links a { color: var(--cyan); font-family: var(--serif); font-size: 1.2rem; }
 
 @media (max-width: 860px) {
-  .yut-board, .lad-board { width: min(100%, calc(100svh - 330px)); min-width: 260px; }
+  .lad-board { width: min(100%, calc(100svh - 330px)); min-width: 260px; }
+  .yut-stage { width: min(100%, max(320px, calc(100svh - 300px))); }
   .toss { grid-template-columns: auto 1fr; align-items: center; padding: 8px 12px; }
   .stick { height: 56px; width: 14px; }
   .toss-name { font-size: 1.6rem; }

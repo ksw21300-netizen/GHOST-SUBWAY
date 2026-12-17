@@ -16,18 +16,27 @@ import RealPiece from '../components/RealPiece.jsx';
 import MiniGame from '../components/MiniGame.jsx';
 import RankSubmit from '../components/RankSubmit.jsx';
 import { runScore } from '../lib/ranking.js';
-import { AI_MINI_WIN } from '../game/minigames.js';
+import { AI_MINI_WIN, gameInfo } from '../game/minigames.js';
 import MINI_ROCK from '../assets/minigames/rock.webp';
 import YUT_FLAT from '../assets/folk/yut_flat.webp';
 import YUT_ROUND from '../assets/folk/yut_round.webp';
 import MINI_FIST from '../assets/minigames/fist.webp';
 import MINI_BOWL from '../assets/minigames/bowl.webp';
+import F_DDAKJI from '../assets/folk/ddakji_red.webp';
+import F_GONGGI from '../assets/folk/gonggi.webp';
+import F_JEGI from '../assets/folk/jegi.webp';
+import F_TUHO from '../assets/folk/tuho_pot.webp';
+import F_PAENGI from '../assets/folk/paengi.webp';
 
-const MINI_IMG = { rps: MINI_ROCK, holjjak: MINI_FIST, yabawi: MINI_BOWL };
-const MINI_NAME = { rps: '가위바위보', holjjak: '홀짝', yabawi: '야바위' };
+const MINI_IMG = { rps: MINI_ROCK, holjjak: MINI_FIST, yabawi: MINI_BOWL, ddakji: F_DDAKJI, gonggi: F_GONGGI, jegi: F_JEGI, tuho: F_TUHO, paengi: F_PAENGI };
+const MINI_NAME = (k) => gameInfo(k).name;
+const FOLK_MINI = new Set(['ddakji', 'gonggi', 'jegi', 'tuho', 'paengi']);
+// 판 확대: 1(전체) ~ 2.4배. 휴대폰처럼 좁은 화면은 조금 확대해서 시작해요
+const ZOOMS = [1, 1.4, 1.8, 2.4];
+const startZoom = () => (typeof window !== 'undefined' && window.innerWidth < 700 ? 1.4 : 1);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const NODE_NAME = { o0: '참먹이', o5: '뒷모', o10: '찌모', o15: '날밭', C: '방' };
+const NODE_NAME = { o0: '참먹이', o8: '뒷모', o16: '찌모', o24: '날밭', C: '방' };
 
 function Sticks({ t, spin }) {
   return (
@@ -55,8 +64,27 @@ export default function Yut() {
   const [fortune, setFortune] = useState(null); // 포획하면 보여 줄 오늘의 운세 (원귀 코드)
   const [mini, setMini] = useState(saved?.mini && Y.MINI_NODES[saved.mini] ? saved.mini : null); // 지금 열린 미니게임 자리
   const [busy, setBusy] = useState(false);
+  const [zoom, setZoom] = useState(startZoom);
+  const viewRef = useRef(null); const zoomRef = useRef(zoom); zoomRef.current = zoom;
   const gRef = useRef(g); gRef.current = g;
+  // 확대했을 때는 움직이는 말을 따라 판을 옮겨요
+  const follow = (x, y, smooth = true) => {
+    const v = viewRef.current; if (!v || zoomRef.current <= 1) return;
+    const W = v.scrollWidth; const H = v.scrollHeight;
+    v.scrollTo({ left: (x / 100) * W - v.clientWidth / 2, top: (y / 100) * H - v.clientHeight / 2, behavior: smooth ? 'smooth' : 'auto' });
+  };
+  const zoomTo = (z) => {
+    const v = viewRef.current; const cx = v ? (v.scrollLeft + v.clientWidth / 2) / v.scrollWidth : 0.5; const cy = v ? (v.scrollTop + v.clientHeight / 2) / v.scrollHeight : 0.5;
+    setZoom(z);
+    requestAnimationFrame(() => { const w = viewRef.current; if (w) w.scrollTo({ left: cx * w.scrollWidth - w.clientWidth / 2, top: cy * w.scrollHeight - w.clientHeight / 2 }); });
+  };
 
+  // 확대해서 시작하면 말이 들어오는 참먹이(오른쪽 아래) 쪽을 먼저 보여 줘요
+  const hasGame = !!g;
+  useEffect(() => {
+    if (!hasGame) return;
+    const v = viewRef.current; if (v && zoomRef.current > 1) v.scrollTo({ left: v.scrollWidth, top: v.scrollHeight });
+  }, [hasGame]);
   // 판이 바뀔 때마다 저장, 끝나면 지워요
   useEffect(() => {
     if (!g) return;
@@ -80,7 +108,7 @@ export default function Yut() {
     setMover({ breed, color, count, ...(from ? at(from) : at(steps[0])), hop: -1, phase: from ? 'idle' : 'drop' });
     await sleep(60);
     for (let i = 0; i < steps.length; i += 1) {
-      setMover((m) => ({ ...m, ...at(steps[i]), hop: i, phase: 'hop' })); setAnim({ node: steps[i], color });
+      setMover((m) => ({ ...m, ...at(steps[i]), hop: i, phase: 'hop' })); setAnim({ node: steps[i], color }); { const q = at(steps[i]); follow(q.x, q.y); }
       await sleep(150); sfx.step(); await sleep(150);
     }
     setMover((m) => m && { ...m, phase: 'land' }); sfx.land(); buzz('dice');
@@ -164,7 +192,7 @@ export default function Yut() {
         <GameTop title="윷놀이 귀신판" />
         <div className="picker">
           <h1>상대 퇴마사를 고르세요</h1>
-          <p>말 네 개를 먼저 참먹이로 들여보내면 이겨요. 윷·모가 나오거나 상대 말을 잡으면 한 번 더. 원귀가 붙은 자리에 서면 포획전이 벌어져요.</p>
+          <p>45자리 큰 판이에요. 말 네 개를 먼저 참먹이로 들여보내면 이겨요. 윷·모가 나오거나 상대 말을 잡으면 한 번 더. 원귀가 붙은 자리 18곳에 서면 포획전이, 놀이 자리 8곳에 서면 도깨비와 놀이 한 판이 벌어져요. 한 판에 15~20분쯤 걸려요.</p>
           <div className="picker-grid">
             {Object.entries(Y.PERSONAS).map(([k, p]) => (
               <button key={k} type="button" className="persona" style={{ '--pc': p.color }} onClick={() => start(k)}>
@@ -193,7 +221,9 @@ export default function Yut() {
     <div className="play yut-wrap">
       <GameTop title="윷놀이 귀신판"><span className="chip" style={{ '--pc': cpu.color }}>상대 <b style={{ color: cpu.color }}>{cpu.name}</b></span></GameTop>
       <div className="yut-main">
-        <div className="yut-board" role="group" aria-label="윷판">
+        <div className="yut-stage">
+        <div className="yut-view" ref={viewRef}>
+        <div className="yut-board" role="group" aria-label="윷판 (큰 판 45자리)" style={{ '--z': zoom }}>
           <svg viewBox="0 0 100 100" className="yut-lines" aria-hidden="true">
             {Y.EDGES.map(([a, b]) => { const A = Y.NODES[a]; const B = Y.NODES[b]; return <line key={a + b} x1={6 + A.x * 88} y1={6 + A.y * 88} x2={6 + B.x * 88} y2={6 + B.y * 88} />; })}
           </svg>
@@ -202,7 +232,7 @@ export default function Yut() {
             return (
               <div key={id} className={`ynode${n.corner ? ' corner' : ''}${d ? ' dest' : ''}${anim?.node === id ? ' anim' : ''}`} style={{ left: `${6 + n.x * 88}%`, top: `${6 + n.y * 88}%`, '--ac': anim?.color }}>
                 {hc && <img src={ghostImg(hc, true)} alt={`${GHOST_BY_CODE[hc].name} 출몰 자리`} className={`yghost r-${GHOST_BY_CODE[hc].rarity}`} />}
-                {!hc && Y.MINI_NODES[id] && <><img src={MINI_IMG[Y.MINI_NODES[id]]} alt={`${MINI_NAME[Y.MINI_NODES[id]]} 자리`} className="ymini" /><small className="ylabel ymini-l">{MINI_NAME[Y.MINI_NODES[id]]}</small></>}
+                {!hc && Y.MINI_NODES[id] && <><img src={MINI_IMG[Y.MINI_NODES[id]]} alt={`${MINI_NAME(Y.MINI_NODES[id])} 자리`} className="ymini" /><small className={`ylabel ymini-l${FOLK_MINI.has(Y.MINI_NODES[id]) ? ' yfolk' : ''}`}>{MINI_NAME(Y.MINI_NODES[id])}</small></>}
                 {(NODE_NAME[id] || (hc && g.stations?.[id])) && <small className={`ylabel${hc && g.stations?.[id] ? ' yst' : ''}`}>{[NODE_NAME[id], hc && g.stations?.[id]].filter(Boolean).join(' · ')}</small>}
                 {(byNode[id] || []).length > 0 && (() => {
                   const list = byNode[id]; const pi = list[0].pi; const p = g.players[pi];
@@ -223,6 +253,14 @@ export default function Yut() {
               {mover.phase === 'land' && <i className="ydust" />}
             </span>
           )}
+        </div>
+        </div>
+        <div className="yut-zoom" role="group" aria-label="윷판 확대">
+          <button type="button" onClick={() => zoomTo(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)])} disabled={zoom === ZOOMS[0]} aria-label="축소">－</button>
+          <span aria-live="polite">{zoom === 1 ? '전체' : `${zoom}배`}</span>
+          <button type="button" onClick={() => zoomTo(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)])} disabled={zoom === ZOOMS[ZOOMS.length - 1]} aria-label="확대">＋</button>
+          {zoom > 1 && <button type="button" className="wide" onClick={() => zoomTo(1)}>전체 보기</button>}
+        </div>
         </div>
         <aside className="yut-side">
           <div className="toss"><Sticks t={toss} spin={spin} />{toss && !spin && <p className="toss-name">{toss.name}{toss.again ? '! 한 번 더' : ''}</p>}</div>

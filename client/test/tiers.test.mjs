@@ -84,8 +84,11 @@ test('가위바위보·홀짝·야바위 규칙', () => {
   }
 });
 
-test('윷판 미니게임 자리: 원귀 자리와 겹치지 않고, 이기면 윷 한 번 더', () => {
-  for (const n of Object.keys(MINI_NODES)) assert.equal(HAUNT_NODES.includes(n), false);
+test('윷판 놀이 자리 8곳: 원귀 자리와 겹치지 않고, 이기면 윷 한 번 더', () => {
+  assert.equal(Object.keys(MINI_NODES).length, 8);
+  assert.deepEqual(Object.values(MINI_NODES).sort(), ['ddakji', 'gonggi', 'holjjak', 'jegi', 'paengi', 'rps', 'tuho', 'yabawi']);
+  for (const n of Object.keys(MINI_NODES)) { assert.equal(HAUNT_NODES.includes(n), false); assert.ok(AI_MINI_WIN[MINI_NODES[n]] > 0); }
+  assert.ok(resolveMini({ ...newYut({ rng: seq(0.3) }), canThrow: false }, 'o14', true).log[0].text.includes('공기놀이'));
   const g = { ...newYut({ rng: seq(0.3) }), canThrow: false };
   assert.equal(resolveMini(g, 'o3', true).canThrow, true);
   assert.equal(resolveMini(g, 'o3', false).canThrow, false);

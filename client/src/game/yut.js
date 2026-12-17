@@ -1,41 +1,59 @@
-// 윷놀이 귀신판: 말 4개, 지름길(모서리·방), 잡기, 업기, 원귀 자리
+// 윷놀이 귀신판(큰 판 45자리): 말 4개, 지름길(모서리·방), 잡기, 업기, 원귀 자리, 놀이 자리
 import GHOSTS from '../data/ghosts.json';
 import { jo } from '../lib/josa.js';
 import { pickStations, STATION_NAMES, FEMALE_GHOSTS } from './network.js';
+import { gameInfo } from './minigames.js';
 
 export const THROWS = { 1: '도', 2: '개', 3: '걸', 4: '윷', 5: '모' };
 export const AGAIN = new Set([4, 5]);           // 윷·모는 한 번 더
 export const PIECES = 4;
 
+// 큰 윷판(45자리): 바깥 32자리(변마다 8칸) + 대각선 12자리(모서리~방 사이 3칸씩) + 가운데 방.
+// 윷·모와 지름길 규칙은 전통 그대로예요: 모서리(뒷모·찌모)나 방에 '멈추면' 다음에 대각선으로 꺾어요.
+export const SIDE = 8; export const OUTER = SIDE * 4; export const DIAG = 3;
+export const BOARD_SIZE = OUTER + DIAG * 4 + 1; // 45
+const CORNER_A = SIDE; const CORNER_B = SIDE * 2; const CORNER_C = SIDE * 3; // 뒷모(오른쪽 위) · 찌모(왼쪽 위) · 날밭(왼쪽 아래)
+
 // 칸 좌표 (0~1). o0 = 출발이자 도착(참먹이, 오른쪽 아래)
 export const NODES = {};
-for (let i = 0; i < 20; i += 1) {
-  let x; let y;
-  if (i <= 5) { x = 1; y = 1 - i / 5; } else if (i <= 10) { x = 1 - (i - 5) / 5; y = 0; } else if (i <= 15) { x = 0; y = (i - 10) / 5; } else { x = (i - 15) / 5; y = 1; }
-  NODES[`o${i}`] = { x, y, corner: i % 5 === 0 };
+for (let i = 0; i < OUTER; i += 1) {
+  let x; let y; const k = SIDE;
+  if (i <= k) { x = 1; y = 1 - i / k; } else if (i <= 2 * k) { x = 1 - (i - k) / k; y = 0; } else if (i <= 3 * k) { x = 0; y = (i - 2 * k) / k; } else { x = (i - 3 * k) / k; y = 1; }
+  NODES[`o${i}`] = { x, y, corner: i % k === 0 };
 }
-Object.assign(NODES, {
-  a1: { x: 1 - 1 / 6, y: 1 / 6 }, a2: { x: 1 - 2 / 6, y: 2 / 6 }, C: { x: 0.5, y: 0.5, corner: true }, a3: { x: 2 / 6, y: 1 - 2 / 6 }, a4: { x: 1 / 6, y: 1 - 1 / 6 },
-  b1: { x: 1 / 6, y: 1 / 6 }, b2: { x: 2 / 6, y: 2 / 6 }, b3: { x: 1 - 2 / 6, y: 1 - 2 / 6 }, b4: { x: 1 - 1 / 6, y: 1 - 1 / 6 },
-});
+const D = DIAG + 1; // 모서리에서 방까지 걸음 수
+NODES.C = { x: 0.5, y: 0.5, corner: true };
+for (let j = 1; j <= DIAG; j += 1) {
+  const t = j / (2 * D);
+  NODES[`a${j}`] = { x: 1 - t, y: t };              // 뒷모 → 방
+  NODES[`a${DIAG + j}`] = { x: 0.5 - t, y: 0.5 + t }; // 방 → 날밭
+  NODES[`b${j}`] = { x: t, y: t };                  // 찌모 → 방
+  NODES[`b${DIAG + j}`] = { x: 0.5 + t, y: 0.5 + t }; // 방 → 참먹이
+}
+const A = (j) => `a${j}`; const B = (j) => `b${j}`;
 export const EDGES = [
-  ...Array.from({ length: 20 }, (_, i) => [`o${i}`, `o${(i + 1) % 20}`]),
-  ['o5', 'a1'], ['a1', 'a2'], ['a2', 'C'], ['C', 'a3'], ['a3', 'a4'], ['a4', 'o15'],
-  ['o10', 'b1'], ['b1', 'b2'], ['b2', 'C'], ['C', 'b3'], ['b3', 'b4'], ['b4', 'o0'],
+  ...Array.from({ length: OUTER }, (_, i) => [`o${i}`, `o${(i + 1) % OUTER}`]),
+  [`o${CORNER_A}`, A(1)], ...Array.from({ length: DIAG - 1 }, (_, j) => [A(j + 1), A(j + 2)]), [A(DIAG), 'C'],
+  ['C', A(DIAG + 1)], ...Array.from({ length: DIAG - 1 }, (_, j) => [A(DIAG + j + 1), A(DIAG + j + 2)]), [A(2 * DIAG), `o${CORNER_C}`],
+  [`o${CORNER_B}`, B(1)], ...Array.from({ length: DIAG - 1 }, (_, j) => [B(j + 1), B(j + 2)]), [B(DIAG), 'C'],
+  ['C', B(DIAG + 1)], ...Array.from({ length: DIAG - 1 }, (_, j) => [B(DIAG + j + 1), B(DIAG + j + 2)]), [B(2 * DIAG), 'o0'],
 ];
+// 대각선 위 다음 칸
+const NEXT = {};
+for (let j = 1; j < DIAG; j += 1) { NEXT[A(j)] = A(j + 1); NEXT[B(j)] = B(j + 1); NEXT[A(DIAG + j)] = A(DIAG + j + 1); NEXT[B(DIAG + j)] = B(DIAG + j + 1); }
+NEXT[A(DIAG)] = 'C'; NEXT[B(DIAG)] = 'C'; NEXT[A(2 * DIAG)] = `o${CORNER_C}`; NEXT[B(2 * DIAG)] = 'HOME';
 
 // 한 칸 앞: route는 대각선을 탄 방향(A: 오른쪽 위→왼쪽 아래, B: 왼쪽 위→출발)
 function step(node, route, first) {
   if (node === null) return { node: 'o1', route: null };       // 판 밖 → 첫 칸
-  if (first && node === 'o5') return { node: 'a1', route: 'A' };
-  if (first && node === 'o10') return { node: 'b1', route: 'B' };
-  if (first && node === 'C') return { node: 'b3', route: 'B' };
-  const seq = { a1: 'a2', a2: 'C', a3: 'a4', a4: 'o15', b1: 'b2', b2: 'C', b3: 'b4', b4: 'HOME' };
-  if (node === 'C') return { node: route === 'A' ? 'a3' : 'b3', route };
-  if (seq[node]) return { node: seq[node], route };
+  if (first && node === `o${CORNER_A}`) return { node: A(1), route: 'A' };
+  if (first && node === `o${CORNER_B}`) return { node: B(1), route: 'B' };
+  if (first && node === 'C') return { node: B(DIAG + 1), route: 'B' };
+  if (node === 'C') return { node: route === 'A' ? A(DIAG + 1) : B(DIAG + 1), route };
+  if (NEXT[node]) return { node: NEXT[node], route };
   const i = Number(node.slice(1));
-  if (i === 19) return { node: 'HOME', route: null };
-  return { node: `o${i + 1}`, route: i + 1 >= 15 ? null : route };
+  if (i === OUTER - 1) return { node: 'HOME', route: null };
+  return { node: `o${i + 1}`, route: i + 1 >= CORNER_C ? null : route };
 }
 
 /** 말을 n칸 옮긴 경로 (마지막이 도착 칸, 'HOME'이면 들어감) */
@@ -62,16 +80,17 @@ export const PERSONAS = {
   rush: { name: '설이', title: '돌격형 퇴마사', capture: 30, danger: 2, ghost: 4, shortcut: 18, finish: 60, stack: 2, color: '#00e7ff' },
 };
 
-// 원귀 자리 12곳 (예전 7곳보다 많아요). 가운데 '방'은 늘 전설, 그 밖에 전설 2·희귀 4·보통 5
-export const HAUNT_NODES = ['o2', 'o4', 'o7', 'o9', 'a2', 'b2', 'o12', 'o14', 'o17', 'o19', 'a3', 'C'];
+// 원귀 자리 18곳 (기본판 12곳보다 많아요). 가운데 '방'은 늘 전설, 그 밖에 전설 3·희귀 6·보통 8
+export const HAUNT_NODES = ['o2', 'o5', 'o7', 'o10', 'o13', 'o15', 'o18', 'o21', 'o23', 'o26', 'o29', 'o31', 'a2', 'b2', 'a5', 'b5', 'b3', 'C'];
+const HAUNT_MIX = { legend: 4, rare: 6 };
 
-// 미니게임 자리 3곳 (원귀가 없는 칸): 도깨비가 노름판을 펼쳐요. 이기면 윷을 한 번 더 던져요
-export const MINI_NODES = { o3: 'rps', o11: 'holjjak', o16: 'yabawi' };
+// 놀이 자리 8곳 (원귀가 없는 칸): 도깨비 노름판 3가지 + 놀이 마당의 전통 놀이 5가지. 이기면 윷을 한 번 더 던져요
+export const MINI_NODES = { o3: 'rps', o6: 'ddakji', o11: 'holjjak', o14: 'gonggi', o19: 'jegi', o20: 'yabawi', o27: 'tuho', a4: 'paengi' };
 
 export function newYut({ ai = 'aggressive', rng = Math.random } = {}) {
   // 서울 전 노선의 역에서 원귀를 골라 윷판 자리에 앉혀요
   // 윷놀이 귀신판은 여자 귀신만 (처녀귀신·구미호·아랑·물귀신 같은 원귀들)
-  const picks = pickStations(HAUNT_NODES.length, rng, { legend: 3, rare: 4, only: FEMALE_GHOSTS });
+  const picks = pickStations(HAUNT_NODES.length, rng, { ...HAUNT_MIX, only: FEMALE_GHOSTS });
   const legend = picks.find((p) => p.rarity === 'legend');
   const others = picks.filter((p) => p !== legend).sort(() => rng() - 0.5);
   const haunts = {}; const stations = {};
@@ -82,7 +101,7 @@ export function newYut({ ai = 'aggressive', rng = Math.random } = {}) {
       { id: 'me', name: '나', color: '#ff2e88', ai: null, pieces: Array.from({ length: PIECES }, () => ({ node: null, route: null })), ghosts: [] },
       { id: 'cpu', name: persona.name, title: persona.title, color: persona.color, ai, pieces: Array.from({ length: PIECES }, () => ({ node: null, route: null })), ghosts: [] },
     ],
-    turn: 0, pending: [], canThrow: true, haunts, stations, winner: null, log: [], encounter: null, round: 1,
+    turn: 0, pending: [], canThrow: true, haunts, stations, winner: null, log: [], encounter: null, round: 1, size: BOARD_SIZE,
   };
 }
 
@@ -166,12 +185,13 @@ export function endTurnIfDone(g) {
   return { ...g, turn, pending: [], canThrow: true, round: turn === 0 ? g.round + 1 : g.round };
 }
 
-const dist = (node) => {                    // 도착까지 남은 칸(대충)
-  if (node === null) return 21; if (node === 'HOME') return 0;
-  const m = { a1: 10, a2: 9, C: 3, a3: 7, a4: 6, b1: 5, b2: 4, b3: 2, b4: 1 };
-  if (m[node] !== undefined) return m[node];
-  return 20 - Number(node.slice(1));
-};
+// 도착까지 남은 칸: 판 모양에서 바로 세어요 (모서리·방에 멈춰 꺾는 경우는 빼고, 지나가는 길로)
+const REMAIN = (() => {
+  const m = {};
+  for (const n of Object.keys(NODES)) { let cur = n; let r = n[0] === 'a' ? 'A' : n[0] === 'b' ? 'B' : null; let k = 0; while (cur !== 'HOME' && k < 99) { ({ node: cur, route: r } = step(cur, r, false)); k += 1; } m[n] = k; }
+  return m;
+})();
+const dist = (node) => (node === null ? OUTER + 1 : node === 'HOME' ? 0 : (node === 'C' ? DIAG + 1 : REMAIN[node]));
 
 /** 컴퓨터 퇴마사: 남은 결과 중 하나와 말 하나 고르기 */
 export function aiChoose(g) {
@@ -182,7 +202,7 @@ export function aiChoose(g) {
       let s = (dist(o.from) - dist(o.to)) * 3;
       if (o.to === 'HOME') s += P.finish;
       if (o.to !== 'HOME' && opp.pieces.some((q) => q.node === o.to)) s += P.capture;
-      if (['o5', 'o10', 'C'].includes(o.to)) s += P.shortcut;
+      if ([`o${CORNER_A}`, `o${CORNER_B}`, 'C'].includes(o.to)) s += P.shortcut;
       if (g.haunts[o.to]) s += P.ghost;
       if (o.to !== 'HOME' && pl.pieces.some((q, i) => i !== o.piece && q.node === o.to)) s += P.stack;
       // 위험: 상대 말이 1~5칸 뒤에 있으면
@@ -205,6 +225,7 @@ export function isValidYutSave(s) {
   if (!s || typeof s !== 'object' || !Object.hasOwn(PERSONAS, s.ai)) return false;
   const g = s.g;
   if (!g || !Array.isArray(g.players) || g.players.length !== 2 || g.winner) return false;
+  if (g.size !== BOARD_SIZE) return false; // 예전 기본판(29자리) 저장은 큰 판에서 이어할 수 없어요
   if (!g.players.every((p) => p && Array.isArray(p.pieces) && p.pieces.length === PIECES && p.pieces.every(isPiece) && Array.isArray(p.ghosts) && p.ghosts.every((c) => CODES.has(c)))) return false;
   if (g.turn !== 0 && g.turn !== 1) return false;
   if (!Array.isArray(g.pending) || !g.pending.every((v) => Object.hasOwn(THROWS, v))) return false;
@@ -218,7 +239,7 @@ export function isValidYutSave(s) {
 /** 미니게임 결과: 이기면 윷을 한 번 더 던져요 */
 export function resolveMini(g, node, win) {
   const key = MINI_NODES[node]; if (!key) return g;
-  const name = { rps: '가위바위보', holjjak: '홀짝', yabawi: '야바위' }[key];
+  const name = gameInfo(key).name;
   const who = g.players[g.turn].name;
   if (!win) return push(g, `${jo(who, '이/가')} 도깨비와의 ${name}에서 졌어요`, { who: g.players[g.turn].id, good: false });
   return push({ ...g, canThrow: true }, `${jo(who, '이/가')} 도깨비와의 ${name}에서 이겼어요! 윷 한 번 더`, { who: g.players[g.turn].id, good: true });
