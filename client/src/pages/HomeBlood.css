@@ -1,0 +1,87 @@
+/* 메인 페이지 글씨: 피처럼 붉고, 제목 아래로 피가 뚝뚝 흘러내려요. 글씨도 더 크게 */
+main.home-blood {
+  --blood: #e3150c;
+  --blood-dark: #5a0000;
+  --blood-shadow: 0 1px 0 #3d0000, 0 2px 0 #2a0000, 0 3px 6px rgba(0, 0, 0, .55), 0 0 16px rgba(210, 0, 0, .45);
+}
+
+/* 모든 글씨를 핏빛으로 (버튼 안 글씨는 그대로) */
+main.home-blood :is(h1, h2, h3, h4, p, li, small, figcaption, .mode-body b, .mode-body span, .marquee div, .th-caption b, .cast-text .where) {
+  color: var(--blood);
+  text-shadow: var(--blood-shadow);
+}
+main.home-blood :is(h1, h2, h3, h4) span,
+main.home-blood .sec-head h2 :is(.accent, .glow-m),
+main.home-blood :is(.accent, .glow-m) {
+  background: linear-gradient(180deg, #ff4a3d 0%, #d0100a 50%, #700000 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: none; filter: drop-shadow(0 2px 0 #3d0000) drop-shadow(0 0 12px rgba(210, 0, 0, .55));
+}
+main.home-blood .marquee b { color: #ff6a5a; }
+main.home-blood .cast-text .where { box-shadow: 0 0 0 1px rgba(227, 21, 12, .8) inset; }
+
+/* 제목은 피가 고인 그러데이션 */
+main.home-blood :is(.hero-title, .sec-head h2, .cast-text h3, .step h3, .ai-card h3) {
+  background: linear-gradient(180deg, #ff5040 0%, #e3150c 40%, #8a0000 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: none; filter: drop-shadow(0 2px 0 #3d0000) drop-shadow(0 0 14px rgba(210, 0, 0, .5));
+}
+
+/* 피가 흘러내리는 제목 */
+main.home-blood :is(.hero-title, .sec-head h2, .cast-text h3, .step h3, .ai-card h3) { position: relative; margin-bottom: .62em; }
+main.home-blood .hero-title { margin-bottom: .38em; }
+main.home-blood .cast-text h3 { justify-self: start; }
+main.home-blood :is(.hero-title, .sec-head h2, .cast-text h3, .step h3, .ai-card h3)::after {
+  content: ''; position: absolute; left: 3%; right: 6%; top: calc(100% - .14em); height: .8em; pointer-events: none;
+  background:
+    linear-gradient(#8f0000, #d8170e) 6% 0 / .06em .42em no-repeat,
+    radial-gradient(circle, #e8241a 58%, transparent 62%) 6% .35em / .14em .15em no-repeat,
+    linear-gradient(#8f0000, #d8170e) 19% 0 / .05em .7em no-repeat,
+    radial-gradient(circle, #e8241a 58%, transparent 62%) 19% .62em / .13em .15em no-repeat,
+    linear-gradient(#8f0000, #d8170e) 34% 0 / .07em .28em no-repeat,
+    linear-gradient(#8f0000, #d8170e) 49% 0 / .05em .55em no-repeat,
+    radial-gradient(circle, #e8241a 58%, transparent 62%) 49% .48em / .13em .15em no-repeat,
+    linear-gradient(#8f0000, #d8170e) 64% 0 / .06em .34em no-repeat,
+    linear-gradient(#8f0000, #d8170e) 79% 0 / .05em .62em no-repeat,
+    radial-gradient(circle, #e8241a 58%, transparent 62%) 79% .55em / .13em .15em no-repeat,
+    linear-gradient(#8f0000, #d8170e) 92% 0 / .06em .26em no-repeat;
+  transform-origin: 50% 0;
+  filter: drop-shadow(0 0 4px rgba(200, 0, 0, .5));
+  animation: hb-drip 5s cubic-bezier(.5, 0, .7, 1) infinite;
+}
+main.home-blood :is(.sec-head h2)::after { animation-delay: -1.3s; }
+main.home-blood :is(.cast-text h3, .step h3)::after { animation-delay: -2.6s; }
+/* 큰 제목은 핏줄을 조금 짧게 */
+main.home-blood .hero-title::after { font-size: .42em; left: 12%; right: 14%; }
+main.home-blood .ai-card h3::after { animation-delay: -3.4s; }
+/* 흘러내린 뒤 잠깐 머물다 스며들어요 */
+@keyframes hb-drip {
+  0% { transform: scaleY(0); opacity: 1; }
+  45% { transform: scaleY(1); opacity: 1; }
+  80% { transform: scaleY(1.04); opacity: 1; }
+  100% { transform: scaleY(1.1); opacity: 0; }
+}
+
+/* 글씨 더 크게 */
+main.home-blood .hero-kicker { font-size: 1.05rem; }
+main.home-blood .hero-title { font-size: clamp(3.9rem, 13.5vw, 10.5rem); }
+main.home-blood .hero-lead { font-size: clamp(1.2rem, 2.8vw, 1.6rem); font-weight: 600; }
+main.home-blood .sec-head h2 { font-size: clamp(2.6rem, 7.2vw, 5rem); }
+main.home-blood .sec-head p { font-size: clamp(1.1rem, 2.3vw, 1.38rem); font-weight: 600; max-width: 32em; }
+main.home-blood .cast-text h3 { font-size: clamp(2.6rem, 6vw, 4.2rem); }
+main.home-blood .cast-text p { font-size: clamp(1.05rem, 2vw, 1.25rem); font-weight: 600; }
+main.home-blood .step h3 { font-size: 1.95rem; }
+main.home-blood .step p { font-size: 1.12rem; }
+main.home-blood .mode-body b { font-size: 2.15rem; }
+main.home-blood .mode-body span { font-size: 1.06rem; }
+main.home-blood .ai-card h3 { font-size: 1.9rem; }
+main.home-blood .ai-card p { font-size: 1.1rem; }
+main.home-blood .th-caption b { font-size: clamp(1.6rem, 3.4vw, 2.2rem); }
+main.home-blood .th-caption p { font-size: 1.1rem; }
+main.home-blood .th-caption small { font-size: .95rem; }
+main.home-blood .trailer p { font-size: 1.2rem; font-weight: 700; }
+main.home-blood .marquee div { font-size: 1.15em; }
+
+@media (prefers-reduced-motion: reduce) {
+  main.home-blood :is(.hero-title, .sec-head h2, .cast-text h3, .step h3, .ai-card h3)::after { animation: none; }
+}

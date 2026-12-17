@@ -6,6 +6,7 @@ import { TILES, getBoard } from '../game/board.js';
 import Board, { B } from '../components/Board.jsx';
 import Embers from '../components/Embers.jsx';
 import BloodText from '../components/BloodText.jsx';
+import './HomeBlood.css';
 import GhostCard, { RLABEL } from '../components/GhostCard.jsx';
 import GhostDetail from '../components/GhostDetail.jsx';
 import Modal from '../components/Modal.jsx';
@@ -48,7 +49,7 @@ function Hero({ onTrailer }) {
       </div>
       <button type="button" className="trailer" onClick={onTrailer}>
         <span className="trailer-thumb"><img src={media('trailer_poster.jpg')} alt="" /><span className="trailer-play"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 L20 12 L7 20 Z" fill="#fff" /></svg></span></span>
-        <p>예고편 보기</p><small>{GHOSTS.length}종 원귀 · 보드게임 3종</small>
+        <p>예고편 보기</p>
       </button>
       <div className="scroll-cue" aria-hidden="true" />
       <div className="marquee" aria-hidden="true"><div>막차가 끊긴 뒤, 지하철에는 다른 승객이 탄다 <b>✦</b> 휴대폰이 떨리면 고개를 들어라 <b>✦</b> 부적을 던져 결계를 쳐라 <b>✦</b> 서울 17개 노선, 마흔세 개의 역 <b>✦</b></div></div>
@@ -188,7 +189,7 @@ export default function Home() {
   const caught = Object.keys(dex).length;
   const strip = useMemo(() => [...GHOSTS].sort((a, b) => ({ legend: 0, rare: 1, common: 2 }[a.rarity] - { legend: 0, rare: 1, common: 2 }[b.rarity])), []);
   return (
-    <main>
+    <main className="home-blood">
       <Hero onTrailer={() => setTrailer(true)} />
       <HomeTheater />
       <Cast onOpen={setOpen} />

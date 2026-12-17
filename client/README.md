@@ -1,5 +1,7 @@
 # Ghost Subway (고스트 서브웨이) · 화면 (client/)
 
+> 12월 17일 (27): 메인 페이지 글씨를 핏빛으로(`pages/HomeBlood.css`, `<main className="home-blood">`): 모든 글씨 붉은색, 제목은 피 그러데이션에 아래로 피가 흘러내리는 애니메이션(`::after`, 움직임 줄이기 설정이면 멈춤), 글씨는 전보다 크게. 예고편 아래 '175종 원귀 · 보드게임 3종' 글씨는 지웠어요.
+>
 > 12월 17일 (26): **신비의 물약** 2가지(`game/tools.js` 의 `POTIONS`: 작은 병 🪙300 기력 +25, 큰 병 🪙800 기력 +50). 상점 맨 위에 진열(`pages/Shop.jsx`), 보스 결투의 도구 줄 맨 앞에서 눌러 마셔요(`components/ToolKit.jsx` 의 `potions`, `components/BossDuel.jsx` 의 `drinkPotion`, `game/duel.js` 의 `drink`). 도구 3개 칸과 따로이고, 기력이 가득하면 눌리지 않아요. 그림 `assets/tools/potion_s.webp`·`potion_l.webp`(힉스필드).
 >
 > 12월 17일 (25): 퇴마 도구 칸을 가로 한 줄로(`ToolKit` 의 `row`). 보스 결투는 기력 막대 바로 아래 작게(기력 막대는 조금 위로), 일반 원귀 AR 포획은 부적 바로 위. AR 시험장의 '보스 결투 시험장'은 지웠어요(염라대왕 옆 잠긴 대마왕 카드는 그대로).
