@@ -1,5 +1,7 @@
 # Ghost Subway (고스트 서브웨이) · 화면 (client/)
 
+> 12월 17일 (30): 위 메뉴에 **영화**(`#/story`, `pages/Story.jsx`·`Story.css`). 장편 기획 「뽀뽀와 타니: 막차의 수호견」의 줄거리·등장인물·세계관 규칙·웃음 장치·3막 8시퀀스 구조와 **스토리보드 40장면**(약 39분 30초, 15초 컷 158개). 자료는 `data/movie.js`, 장면 그림은 `public/movie/s01~s40.webp`·인물 그림 `cast_*.webp`(힉스필드, 기존 영상의 뽀뽀·타니·퇴마사 모습을 참고 그림으로 넣어 맞춤). 영상은 스토리보드 확인 뒤에 만들어요. 시험 `test/movie.test.mjs`.
+>
 > 12월 17일 (29): 메인 페이지의 흘러내리는 피 효과를 모두 지웠어요(붉은 글씨·큰 글씨는 그대로, `BloodText` 의 `drips={false}`). 위 메뉴의 '테스트'는 관리자에게만 보이고, `#/test` 화면도 관리자 전용(`App.jsx` 의 `ADMIN`). 왼쪽 위 로고는 실사 부적 그림(`assets/boards/talisman.webp`) + 큰 대문자 'GHOST SUBWAY', 아래 한글은 지웠어요.
 >
 > 12월 17일 (28): **이무기 사다리에 놀이 칸 7곳·행운 슬롯 칸 4곳**(`game/ladder.js` 의 `FOLK_SQ`·`SLOT_SQ`·`LADDER_SLOT_PRIZES`·`shift`·`resolveMini`·`spinSlot`, `engine.rollReels`). 놀이는 이기면 3칸 앞·지면 2칸 뒤, 슬롯은 복주머니·승차권 앞으로, 도깨비 승천 구슬, 부적 한 번 더, 저승사자 뒤로. AI도 확률로 겨뤄요. 슬롯머신은 `SlotMachine` 의 `table`·`closeLabel` 로 사다리용 상품표를 보여 줘요. 오늘의 운세 화면 위쪽 설명 글과 '모았어요' 칸은 지웠어요.
