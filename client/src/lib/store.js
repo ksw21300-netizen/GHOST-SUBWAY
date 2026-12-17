@@ -149,3 +149,22 @@ export function applyArcade(r, { free = false } = {}) {
   });
 }
 export const freeSpinReady = (s) => (s.arcade?.freeDay || '') !== kstToday();
+
+/** 놀이 마당 도전 엽전 내기. 모자라면 Error */
+export function payFolk(cost) {
+  if ((getState().coins || 0) < cost) throw new Error(`엽전이 ${cost}개 있어야 도전할 수 있어요.`);
+  setState((s) => ({ ...s, coins: (s.coins || 0) - cost }));
+}
+/** 처음 온 퇴마사에게 한 번만 주는 엽전. 준 수를 돌려줘요 */
+export function grantStarter(coins) {
+  let got = 0;
+  setState((s) => { if (s.starterCoins) return s; got = coins; return { ...s, starterCoins: true, coins: (s.coins || 0) + coins }; });
+  return got;
+}
+/** 도깨비 용돈: 엽전이 below 보다 적을 때 하루 한 번 */
+export const allowanceReady = (s, below) => (s.coins || 0) < below && s.allowanceDay !== kstToday();
+export function claimAllowance(coins, below) {
+  let got = 0;
+  setState((s) => { if (!allowanceReady(s, below)) return s; got = coins; return { ...s, coins: (s.coins || 0) + coins, allowanceDay: kstToday() }; });
+  return got;
+}

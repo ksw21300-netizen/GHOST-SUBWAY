@@ -24,7 +24,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * 도깨비 노름판 미니게임. 끝나면 onDone(win) 을 불러요.
  * game: 'rps' | 'holjjak' | 'yabawi', prize: { win, lose } 상 문구, place: 어디서 열렸는지
  */
-export default function MiniGame({ game, prize, place, onDone, onSkip }) {
+export default function MiniGame({ game, prize, place, onDone, onSkip, skipLabel = '그냥 지나가기' }) {
   const [result, setResult] = useState(null); // null | 'win' | 'lose'
   const [say, setSay] = useState(GREET[game]);
   const alive = useRef(true);
@@ -53,7 +53,7 @@ export default function MiniGame({ game, prize, place, onDone, onSkip }) {
           <button type="button" className="btn btn-hot" onClick={() => onDone(result === 'win')}>확인</button>
         </div>
       ) : (
-        <p className="mini-rule">{m.desc} 이기면 <b>{prize.win}</b>, 지면 <b>{prize.lose}</b>.{onSkip && <> <button type="button" className="linkish" onClick={onSkip}>그냥 지나가기</button></>}</p>
+        <p className="mini-rule">{m.desc} 이기면 <b>{prize.win}</b>, 지면 <b>{prize.lose}</b>.{onSkip && <> <button type="button" className="linkish" onClick={onSkip}>{skipLabel}</button></>}</p>
       )}
     </div>
   );

@@ -1,5 +1,7 @@
 # Ghost Subway (고스트 서브웨이) · 화면 (client/)
 
+> 12월 17일 (14): 놀이 마당 도전 엽전(`game/folk.js` 의 `cost`·`playCost`, `lib/store.js` 의 `payFolk`·`grantStarter`·`claimAllowance`).
+>
 > 12월 17일 (13): 도깨비 오락실(`pages/Arcade.jsx`, `game/arcade.js`, 슬롯 기계 `repeat`·`canPlay` 옵션), 게임 고르기에 추가 게임 칸(`pages/Games.jsx`). 시험 `test/arcade.test.mjs`.
 >
 > 12월 17일 (12): 놀이 마당(`pages/Madang.jsx`, `components/FolkGames.jsx`, `game/folk.js`)과 퇴마 엽전, 퇴마 상점(`pages/Shop.jsx`, `game/tools.js`)과 AR 포획 도구 효과(`components/ArHunt.jsx`), 공식 노선도 모양 역 안내도(`data/metro_map.json`, `components/MetroMap.jsx`), 실사 말(`components/Puppy.jsx`)·실사 윷가락, 저장된 윷·사다리 판의 AI 이름(두억 → 설이) 고침. 시험 `test/folk.test.mjs`.

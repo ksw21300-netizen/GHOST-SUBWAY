@@ -62,3 +62,9 @@
 .ex-pic { display: grid; place-items: center; height: 96px; } .ex-pic img { max-width: 96px; max-height: 96px; object-fit: contain; filter: drop-shadow(0 8px 10px rgba(0,0,0,.7)); }
 .ex-card small { color: #ffd23a; font-weight: 800; } .ex-card b { display: block; font-size: 1.15rem; margin: 2px 0; } .ex-card em { font-style: normal; color: #d9ccef; font-size: .85rem; line-height: 1.45; }
 @media (max-width: 760px) { .ex-grid { grid-template-columns: 1fr; } }
+/* 도전 엽전 */
+.md-card { position: relative; }
+.md-cost { position: absolute; top: 10px; right: 10px; padding: 3px 10px; border-radius: 99px; background: rgba(0,0,0,.7); border: 1px solid #ffd23a; color: #ffd23a; font-weight: 800; font-size: .8rem; z-index: 1; }
+.md-cost.free { border-color: #6dffb4; color: #6dffb4; }
+.md-card.short { opacity: .6; } .md-card.short .md-cost { border-color: #ff6b84; color: #ff9db0; }
+.md-rule { margin: -4px 0 12px; padding: 8px 12px; border-radius: 12px; background: rgba(10,4,20,.7); color: #e7dcff; font-size: .86rem; line-height: 1.5; }

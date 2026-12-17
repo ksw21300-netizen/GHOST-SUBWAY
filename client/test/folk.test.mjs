@@ -74,3 +74,20 @@ test('노선도: 수도권 19개 노선, 서울 역은 모두 있고, 서해선�
   }
   assert.ok(off / n < 4, `평균 ${off / n}°`);
 });
+
+test('놀이 마당 도전 엽전: 놀이마다 2~5개, 상은 낸 엽전보다 커요. 처음 30개, 모자라면 하루 한 번 용돈', async () => {
+  const { playCost, FOLK_KEYS: KEYS, FOLK: F, MINI_COIN, STARTER_COINS, ALLOWANCE } = await import('../src/game/folk.js');
+  const { payFolk, grantStarter, claimAllowance, allowanceReady } = await import('../src/lib/store.js');
+  for (const k of [...KEYS, ...Object.keys(MINI_COIN)]) {
+    const c = playCost(k); assert.ok(c >= 2 && c <= 5, `${k} ${c}`);
+    assert.ok((F[k]?.reward ?? MINI_COIN[k]) >= c * 3, `${k}: 상이 도전 엽전의 3배 이상`);
+  }
+  assert.equal(playCost('gonggi'), 5); assert.equal(playCost('rps'), 2);
+  setState((s) => ({ ...s, coins: 4, starterCoins: false, allowanceDay: null }));
+  assert.throws(() => payFolk(5)); payFolk(3); assert.equal(getState().coins, 1);
+  assert.equal(grantStarter(STARTER_COINS), 30); assert.equal(grantStarter(STARTER_COINS), 0, '한 번만'); assert.equal(getState().coins, 31);
+  assert.equal(allowanceReady(getState(), ALLOWANCE.below), false, '엽전이 넉넉하면 용돈 없음');
+  setState((s) => ({ ...s, coins: 2 }));
+  assert.equal(claimAllowance(ALLOWANCE.coins, ALLOWANCE.below), 10); assert.equal(claimAllowance(ALLOWANCE.coins, ALLOWANCE.below), 0, '하루 한 번');
+  assert.equal(getState().coins, 12);
+});

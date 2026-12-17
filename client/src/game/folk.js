@@ -1,18 +1,26 @@
 // 놀이 마당: 전통 놀이 미션의 규칙(순수 함수). 화면은 components/FolkGames.jsx.
-// 성공하면 퇴마 엽전을 받아요 (놀이마다 하루 5번까지).
+// 도전할 때마다 엽전 2~5개를 내고(cost), 성공하면 퇴마 엽전을 받아요(reward, 놀이마다 하루 5번까지).
+// 오늘 상을 다 받은 놀이는 엽전 없이 연습으로 할 수 있어요.
 export const FOLK = {
-  ddakji: { name: '딱지치기', reward: 15, desc: '힘 막대가 초록 칸에 왔을 때 내리쳐 상대 딱지를 뒤집어요. 기회 3번.' },
-  gonggi: { name: '공기놀이', reward: 25, desc: '돌을 던진 사이 바닥 돌을 줍고, 떨어지는 돌을 받아요. 1단·2단·3단을 넘겨요.' },
-  jegi: { name: '제기차기', reward: 20, desc: '제기가 발 높이(노란 띠)에 왔을 때 차 올려요. 10번 연속이면 성공.' },
-  mukjjippa: { name: '묵찌빠', reward: 15, desc: '가위바위보로 공격을 정하고, 공격하는 쪽이 같은 손을 내게 만들면 이겨요.' },
-  tuho: { name: '투호', reward: 20, desc: '방향과 힘을 맞춰 화살을 항아리에 넣어요. 5개 가운데 3개.' },
-  biseok: { name: '비석치기', reward: 20, desc: '돌을 던져 세워 둔 비석을 쓰러뜨려요. 기회 3번.' },
-  paengi: { name: '팽이치기', reward: 20, desc: '채찍질로 팽이를 10초 동안 돌려요. 너무 세게 치면 넘어져요.' },
+  ddakji: { cost: 3, name: '딱지치기', reward: 15, desc: '힘 막대가 초록 칸에 왔을 때 내리쳐 상대 딱지를 뒤집어요. 기회 3번.' },
+  gonggi: { cost: 5, name: '공기놀이', reward: 25, desc: '돌을 던진 사이 바닥 돌을 줍고, 떨어지는 돌을 받아요. 1단·2단·3단을 넘겨요.' },
+  jegi: { cost: 4, name: '제기차기', reward: 20, desc: '제기가 발 높이(노란 띠)에 왔을 때 차 올려요. 10번 연속이면 성공.' },
+  mukjjippa: { cost: 3, name: '묵찌빠', reward: 15, desc: '가위바위보로 공격을 정하고, 공격하는 쪽이 같은 손을 내게 만들면 이겨요.' },
+  tuho: { cost: 4, name: '투호', reward: 20, desc: '방향과 힘을 맞춰 화살을 항아리에 넣어요. 5개 가운데 3개.' },
+  biseok: { cost: 4, name: '비석치기', reward: 20, desc: '돌을 던져 세워 둔 비석을 쓰러뜨려요. 기회 3번.' },
+  paengi: { cost: 4, name: '팽이치기', reward: 20, desc: '채찍질로 팽이를 10초 동안 돌려요. 너무 세게 치면 넘어져요.' },
 };
 export const FOLK_KEYS = Object.keys(FOLK);
 export const DAILY_FOLK_WINS = 5;
 // 노름판 셋도 놀이 마당에서 할 수 있어요
 export const MINI_COIN = { rps: 10, holjjak: 10, yabawi: 20 };
+// 노름판 셋의 도전 엽전: 운이 큰 가위바위보·홀짝은 2개, 상이 큰 야바위는 4개
+export const MINI_COST = { rps: 2, holjjak: 2, yabawi: 4 };
+/** 도전 엽전: 쉽고 상이 작은 놀이는 2~3개, 어렵거나 상이 큰 놀이는 4~5개 */
+export const playCost = (key) => FOLK[key]?.cost ?? MINI_COST[key] ?? 3;
+// 엽전이 없는 사람을 위해: 처음 오면 30개, 엽전이 5개보다 적으면 하루 한 번 도깨비 용돈 10개
+export const STARTER_COINS = 30;
+export const ALLOWANCE = { coins: 10, below: 5 };
 
 /** 막대(0~1)가 [a, b] 안이면 1, 가까우면 0.4, 아니면 0 (딱지치기 성공 확률) */
 export function zoneChance(v, [a, b], near = 0.08) {
