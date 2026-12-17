@@ -1,0 +1,26 @@
+/* 왼쪽 아래 퇴마 도구 칸 (AR 포획·보스 결투 공통) */
+.toolkit { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: calc(118px + env(safe-area-inset-bottom)); z-index: 30; width: 148px; max-height: calc(100% - 260px); display: flex; flex-direction: column; border-radius: 16px; background: rgba(14, 6, 24, .82); box-shadow: 0 0 0 1.5px #e9c46a, 0 8px 22px rgba(0, 0, 0, .6); backdrop-filter: blur(6px); color: #fff3c4; touch-action: manipulation; }
+.tk-head { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; font-size: .82rem; cursor: pointer; }
+.tk-head span { flex: 1; text-align: left; white-space: nowrap; }
+.tk-head b { padding: 1px 7px; border-radius: 999px; background: rgba(233, 196, 106, .22); font-size: .75rem; }
+.tk-head i { font-style: normal; opacity: .8; }
+.tk-list { display: grid; gap: 5px; padding: 0 6px 6px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.tk-tool { position: relative; display: grid; grid-template-columns: 38px 1fr; grid-template-rows: auto auto; column-gap: 7px; align-items: center; min-height: 46px; padding: 4px 6px; border-radius: 12px; border: 1px solid rgba(255, 220, 150, .35); background: rgba(70, 30, 0, .55); color: #ffe9c4; text-align: left; cursor: pointer; overflow: hidden; }
+.tk-tool img { grid-row: 1 / span 2; width: 38px; height: 38px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .7)); }
+.tk-name { font-weight: 800; font-size: .8rem; line-height: 1.15; }
+.tk-state { font-size: .7rem; color: #ffd98a; }
+.tk-tool.on { border-color: #ffd34d; background: linear-gradient(135deg, rgba(150, 100, 10, .75), rgba(70, 40, 0, .75)); box-shadow: 0 0 0 1.5px #ffd34d inset, 0 0 12px rgba(255, 211, 77, .5); }
+.tk-tool.on .tk-state { color: #fff; font-weight: 700; }
+.tk-tool.best { border-color: #ff2e88; }
+.tk-tool.best.on { background: linear-gradient(135deg, #5a0030, #2a0040); box-shadow: 0 0 14px rgba(255, 46, 136, .7); }
+.tk-tool:disabled { cursor: default; }
+.tk-tool:not(.on):disabled { opacity: .45; }
+.tk-tool.cooling img { filter: grayscale(.7) brightness(.7); }
+.tk-cd { position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--p) * 100%); background: #ffd34d; }
+.tk-tool:not(:disabled):active { scale: .96; }
+.tk-empty { margin: 0; padding: 0 10px 10px; font-size: .75rem; color: #e7dcff; }
+@media (max-width: 420px) { .toolkit { width: 132px; } .tk-tool { grid-template-columns: 32px 1fr; } .tk-tool img { width: 32px; height: 32px; } }
+/* AR 포획: 부적 왼쪽, 바닥 가까이. 안내 글은 오른쪽으로 비켜 줘요 */
+.ar .toolkit { bottom: calc(40px + env(safe-area-inset-bottom)); max-height: calc(100% - 200px); }
+.ar:has(.toolkit) .ar-hint { left: auto; right: 10px; transform: none; width: min(calc(100% - 180px), 420px); }
+@media (min-width: 700px) { .ar:has(.toolkit) .ar-hint { left: 50%; right: auto; transform: translateX(-50%); } }

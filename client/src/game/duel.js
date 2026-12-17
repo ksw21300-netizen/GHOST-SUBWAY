@@ -5,6 +5,7 @@
 // 화면 쪽(components/BossDuel.jsx)이 손가락 위치를 이 좌표로 바꿔 act() 에 넘겨요.
 // tick() 과 act() 는 상태를 바로 고치고, 화면에 보여 줄 일(피해 숫자·소리)은 s.ev 에 쌓아요.
 
+import { TOOLS } from './tools.js';
 import { jo } from '../lib/josa.js';
 
 const ASPECT = 964 / 720; // 세로가 가로보다 이만큼 길어요 (거리 계산용)
@@ -319,6 +320,36 @@ function touchFire(s, x, y) {
   return !!f;
 }
 
+// ─── 결투 중에 꺼내는 퇴마 도구 (왼쪽 아래 도구 칸) ───
+export const MAX_DUEL_TOOLS = 3;
+/** 도구를 새로 꺼낼 수 있는지 */
+export const canEquip = (s, k) => s.status === 'fight' && k in DUEL_TOOLS && !has(s, k) && s.tools.length < MAX_DUEL_TOOLS;
+/** 결투 중에 도구 하나를 꺼내요 (상점에서 산 것을 하나 써요). 꺼낸 도구는 결투가 끝날 때까지 켜져 있어요 */
+export function equip(s, k) {
+  if (!canEquip(s, k)) return false;
+  s.tools.push(k);
+  ev(s, { k: 'info', text: `${jo(TOOLS[k].name, '을/를')} 꺼냈어요! ${DUEL_TOOLS[k].does.split(' — ')[1] || ''}` });
+  return true;
+}
+// 도구 칸을 눌러 바로 쓰는 도구 (나머지는 늘 켜져 있거나 손동작으로 써요)
+export const BUTTON_TOOLS = new Set(['bell', 'salt', 'geumjul', 'holy', 'mugwort', 'devil']);
+/** 도구 칸을 눌러 도구를 써요: 방울은 충격파, 소금은 보스 둘레에 결계, 금줄은 묶기, 성수·쑥향, 악마의 부적 */
+export function fireTool(s, k) {
+  if (s.status !== 'fight' || !has(s, k)) return s;
+  const cx = 0.5 + s.pos.x; const cy = 0.48 + s.pos.y;
+  switch (k) {
+    case 'bell':
+      if (coolLeft(s, 'bell') > 0) { ev(s, { k: 'info', text: `방울은 ${Math.ceil(coolLeft(s, 'bell'))}초 뒤에 다시 울려요.` }); return s; }
+      return hold(s, { ms: 1500, x: cx, y: cy });
+    case 'salt': return circle(s, { x: cx, y: cy, r: 0.3 });
+    case 'geumjul': return pinch(s);
+    case 'holy': if (!castHoly(s)) ev(s, { k: 'info', text: '성수는 아직 다시 쓸 수 없어요.' }); return s;
+    case 'mugwort': if (!castMugwort(s)) ev(s, { k: 'info', text: '쑥향은 아직 다시 쓸 수 없어요.' }); return s;
+    case 'devil': return act(s, { type: 'devil' });
+    default: ev(s, { k: 'info', text: `${TOOLS[k].name}: ${DUEL_TOOLS[k].gesture === '늘 켜짐' ? '늘 켜져 있어요' : `${jo(DUEL_TOOLS[k].gesture, '으로/로')} 써요`}.` }); return s;
+  }
+}
+
 // ─── 퇴마사의 터치 ───
 export function act(s, a) {
   if (s.status !== 'fight') return s;
@@ -441,18 +472,22 @@ function pinch(s) {
   ev(s, { k: 'bind', text: '금줄로 묶었어요! 3초 동안 못 움직여요.' });
   return s;
 }
+function castHoly(s) {
+  if (!has(s, 'holy') || coolLeft(s, 'holy') > 0) return false;
+  s.cool.holy = s.t + DUEL_TOOLS.holy.cd; s.burn = s.t + 6;
+  if (s.cfg.special === 'fire' && s.sp.fires.length) { s.sp.fires = []; ev(s, { k: 'info', text: '성수가 불길을 껐어요!' }); }
+  ev(s, { k: 'holy', text: '성수! 6초 동안 화상' });
+  return true;
+}
+function castMugwort(s) {
+  if (!has(s, 'mugwort') || coolLeft(s, 'mugwort') > 0) return false;
+  s.cool.mugwort = s.t + DUEL_TOOLS.mugwort.cd; const before = s.php; s.php = Math.min(s.pmax, s.php + 25);
+  ev(s, { k: 'heal-me', n: s.php - before, text: '쑥향으로 기력을 되찾았어요.' });
+  return true;
+}
 function shake(s) {
-  let did = false;
-  if (has(s, 'holy') && coolLeft(s, 'holy') <= 0) {
-    s.cool.holy = s.t + DUEL_TOOLS.holy.cd; s.burn = s.t + 6; did = true;
-    if (s.cfg.special === 'fire' && s.sp.fires.length) { s.sp.fires = []; ev(s, { k: 'info', text: '성수가 불길을 껐어요!' }); }
-    ev(s, { k: 'holy', text: '성수! 6초 동안 화상' });
-  }
-  if (has(s, 'mugwort') && coolLeft(s, 'mugwort') <= 0) {
-    s.cool.mugwort = s.t + DUEL_TOOLS.mugwort.cd; const before = s.php; s.php = Math.min(s.pmax, s.php + 25); did = true;
-    ev(s, { k: 'heal-me', n: s.php - before, text: '쑥향으로 기력을 되찾았어요.' });
-  }
-  if (!did) ev(s, { k: 'info', text: has(s, 'holy') || has(s, 'mugwort') ? '아직 다시 쓸 수 없어요.' : '성수나 쑥향을 들고 와야 흔들기를 쓸 수 있어요.' });
+  const a = castHoly(s); const b = castMugwort(s);
+  if (!a && !b) ev(s, { k: 'info', text: has(s, 'holy') || has(s, 'mugwort') ? '아직 다시 쓸 수 없어요.' : '성수나 쑥향을 들고 와야 흔들기를 쓸 수 있어요.' });
   return s;
 }
 

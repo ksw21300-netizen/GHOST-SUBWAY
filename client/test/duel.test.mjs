@@ -155,3 +155,20 @@ test('보스 11종 모두 실사 반복 영상과 공격 준비·맞음·광폭 
     }
   }
 });
+
+test('결투 중에 도구 칸에서 꺼내 쓰기: 세 개까지, 꺼낸 도구는 바로 쓰이고 다시 쓸 수 있어요', () => {
+  const s = D.newDuel('g118', { rng: () => 0.5 });
+  assert.deepEqual(s.tools, []);
+  assert.equal(D.equip(s, 'bell'), true); assert.deepEqual(s.tools, ['bell']);
+  assert.equal(D.equip(s, 'bell'), false, '같은 도구는 한 번만');
+  const hp0 = s.hp; D.fireTool(s, 'bell');
+  assert.ok(s.hp < hp0, '방울 충격파가 피해를 줘요'); assert.ok(s.stun > s.t, '기절');
+  assert.ok(D.coolLeft(s, 'bell') > 0);
+  D.equip(s, 'mugwort'); s.php = 40; D.fireTool(s, 'mugwort'); assert.equal(s.php, 65);
+  assert.equal(D.equip(s, 'devil'), true); D.fireTool(s, 'devil'); assert.ok(s.freeze > s.t); assert.equal(s.devilUsed, true);
+  assert.equal(D.equip(s, 'salt'), false, '한 결투에 세 개까지');
+  assert.equal(D.canEquip(s, 'salt'), false);
+  // 늘 켜지는 도구는 눌러도 아무 일 없이 안내만
+  const t = D.newDuel('g118', { rng: () => 0.5 }); D.equip(t, 'peach'); const h1 = t.hp; D.fireTool(t, 'peach'); assert.equal(t.hp, h1);
+  assert.ok(t.ev.at(-1).text.includes('동도지'));
+});
