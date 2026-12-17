@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { GHOST_BY_CODE } from '../game/board.js';
 import { DEMON, DEMON_CODE } from '../game/hell.js';
 import * as D from '../game/duel.js';
-import { TOOLS, TOOL_KEYS, MAX_TOOLS_PER_HUNT } from '../game/tools.js';
+import { TOOLS, TOOL_KEYS, MAX_TOOLS_PER_HUNT, POTIONS } from '../game/tools.js';
 import { TOOL_IMG } from '../lib/toolImages.js';
 import { addCoins, spendTools, useStore } from '../lib/store.js';
 import ToolKit from './ToolKit.jsx';
@@ -248,6 +248,13 @@ export default function BossDuel({ encounter, onDone }) {
     if (k === 'devil') sfx.aurora?.();
     drain();
   };
+  // 신비의 물약: 기력이 가득하면 아껴 두고, 아니면 하나 마셔요
+  const drinkPotion = (k) => {
+    const s0 = S.current; if (!s0 || s0.status !== 'fight') return;
+    if (s0.php >= s0.pmax) { D.drink(s0, POTIONS[k].heal); drain(); return; }
+    const got = spendTools([k]); if (!got.length) return;
+    D.drink(s0, POTIONS[k].heal); sfx.good(); buzz('near'); drain();
+  };
   const fireKitTool = (k) => { const s0 = S.current; if (!s0) return; D.fireTool(s0, k); drain(); };
 
   // ─── 그리기 ───
@@ -355,7 +362,7 @@ export default function BossDuel({ encounter, onDone }) {
 
       <div className="duel-bottom">
         <div className="hpbar me" role="meter" aria-label="내 기력" aria-valuenow={v.php} aria-valuemax={v.pmax}><i style={{ width: `${(v.php / v.pmax) * 100}%` }} /><span>기력 {Math.ceil(v.php)}</span></div>
-        <ToolKit row owned={owned} active={s.tools} cool={v.cool} max={D.MAX_DUEL_TOOLS} tapUse={D.BUTTON_TOOLS} spent={v.devilUsed ? new Set(['devil']) : null}
+        <ToolKit row potions full={v.php >= v.pmax} onDrink={drinkPotion} owned={owned} active={s.tools} cool={v.cool} max={D.MAX_DUEL_TOOLS} tapUse={D.BUTTON_TOOLS} spent={v.devilUsed ? new Set(['devil']) : null}
           note={{ beans: '톡톡 1.6배', cross: '막기 강화', peach: '공격 1.2배', mirror: '피해 반사', sinkal: '베기 1.6배', devil: v.devilUsed ? '다 썼어요' : '켜짐' }}
           onTake={takeTool} onUse={fireKitTool} />
         <button type="button" className={`guard${v.guardLeft > 0 ? ' cooling' : ''}${s.tools.includes('cross') ? ' cross' : ''}`} onPointerDown={btn('guard')} disabled={v.guardLeft > 0} aria-label="막기">

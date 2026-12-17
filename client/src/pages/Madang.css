@@ -20,6 +20,10 @@
 .ts-pic i { position: absolute; right: -4px; bottom: -4px; font-style: normal; font-weight: 800; padding: 1px 7px; border-radius: 99px; background: #ff2e88; color: #fff; font-size: .78rem; }
 .ts-item b { display: block; font-size: 1.02rem; } .ts-item small { color: #d9ccef; line-height: 1.45; font-size: .82rem; }
 .ts-item .btn { padding: 8px 12px; white-space: nowrap; }
+.ts-potions { margin-bottom: 10px; }
+.ts-item.potion { border: 1px solid #2ee6b0; background: linear-gradient(135deg, rgba(0,70,60,.85), rgba(20,8,50,.92)); box-shadow: 0 0 22px rgba(46,230,176,.3); }
+.ts-item.potion.potion_l { border-color: #ffb02e; background: linear-gradient(135deg, rgba(110,15,30,.88), rgba(50,20,0,.92)); box-shadow: 0 0 26px rgba(255,176,46,.4); }
+.ts-item.potion b::after { content: '보스 결투'; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: #0b8f6e; color: #fff; font-size: .68rem; vertical-align: middle; }
 .tool-shop.compact .ts-grid { grid-template-columns: 1fr; } .tool-shop.compact .md-wallet { padding: 8px 12px; } .tool-shop.compact .md-wallet b { font-size: 1.2rem; }
 @media (max-width: 480px) { .ts-item { grid-template-columns: 60px 1fr; } .ts-item .btn { grid-column: 1 / -1; } .ts-pic { width: 60px; height: 60px; } .md-grid { grid-template-columns: 1fr 1fr; } .md-pic { height: 80px; } .md-pic img { max-height: 76px; } }
 .shop-tools-h { margin: 16px 0 8px; color: #ffd23a; font-size: 1.1rem; } .shop-tools-h small { display: block; font-size: .78rem; color: #d9ccef; font-weight: 500; }

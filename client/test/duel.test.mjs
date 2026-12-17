@@ -172,3 +172,18 @@ test('결투 중에 도구 칸에서 꺼내 쓰기: 세 개까지, 꺼낸 도구
   const t = D.newDuel('g118', { rng: () => 0.5 }); D.equip(t, 'peach'); const h1 = t.hp; D.fireTool(t, 'peach'); assert.equal(t.hp, h1);
   assert.ok(t.ev.at(-1).text.includes('동도지'));
 });
+
+test('신비의 물약: 작은 병 +25, 큰 병 +50(기력의 절반), 가득하면 마시지 않아요, 상점에서 비싸게', async () => {
+  const { POTIONS, POTION_KEYS, TOOLS } = await import('../src/game/tools.js');
+  assert.deepEqual(POTION_KEYS, ['potion_s', 'potion_l']);
+  assert.equal(POTIONS.potion_s.heal, 25); assert.equal(POTIONS.potion_l.heal, 50);
+  const dearestTool = Math.max(...Object.values(TOOLS).filter((t) => !t.best).map((t) => t.cost));
+  assert.ok(POTIONS.potion_s.cost > dearestTool * 3 && POTIONS.potion_l.cost > POTIONS.potion_s.cost * 2, '물약은 비싸요');
+  assert.ok(POTION_KEYS.every((k) => !(k in TOOLS)), '물약은 도구 3개 칸에 들지 않아요');
+  const s = D.newDuel('g118', { rng: () => 0.5 });
+  assert.equal(D.drink(s, 25), false, '기력이 가득하면 마시지 않아요');
+  s.php = 30; assert.equal(D.drink(s, POTIONS.potion_s.heal), true); assert.equal(s.php, 55);
+  assert.equal(D.drink(s, POTIONS.potion_l.heal), true); assert.equal(s.php, 100);
+  s.php = 80; D.drink(s, 50); assert.equal(s.php, 100, '최대 기력을 넘지 않아요');
+  assert.equal(s.ev.at(-1).k, 'heal-me');
+});

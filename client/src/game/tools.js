@@ -18,6 +18,13 @@ export const TOOLS = {
   devil: { name: '악마의 부적', cost: 1000, best: true, desc: '금지된 힘이 깃든 최고의 부적. 쓰는 순간 오로라가 피어오르며 어떤 귀신이든 그 자리에 얼어붙어요(흔들림·빠르기 0, 피하지 못함). 바로 눈앞에 나타나고 부적이 맞는 범위는 1.6배.', fx: { freeze: true, reveal: true, sway: 0, speed: 0, radius: 1.6 } },
 };
 export const TOOL_KEYS = Object.keys(TOOLS);
+
+// 신비의 물약: 보스 결투에서 줄어든 기력을 다시 채워요. 도구 3개 칸과 따로, 결투 중 몇 번이든 마실 수 있어요(마시면 하나씩 없어져요)
+export const POTIONS = {
+  potion_s: { name: '신비의 물약 (작은 병)', short: '작은 물약', cost: 300, heal: 25, desc: '비취빛 비약 한 모금. 보스 결투에서 마시면 기력이 25 차올라요.' },
+  potion_l: { name: '신비의 물약 (큰 병)', short: '큰 물약', cost: 800, heal: 50, desc: '금빛이 소용돌이치는 귀한 비약. 보스 결투에서 마시면 기력이 절반(50)이나 차올라요.' },
+};
+export const POTION_KEYS = Object.keys(POTIONS);
 export const MAX_TOOLS_PER_HUNT = 3;
 
 /** 고른 도구들의 효과를 합쳐요 */

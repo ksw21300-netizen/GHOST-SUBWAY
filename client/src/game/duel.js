@@ -320,7 +320,17 @@ function touchFire(s, x, y) {
   return !!f;
 }
 
-// ─── 결투 중에 꺼내는 퇴마 도구 (왼쪽 아래 도구 칸) ───
+// ─── 신비의 물약: 기력 다시 채우기 ───
+/** 물약을 마셔요. 기력이 가득하면 마시지 않고 false (물약이 헛되이 없어지지 않게) */
+export function drink(s, heal) {
+  if (s.status !== 'fight' || !(heal > 0)) return false;
+  if (s.php >= s.pmax) { ev(s, { k: 'info', text: '기력이 가득해요. 물약은 아껴 두세요.' }); return false; }
+  const before = s.php; s.php = Math.min(s.pmax, s.php + heal);
+  ev(s, { k: 'heal-me', n: Math.round(s.php - before), text: `신비의 물약! 기력이 ${Math.round(s.php - before)} 차올랐어요.` });
+  return true;
+}
+
+// ─── 결투 중에 꺼내는 퇴마 도구 (기력 막대 아래 도구 줄) ───
 export const MAX_DUEL_TOOLS = 3;
 /** 도구를 새로 꺼낼 수 있는지 */
 export const canEquip = (s, k) => s.status === 'fight' && k in DUEL_TOOLS && !has(s, k) && s.tools.length < MAX_DUEL_TOOLS;

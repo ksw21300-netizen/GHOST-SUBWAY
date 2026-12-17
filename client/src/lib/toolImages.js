@@ -10,4 +10,6 @@ import holy from '../assets/tools/holywater.webp';
 import mugwort from '../assets/tools/mugwort.webp';
 import sinkal from '../assets/tools/sinkal.webp';
 import devil from '../assets/tools/devil.webp';
-export const TOOL_IMG = { bell, salt, beans, cross, geumjul, peach, mirror, holy, mugwort, sinkal, devil };
+import potion_s from '../assets/tools/potion_s.webp';
+import potion_l from '../assets/tools/potion_l.webp';
+export const TOOL_IMG = { bell, salt, beans, cross, geumjul, peach, mirror, holy, mugwort, sinkal, devil, potion_s, potion_l };

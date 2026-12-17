@@ -42,3 +42,9 @@
 .duel .toolkit.row .tk-tool img { width: 22px; height: 22px; }
 .duel .toolkit.row .tk-name { font-size: .54rem; }
 .duel .toolkit.row .tk-state { font-size: .52rem; }
+/* 신비의 물약 */
+.tk-tool.tk-potion { border-color: #2ee6b0; background: linear-gradient(160deg, rgba(0,90,70,.7), rgba(20,10,50,.8)); box-shadow: 0 0 10px rgba(46,230,176,.35); }
+.tk-tool.tk-potion.potion_l { border-color: #ffb02e; background: linear-gradient(160deg, rgba(130,20,30,.75), rgba(60,30,0,.8)); box-shadow: 0 0 12px rgba(255,176,46,.45); }
+.tk-tool.tk-potion .tk-state { color: #7dffd6; font-weight: 800; }
+.tk-tool.tk-potion.potion_l .tk-state { color: #ffd98a; }
+.tk-tool.tk-potion:disabled { opacity: .5; }
