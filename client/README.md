@@ -1,5 +1,7 @@
 # Ghost Subway (고스트 서브웨이) · 화면 (client/)
 
+> 12월 17일 (15): 오락실 100엽전 판, 건 엽전에 따라 커지는 잭팟 보너스·도구, 대박·초대박 잭팟, 잭팟 보상 미리보기(`game/arcade.js`, `pages/Arcade.jsx`).
+>
 > 12월 17일 (14): 놀이 마당 도전 엽전(`game/folk.js` 의 `cost`·`playCost`, `lib/store.js` 의 `payFolk`·`grantStarter`·`claimAllowance`).
 >
 > 12월 17일 (13): 도깨비 오락실(`pages/Arcade.jsx`, `game/arcade.js`, 슬롯 기계 `repeat`·`canPlay` 옵션), 게임 고르기에 추가 게임 칸(`pages/Games.jsx`). 시험 `test/arcade.test.mjs`.

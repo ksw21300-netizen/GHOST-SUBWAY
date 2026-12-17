@@ -68,3 +68,6 @@
 .md-cost.free { border-color: #6dffb4; color: #6dffb4; }
 .md-card.short { opacity: .6; } .md-card.short .md-cost { border-color: #ff6b84; color: #ff9db0; }
 .md-rule { margin: -4px 0 12px; padding: 8px 12px; border-radius: 12px; background: rgba(10,4,20,.7); color: #e7dcff; font-size: .86rem; line-height: 1.5; }
+.ac-preview { width: 100%; margin: 4px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(60,30,0,.55); border: 1px dashed rgba(255,210,58,.6); font-size: .84rem; color: #ffe7a8; line-height: 1.5; } .ac-preview b { color: #ffd23a; }
+.ac-win-sum { margin: 0; color: #ffe7a8; font-size: .9rem; }
+.ac-bets button { min-width: 72px; }

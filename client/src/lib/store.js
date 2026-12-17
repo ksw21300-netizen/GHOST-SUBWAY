@@ -145,7 +145,7 @@ export function applyArcade(r, { free = false } = {}) {
     const tools = { ...(s.tools || {}) };
     for (const k of r.prize.tools) tools[k] = (tools[k] || 0) + 1;
     const a = s.arcade || {};
-    return { ...s, coins: r.coins, tools, arcade: { ...a, pool: r.pool, spins: (a.spins || 0) + 1, jackpots: (a.jackpots || 0) + (r.prize.kind === 'pouch' ? 1 : 0), best: Math.max(a.best || 0, r.prize.coins), freeDay: free ? kstToday() : a.freeDay } };
+    return { ...s, coins: r.coins, tools, arcade: { ...a, pool: r.pool, spins: (a.spins || 0) + 1, jackpots: (a.jackpots || 0) + (r.prize.grade ? 1 : 0), best: Math.max(a.best || 0, r.prize.coins), freeDay: free ? kstToday() : a.freeDay } };
   });
 }
 export const freeSpinReady = (s) => (s.arcade?.freeDay || '') !== kstToday();
