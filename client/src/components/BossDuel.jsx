@@ -16,6 +16,8 @@ import HELL_BG from '../assets/scenes/hell.webp';
 import './BossDuel.css';
 
 const NO_TOOLS = {};
+// 결투용 실사 자료 (힉스필드): 5초 반복 영상과 공격 준비·맞음·광폭 동작 그림
+const duelMedia = (code) => ({ idle: `ghosts/duel/${code}_idle.mp4`, atk: `ghosts/duel/${code}_atk.webp`, hurt: `ghosts/duel/${code}_hurt.webp`, rage: `ghosts/duel/${code}_rage.webp` });
 const BOX_AR = 720 / 964;
 const PHASE_NAME = ['', '1단계', '2단계 · 분노', '3단계 · 광폭'];
 const GUIDE = [
@@ -57,6 +59,31 @@ export default function BossDuel({ encounter, onDone }) {
   const S = useRef(null); const arena = useRef(null); const box = useRef(null); const cv = useRef(null);
   const pointers = useRef(new Map()); const trail = useRef([]); const pinch = useRef(null); const sealPath = useRef([]);
   const [charge, setCharge] = useState(null); const [sealDraw, setSealDraw] = useState([]);
+  const [shards, setShards] = useState([]);
+  const hurtAt = useRef(-9); const [hurt, setHurt] = useState(false);
+  const vid = useRef(null);
+  // 악마의 부적으로 얼어붙으면 영상도 멈춰요
+  const frozenNow = !!snap?.freeze;
+  useEffect(() => { const el = vid.current; if (!el) return; if (frozenNow) el.pause(); else el.play?.().catch(() => {}); }, [frozenNow]);
+  const M = duelMedia(code);
+  // 동작 그림은 미리 불러 둬요 (바꿔 끼울 때 깜빡이지 않게)
+  useEffect(() => { [M.atk, M.hurt, M.rage].forEach((src) => { const im = new Image(); im.src = src; }); }, [M.atk, M.hurt, M.rage]);
+
+  // 부위가 부서지면 그 자리의 그림 조각이 튀어 떨어져요
+  function burst(part) {
+    const b = box.current; if (!b || !part) return;
+    const W = b.clientWidth; const H = b.clientHeight; const s0 = S.current;
+    const cx = (part.x + s0.pos.x) * W; const cy = (part.y + s0.pos.y) * H; const R = part.r * W;
+    const list = Array.from({ length: 12 }, (_, i) => {
+      const w = R * (0.35 + Math.random() * 0.45); const a = (i / 12) * Math.PI * 2 + Math.random() * 0.5;
+      const sx = cx + Math.cos(a) * R * 0.4 - w / 2; const sy = cy + Math.sin(a) * R * 0.4 - w / 2;
+      return { id: Math.random(), x: sx, y: sy, w, bx: -sx, by: -sy, W, H,
+        dx: Math.cos(a) * (60 + Math.random() * 90), dy: 160 + Math.random() * 220, rot: (Math.random() - 0.5) * 720,
+        clip: ['polygon(50% 0, 100% 60%, 30% 100%)', 'polygon(0 20%, 90% 0, 70% 100%, 10% 80%)', 'polygon(10% 0, 100% 30%, 60% 100%, 0 70%)'][i % 3] };
+    });
+    setShards((a) => [...a, ...list]);
+    setTimeout(() => setShards((a) => a.filter((x) => !list.includes(x))), 1400);
+  }
 
   function start() {
     sfx.unlock();
@@ -83,13 +110,18 @@ export default function BossDuel({ encounter, onDone }) {
     const list = s.ev.splice(0);
     for (const e of list) {
       switch (e.k) {
-        case 'dmg': { if (e.x != null) pop(`${e.n}`, e.x, e.y, e.crit ? 'crit' : ''); sfx.duel.hit(e.crit); if (e.crit) buzz('hit'); break; }
+        case 'dmg': {
+          if (e.x != null) pop(`${e.n}`, e.x, e.y, e.crit ? 'crit' : ''); sfx.duel.hit(e.crit); if (e.crit) buzz('hit');
+          const now = performance.now();
+          if (now - hurtAt.current > 650 && (e.crit || e.n >= 12)) { hurtAt.current = now; setHurt(true); setTimeout(() => setHurt(false), 260); }
+          break;
+        }
         case 'crit': setHint('약점 명중! 3배'); break;
         case 'ouch': sfx.duel.ouch(); buzz('bad'); setFlash('ouch'); setTimeout(() => setFlash(''), 380); pop(`-${e.n}`, 0.5, 1.02, 'me'); break;
         case 'warn': sfx.duel.warn(); break;
         case 'parry': sfx.duel.parry(); buzz('caught'); setFlash('parry'); setTimeout(() => setFlash(''), 420); setHint(e.text); break;
         case 'guard': case 'dodge': case 'dodged': setHint(e.text || '피했어요!'); if (e.k === 'dodge') sfx.whoosh(); break;
-        case 'break': sfx.duel.break(); buzz('hit'); setHint(e.text); break;
+        case 'break': sfx.duel.break(); buzz('hit'); setHint(e.text); if (e.part) burst(S.current.parts.find((p) => p.id === e.part)); break;
         case 'heal': sfx.duel.heal(); setHint(e.text || ''); break;
         case 'heal-me': sfx.duel.heal(); setHint(e.text); pop(`+${e.n}`, 0.5, 1.02, 'heal'); break;
         case 'blocked': case 'reflect': sfx.duel.blocked(); setHint(e.text); break;
@@ -247,6 +279,9 @@ export default function BossDuel({ encounter, onDone }) {
   const s = S.current;
   const a = v.attack;
   const imgStyle = { transform: `translate(${v.pos.x * 100}%, ${v.pos.y * 100}%)` };
+  // 동작 그림: 공격 직전 → 공격 준비, 크게 맞은 순간 → 맞음, 3단계 → 광폭 (그 밖에는 움직이는 영상)
+  const lunge = !!(a && (a.kind === 'side' || a.kind === 'full') && !a.dodged && !v.stun && !v.bind && !v.freeze);
+  const pose = lunge || a?.kind === 'dive' ? 'atk' : hurt ? 'hurt' : v.phase === 3 ? 'rage' : null;
   return (
     <div className={`duel fighting ph${v.phase}${flash ? ` fx-${flash}` : ''}${v.freeze ? ' frozen' : ''}`} role="dialog" aria-modal="true" aria-label={`${g.name} 결투`}
       style={{ '--bg': `url(${code === DEMON_CODE ? HELL_BG : ghostImg(code)})` }}>
@@ -268,8 +303,15 @@ export default function BossDuel({ encounter, onDone }) {
               <img src={ghostImg(code)} alt="" draggable="false" />
             </div>
           )) : (
-            <img className={`boss-img${v.hidden && !v.lit ? ' hidden' : ''}${v.under ? ' under' : ''}${v.stun ? ' stun' : ''}${v.burn ? ' burn' : ''}`} src={ghostImg(code)} alt={g.name} draggable="false" style={imgStyle} />
+            <div className={`boss-stage${v.hidden && !v.lit ? ' hidden' : ''}${v.under ? ' under' : ''}${v.stun ? ' stun' : ''}${v.burn ? ' burn' : ''}${lunge ? ' lunge' : ''}${hurt ? ' hurt' : ''}`}
+              style={{ ...imgStyle, '--k': lunge ? Math.max(0, a.left / a.total) : 1 }} role="img" aria-label={g.name}>
+              <video ref={vid} className="boss-img boss-vid" src={M.idle} poster={ghostImg(code)} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
+              {['atk', 'hurt', 'rage'].map((k) => <img key={k} className={`boss-img boss-pose${pose === k ? ' on' : ''}`} src={M[k]} alt="" draggable="false" />)}
+            </div>
           )}
+          {shards.map((d) => (
+            <i key={d.id} className="shard" aria-hidden="true" style={{ left: d.x, top: d.y, width: d.w, height: d.w, clipPath: d.clip, backgroundImage: `url(${ghostImg(code)})`, backgroundSize: `${d.W}px ${d.H}px`, backgroundPosition: `${d.bx}px ${d.by}px`, '--dx': `${d.dx}px`, '--dy': `${d.dy}px`, '--rot': `${d.rot}deg` }} />
+          ))}
           {v.mirror && <div className="mirror-glow" aria-hidden="true"><span>업경</span></div>}
           {v.bind && <div className="rope" aria-hidden="true" />}
           {v.stun && <div className="stars" aria-hidden="true">✦ 기절 ✦</div>}

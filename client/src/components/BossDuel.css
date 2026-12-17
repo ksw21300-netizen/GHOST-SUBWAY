@@ -31,15 +31,27 @@
 /* 가운데: 싸움터 */
 .duel-arena { position: relative; display: grid; place-items: center; min-height: 0; touch-action: none; cursor: crosshair; }
 .duel-box { position: relative; height: min(100%, calc((100vw - 16px) / var(--ar))); aspect-ratio: 720 / 964; max-width: calc(100vw - 16px); }
-.boss-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 18px; pointer-events: none; transition: opacity .35s, filter .3s, transform .25s;
-  box-shadow: 0 0 40px rgba(255,60,0,.45); -webkit-mask-image: radial-gradient(85% 75% at 50% 50%, #000 70%, transparent 100%); mask-image: radial-gradient(85% 75% at 50% 50%, #000 70%, transparent 100%); }
-.ph2 .boss-img { filter: saturate(1.3) contrast(1.08); animation: boss-breathe 1.4s ease-in-out infinite; }
-.ph3 .boss-img { filter: saturate(1.5) contrast(1.15) brightness(1.05) hue-rotate(-8deg); animation: boss-breathe .8s ease-in-out infinite; }
-.boss-img.hidden { opacity: .05; }
-.boss-img.under { opacity: .35; filter: blur(2px) hue-rotate(160deg) brightness(.7); }
-.boss-img.stun { animation: boss-stun .3s linear infinite; }
-.boss-img.burn { filter: sepia(.5) saturate(2) hue-rotate(-20deg) brightness(1.1); }
-.frozen .boss-img { filter: hue-rotate(160deg) saturate(.6) brightness(1.2); animation: none; }
+/* 보스: 움직이는 실사 영상 위에 동작 그림을 순간마다 겹쳐요 */
+.boss-stage { position: absolute; inset: 0; pointer-events: none; transition: opacity .35s, filter .3s, transform .25s; transform-origin: 50% 60%; }
+.boss-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 18px; pointer-events: none;
+  -webkit-mask-image: radial-gradient(85% 75% at 50% 50%, #000 70%, transparent 100%); mask-image: radial-gradient(85% 75% at 50% 50%, #000 70%, transparent 100%); }
+.boss-vid { box-shadow: 0 0 40px rgba(255,60,0,.45); }
+.boss-pose { opacity: 0; transition: opacity .12s; }
+.boss-pose.on { opacity: 1; }
+.ph2 .boss-stage { filter: saturate(1.25) contrast(1.06); }
+.ph3 .boss-stage { filter: saturate(1.4) contrast(1.12) brightness(1.05); animation: boss-breathe .9s ease-in-out infinite; }
+/* 공격 직전: 화면 쪽으로 덮쳐 오며 커져요 (--k: 1 → 0 으로 줄어드는 남은 시간) */
+.boss-stage.lunge { animation: none; scale: calc(1 + (1 - var(--k)) * .28); translate: 0 calc((1 - var(--k)) * 6%); filter: saturate(1.4) contrast(1.15) drop-shadow(0 0 30px rgba(255,0,0,.7)); }
+.boss-stage.hurt { animation: boss-hurt .26s linear; filter: brightness(1.6) saturate(.6); }
+.boss-stage.hidden { opacity: .05; }
+.boss-stage.under { opacity: .35; filter: blur(2px) hue-rotate(160deg) brightness(.7); }
+.boss-stage.stun { animation: boss-stun .3s linear infinite; }
+.boss-stage.burn { filter: sepia(.5) saturate(2) hue-rotate(-20deg) brightness(1.1); }
+.frozen .boss-stage { filter: hue-rotate(160deg) saturate(.6) brightness(1.2); animation: none; }
+@keyframes boss-hurt { 25% { translate: -2% 1%; } 50% { translate: 2% -1%; } 75% { translate: -1% 0; } }
+/* 부서진 부위의 조각 */
+.shard { position: absolute; pointer-events: none; background-repeat: no-repeat; filter: drop-shadow(0 0 6px rgba(255,140,0,.9)) brightness(1.15); animation: shard 1.3s cubic-bezier(.2,.6,.4,1) forwards; }
+@keyframes shard { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 25% { transform: translate(calc(var(--dx) * .6), calc(var(--dy) * -.25)) rotate(calc(var(--rot) * .3)); } 100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; } }
 @keyframes boss-breathe { 50% { scale: 1.025; } }
 @keyframes boss-stun { 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
 .decoy { position: absolute; width: 25%; aspect-ratio: 720 / 964; translate: -50% -50%; pointer-events: none; animation: decoy-float 1.6s ease-in-out infinite; isolation: isolate; }
@@ -122,4 +134,4 @@
 .duel-over p { margin: 0; color: #ffe0c9; line-height: 1.6; }
 
 @media (min-width: 900px) { .duel-box { height: min(100%, 72vh); } }
-@media (prefers-reduced-motion: reduce) { .boss-img, .decoy, .weak, .salt-zone, .fire-zone, .tele { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .boss-stage, .shard, .decoy, .weak, .salt-zone, .fire-zone, .tele { animation: none !important; } }

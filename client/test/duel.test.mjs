@@ -145,3 +145,13 @@ test('터치 동작 판별: 톡·길게·동그라미·긋기', () => {
   const g = D.classifyGesture([{ x: 10, y: 300, t: 0 }, { x: 150, y: 290, t: 60 }, { x: 320, y: 280, t: 120 }]);
   assert.equal(g.type, 'slash'); assert.ok(g.speed > 2);
 });
+
+test('보스 11종 모두 실사 반복 영상과 공격 준비·맞음·광폭 그림이 있다', async () => {
+  const { existsSync, statSync } = await import('node:fs');
+  for (const c of D.DUEL_CODES) {
+    for (const f of [`${c}_idle.mp4`, `${c}_atk.webp`, `${c}_hurt.webp`, `${c}_rage.webp`]) {
+      const u = new URL(`../public/ghosts/duel/${f}`, import.meta.url);
+      assert.ok(existsSync(u) && statSync(u).size > 10_000, f);
+    }
+  }
+});

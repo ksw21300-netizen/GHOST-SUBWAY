@@ -1,5 +1,7 @@
 # Ghost Subway (고스트 서브웨이) · 화면 (client/)
 
+> 12월 17일 (20): 결투 보스 실사 연출. `public/ghosts/duel/{코드}_idle.mp4`(5초 반복 영상, 시작·끝 장면이 같아 끊김 없음)·`_atk.webp`·`_hurt.webp`·`_rage.webp`(동작 그림). `components/BossDuel.jsx` 의 `boss-stage`(영상 위에 동작 그림 겹치기), `lunge`(공격 직전 확대), `burst`(부위 조각).
+>
 > 12월 17일 (19): 보스 결투. `game/duel.js`(결투 엔진: 체력·기력·터치 동작 판별·도구·공격 예고와 막기/피하기·보스 11종 패턴·봉인 의식·등급), `components/BossDuel.jsx`·`BossDuel.css`(결투 화면), `components/ArHunt.jsx` 는 결투 보스면 `BossDuel` 로 넘겨요. `lib/sound.js` 의 `sfx.duel`, `lib/store.js` 의 `addCoins`. AR 시험장에 보스 결투 시험장. 시험 `test/duel.test.mjs`.
 >
 > 12월 17일 (18): 지옥의 문과 대마왕. `game/hell.js`(대마왕 자료·열림 조건·상), `game/tiers.js` 의 11단계, `pages/Hell.jsx`·`Hell.css`(문 열림 연출·불구덩이·30초 영상), `components/HellNotice.jsx`(10번째 보스를 잡으면 한 번 뜨는 알림), `lib/store.js` 의 `markHellNotice`·`enterHell`·`defeatDemon`, `lib/sound.js` 의 `sfx.hellgate`·`sfx.roar`. 그림 `public/ghosts/dmk.webp`, `assets/hell/gate.webp`, `assets/scenes/hell.webp`. 시험 `test/hell.test.mjs`.
