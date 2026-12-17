@@ -93,7 +93,7 @@ export default function BossDuel({ encounter, onDone }) {
     S.current = D.newDuel(code, { tools: used, preset: encounter.preset || 0 });
     setSnap(snapOf(S.current)); setStage('fight'); setHint(cfg.rule);
     buzz('appear'); if (code === DEMON_CODE) sfx.roar(); else sfx.apparition();
-    setHint(used.length ? `${cfg.rule} · 도구는 왼쪽 아래 도구 칸에서 눌러 써요.` : `${cfg.rule} · 퇴마 상점에서 산 도구는 왼쪽 아래 도구 칸에서 꺼내 써요.`);
+    setHint(used.length ? `${cfg.rule} · 도구는 기력 막대 아래 도구 줄에서 눌러 써요.` : `${cfg.rule} · 퇴마 상점에서 산 도구는 기력 막대 아래 도구 줄에서 꺼내 써요.`);
   }
 
   // 화면 좌표 → 보스 그림 상자 좌표(0~1)
@@ -262,7 +262,7 @@ export default function BossDuel({ encounter, onDone }) {
           <ul className="di-guide">{GUIDE.map(([a, b]) => <li key={a}><b>{a}</b><span>{b}</span></li>)}</ul>
           {TOOL_KEYS.some((k) => owned[k] > 0) ? (
             <div className="ar-tools" role="group" aria-label={`들고 갈 도구 (${MAX_TOOLS_PER_HUNT}개까지)`}>
-              <p>들고 갈 도구 <small>{MAX_TOOLS_PER_HUNT}개까지 · 하나씩 없어지고, 결투 내내 쓸 수 있어요. 결투 중에도 왼쪽 아래 도구 칸에서 꺼낼 수 있어요</small></p>
+              <p>들고 갈 도구 <small>{MAX_TOOLS_PER_HUNT}개까지 · 하나씩 없어지고, 결투 내내 쓸 수 있어요. 결투 중에도 기력 막대 아래 도구 줄에서 꺼낼 수 있어요</small></p>
               <div className="ar-tool-row">
                 {TOOL_KEYS.filter((k) => owned[k] > 0).map((k) => {
                   const on = pick.includes(k);
@@ -355,16 +355,14 @@ export default function BossDuel({ encounter, onDone }) {
 
       <div className="duel-bottom">
         <div className="hpbar me" role="meter" aria-label="내 기력" aria-valuenow={v.php} aria-valuemax={v.pmax}><i style={{ width: `${(v.php / v.pmax) * 100}%` }} /><span>기력 {Math.ceil(v.php)}</span></div>
+        <ToolKit row owned={owned} active={s.tools} cool={v.cool} max={D.MAX_DUEL_TOOLS} tapUse={D.BUTTON_TOOLS} spent={v.devilUsed ? new Set(['devil']) : null}
+          note={{ beans: '톡톡 1.6배', cross: '막기 강화', peach: '공격 1.2배', mirror: '피해 반사', sinkal: '베기 1.6배', devil: v.devilUsed ? '다 썼어요' : '켜짐' }}
+          onTake={takeTool} onUse={fireKitTool} />
         <button type="button" className={`guard${v.guardLeft > 0 ? ' cooling' : ''}${s.tools.includes('cross') ? ' cross' : ''}`} onPointerDown={btn('guard')} disabled={v.guardLeft > 0} aria-label="막기">
           {s.tools.includes('cross') ? '✚' : '🛡'}<small>막기</small>
         </button>
       </div>
 
-      {stage === 'fight' && (
-        <ToolKit owned={owned} active={s.tools} cool={v.cool} max={D.MAX_DUEL_TOOLS} tapUse={D.BUTTON_TOOLS} spent={v.devilUsed ? new Set(['devil']) : null}
-          note={{ beans: '톡톡 1.6배', cross: '막기 강화', peach: '공격 1.2배', mirror: '피해 반사', sinkal: '베기 1.6배', devil: v.devilUsed ? '다 썼어요' : '켜짐' }}
-          onTake={takeTool} onUse={fireKitTool} />
-      )}
       {stage === 'over' && result && (
         <div className="duel-over">
           {result.won ? (

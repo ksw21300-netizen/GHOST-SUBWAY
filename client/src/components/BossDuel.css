@@ -105,8 +105,9 @@
 .seal-pad text { fill: #fff; font-size: 4px; font-weight: 900; text-anchor: middle; }
 
 /* 아래: 내 기력 · 도구 · 막기 */
-.duel-bottom { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; gap: 8px 10px; align-items: center; padding: 6px 12px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0,0,0,.7)); }
-.duel-bottom .hpbar.me { grid-column: 1; }
+.duel-bottom { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 6px 10px; align-items: center; padding: 4px 12px max(28px, calc(env(safe-area-inset-bottom) + 16px)); position: relative; z-index: 5; background: linear-gradient(transparent, rgba(0,0,0,.7)); }
+.duel-bottom .hpbar.me { grid-column: 1; grid-row: 1; }
+.duel-bottom .toolkit.row { grid-column: 1; grid-row: 2; min-width: 0; }
 .duel-tools { grid-column: 1; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .dtool { position: relative; display: grid; justify-items: center; width: 58px; padding: 3px; border-radius: 10px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,200,120,.35); }
 .dtool img { width: 34px; height: 34px; object-fit: contain; } .dtool small { font-size: .56rem; line-height: 1.15; text-align: center; color: #ffdcb8; }

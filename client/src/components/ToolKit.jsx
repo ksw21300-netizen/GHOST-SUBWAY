@@ -13,16 +13,21 @@ import './ToolKit.css';
  * tapUse: 꺼낸 뒤에도 눌러서 쓸 수 있는 도구 (Set). 없으면 꺼내는 순간 한 번 쓰고 끝
  * onTake(k): 새 도구 꺼내기 · onUse(k): 꺼낸 도구 다시 쓰기
  */
-export default function ToolKit({ owned, active = [], cool = {}, max = 3, tapUse = null, spent = null, onTake, onUse, label = '퇴마 도구', note = {} }) {
+export default function ToolKit({ owned, active = [], cool = {}, max = 3, tapUse = null, spent = null, onTake, onUse, label = '퇴마 도구', note = {}, row = false }) {
   const [open, setOpen] = useState(true);
+  const shown = row || open;
   const keys = TOOL_KEYS.filter((k) => active.includes(k) || (owned[k] || 0) > 0);
   const full = active.length >= max;
   return (
-    <div className={`toolkit${open ? ' open' : ''}`} role="group" aria-label={`${label} (${active.length}/${max})`} onPointerDown={(e) => e.stopPropagation()}>
-      <button type="button" className="tk-head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        <span>🧰 {label}</span><b>{active.length}/{max}</b><i aria-hidden="true">{open ? '▾' : '▴'}</i>
-      </button>
-      {open && (keys.length ? (
+    <div className={`toolkit${row ? ' row' : ''}${shown ? ' open' : ''}`} role="group" aria-label={`${label} (${active.length}/${max})`} onPointerDown={(e) => e.stopPropagation()}>
+      {row ? (
+        <span className="tk-head" aria-hidden="true"><span>🧰</span><b>{active.length}/{max}</b></span>
+      ) : (
+        <button type="button" className="tk-head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          <span>🧰 {label}</span><b>{active.length}/{max}</b><i aria-hidden="true">{open ? '▾' : '▴'}</i>
+        </button>
+      )}
+      {shown && (keys.length ? (
         <div className="tk-list">
           {keys.map((k) => {
             const on = active.includes(k); const left = owned[k] || 0; const cd = on ? cool[k] || 0 : 0;

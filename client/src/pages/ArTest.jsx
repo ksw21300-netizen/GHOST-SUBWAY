@@ -3,15 +3,14 @@ import GHOSTS from '../data/ghosts.json';
 import ArHunt from '../components/ArHunt.jsx';
 import { makeEncounter, newGame } from '../game/engine.js';
 import { ghostImg } from '../lib/route.js';
-import { DUEL_CODES, DUEL_BOSSES, STYLE_NAME } from '../game/duel.js';
 import { DEMON_CODE, DEMON } from '../game/hell.js';
 // 대마왕은 시험장에서 싸울 수 없어요: 최종 보스 10마리를 모두 잡아 지옥의 문을 열어야 만나요
-function DemonLocked({ duel = false }) {
+function DemonLocked() {
   return (
     <div className="gcard r-legend gcard-locked" role="img" aria-label={`${DEMON.name}: 잠겨 있어요. 최종 보스 10마리를 모두 잡으면 지옥의 문에서 만나요`}>
       <img src={ghostImg(DEMON_CODE, true)} alt="" />
       <span className="gc-lock" aria-hidden="true">🔒</span>
-      <span className="gc-info"><small>{duel ? '지옥의 주인' : '전설 · 11단계'}</small><b>{DEMON.name} {duel ? '결투' : '잡기'}</b><em>지옥의 문이 열려야 만나요</em></span>
+      <span className="gc-info"><small>전설 · 11단계</small><b>{DEMON.name} 잡기</b><em>지옥의 문이 열려야 만나요</em></span>
     </div>
   );
 }
@@ -31,14 +30,6 @@ export default function ArTest() {
           </button>
         ))}
         <DemonLocked />
-      </div>
-      <div className="dex-head" style={{ marginTop: 24 }}><div style={{ display: 'grid', gap: 10 }}><h2>보스 결투 시험장</h2><p style={{ color: 'var(--muted)', maxWidth: '40em', lineHeight: 1.7 }}>최종 보스 10마리와 대마왕은 손가락으로 싸워요. 보스마다 싸움 방식이 달라요.</p></div></div>
-      <div className="dex-grid">
-        {DUEL_CODES.map((c) => (c === DEMON_CODE ? <DemonLocked key={c} duel /> : (
-          <button key={c} type="button" className="gcard r-legend" onClick={() => setEnc(makeEncounter(c, 0, { ...newGame(), talismans: 9 }))}>
-            <img src={ghostImg(c, true)} alt="" /><span className="gc-info"><small>{STYLE_NAME[DUEL_BOSSES[c].special]}</small><b>{DUEL_BOSSES[c].name} 결투</b></span>
-          </button>
-        )))}
       </div>
       {enc && <ArHunt encounter={enc} onDone={(r) => { setEnc(null); setLast(`결과: 결계 ${r.hits}겹 / 부적 ${r.used}장 사용${r.gaveUp ? ' (그만둠)' : ''}`); }} />}
     </main>

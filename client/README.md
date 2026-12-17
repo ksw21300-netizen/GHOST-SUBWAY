@@ -1,6 +1,8 @@
 # Ghost Subway (고스트 서브웨이) · 화면 (client/)
 
-> 12월 17일 (24): 싸우는 중 **왼쪽 아래 퇴마 도구 칸**(`components/ToolKit.jsx`·`ToolKit.css`). 상점에서 산 도구가 모두 보이고, 누르면 하나를 꺼내 써요(한 번에 3개까지). AR 포획(`components/ArHunt.jsx` 의 `takeTool`: 찾는 중·싸우는 중)과 보스 결투(`components/BossDuel.jsx` 의 `takeTool`, `game/duel.js` 의 `equip`·`fireTool`·`BUTTON_TOOLS`: 방울·소금·금줄·성수·쑥향·악마의 부적은 눌러서 바로 쓰고 다시 쓸 수 있어요) 모두. AR 시험장(`pages/ArTest.jsx`)에 염라대왕 옆으로 잠긴 대마왕 카드(흐리게, 누를 수 없음, `DemonLocked`).
+> 12월 17일 (25): 퇴마 도구 칸을 가로 한 줄로(`ToolKit` 의 `row`). 보스 결투는 기력 막대 바로 아래 작게(기력 막대는 조금 위로), 일반 원귀 AR 포획은 부적 바로 위. AR 시험장의 '보스 결투 시험장'은 지웠어요(염라대왕 옆 잠긴 대마왕 카드는 그대로).
+>
+> 12월 17일 (24): 싸우는 중 **퇴마 도구 칸**(`components/ToolKit.jsx`·`ToolKit.css`). 상점에서 산 도구가 모두 보이고, 누르면 하나를 꺼내 써요(한 번에 3개까지). AR 포획(`components/ArHunt.jsx` 의 `takeTool`: 찾는 중·싸우는 중)과 보스 결투(`components/BossDuel.jsx` 의 `takeTool`, `game/duel.js` 의 `equip`·`fireTool`·`BUTTON_TOOLS`: 방울·소금·금줄·성수·쑥향·악마의 부적은 눌러서 바로 쓰고 다시 쓸 수 있어요) 모두. AR 시험장(`pages/ArTest.jsx`)에 염라대왕 옆으로 잠긴 대마왕 카드(흐리게, 누를 수 없음, `DemonLocked`).
 >
 > 12월 17일 (23): **마블 60칸**(변마다 14칸, `game/board.js` 의 `SEQ`·`gridPos`, 판 그림 1500px)에 **놀이 역 7칸**(딱지치기·공기놀이·제기차기·묵찌빠·투호·비석치기·팽이치기, `folkTile`, `type: 'mini'`·`folk: true`)이 따로따로 들어갔어요. 판 위 놀이는 엽전을 쓰지 않고 이기면 부적·퇴마 점수, 지면 부적 1장(`game/minigames.js` 의 `MINI_PRIZE`), AI 라이벌은 `AI_MINI_WIN` 확률로 겨뤄요. **윷놀이 큰 판 45자리**(`game/yut.js`: 바깥 32 + 대각선 12 + 방, 모서리 o8·o16·o24): 원귀 자리 18곳, 놀이 자리 8곳(`MINI_NODES`), 판 확대·끌어 보기(`pages/Yut.jsx` 의 `yut-zoom`, 확대하면 움직이는 말을 따라가요). 예전 기본판 윷 저장은 `size` 로 걸러 새 판으로 시작해요.
 >

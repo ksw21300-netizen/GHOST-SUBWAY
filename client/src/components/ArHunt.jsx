@@ -263,7 +263,7 @@ function ArCapture({ encounter: base, onDone }) {
               <p style={{ color: 'var(--muted)', lineHeight: 1.6 }}>카메라와 움직임 센서를 켜고 주변을 둘러보세요. 귀신이 시야에 들어오면 휴대폰이 떨려요. 부적 {encounter.throws}장, 결계 {encounter.hits}겹이 필요해요.{encounter.dokkaebi ? ' 도깨비 친구가 결계 한 겹을 먼저 쳐 뒀어요.' : ''}{encounter.gold ? ' 금부적이 결계 한 겹을 먼저 쳐 뒀어요.' : ''}{encounter.mudang ? ' 무녀 덕분에 부적이 2장 더 있어요.' : ''}{encounter.thunder ? ' 번개부적 덕분에 부적이 1장 더 있어요.' : ''}</p>
               {TOOL_KEYS.some((k) => owned[k] > 0) ? (
                 <div className="ar-tools" role="group" aria-label={`퇴마 도구 고르기 (${MAX_TOOLS_PER_HUNT}개까지)`}>
-                  <p>퇴마 도구 쓰기 <small>{MAX_TOOLS_PER_HUNT}개까지 · 쓰면 하나씩 없어져요. 찾는 중에도 왼쪽 아래 도구 칸에서 꺼낼 수 있어요</small></p>
+                  <p>퇴마 도구 쓰기 <small>{MAX_TOOLS_PER_HUNT}개까지 · 쓰면 하나씩 없어져요. 찾는 중에도 부적 위 도구 줄에서 꺼낼 수 있어요</small></p>
                   <div className="ar-tool-row">
                     {TOOL_KEYS.filter((k) => owned[k] > 0).map((k) => {
                       const on = pick.includes(k);
@@ -294,7 +294,7 @@ function ArCapture({ encounter: base, onDone }) {
             <Talisman />
           </button>
           <div className="ar-side"><span className="chip f"><TalismanMini />부적 <b>{Math.max(0, left)}</b></span></div>
-          {(phase === 'search' || phase === 'fight') && <ToolKit owned={owned} active={encounter.tools || []} max={MAX_TOOLS_PER_HUNT} onTake={takeTool} />}
+          {(phase === 'search' || phase === 'fight') && <ToolKit row owned={owned} active={encounter.tools || []} max={MAX_TOOLS_PER_HUNT} onTake={takeTool} />}
         </>
       )}
     </div>
