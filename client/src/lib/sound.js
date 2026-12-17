@@ -210,10 +210,23 @@ function roar() {
   noise({ dur: 1.3, gain: 0.14, freq: 500, type: 'bandpass', q: 0.5 });
 }
 
+// ─── 보스 결투 ───
+const duel = {
+  slash: () => { noise({ dur: 0.18, gain: 0.14, freq: 2600, type: 'bandpass', q: 0.8 }); tone(900, { dur: 0.12, type: 'sawtooth', gain: 0.03, slide: 0.4 }); },
+  hit: (crit) => { tone(crit ? 220 : 160, { dur: 0.12, type: 'square', gain: crit ? 0.08 : 0.05, slide: 0.5 }); noise({ dur: 0.08, gain: 0.08, freq: 700, type: 'lowpass' }); if (crit) bell(880, { gain: 0.05, dur: 0.6 }); },
+  blocked: () => tone(600, { dur: 0.08, type: 'triangle', gain: 0.05, slide: 0.7 }),
+  warn: () => { tone(330, { dur: 0.16, type: 'square', gain: 0.04 }); tone(330, { at: 0.2, dur: 0.16, type: 'square', gain: 0.04 }); },
+  ouch: () => { tone(110, { dur: 0.35, type: 'sawtooth', gain: 0.09, slide: 0.5 }); noise({ dur: 0.3, gain: 0.12, freq: 400, type: 'lowpass' }); },
+  parry: () => { bell(1175, { gain: 0.09, dur: 0.9 }); tone(1568, { at: 0.05, dur: 0.3, type: 'triangle', gain: 0.05 }); },
+  break: () => { noise({ dur: 0.5, gain: 0.18, freq: 300, type: 'lowpass' }); tone(70, { dur: 0.5, type: 'sawtooth', gain: 0.08, slide: 0.5 }); },
+  heal: () => notes([392, 523], 0.08, { type: 'sine', gain: 0.04 }),
+};
+
 export const sfx = {
   aurora,
   hellgate,
   roar,
+  duel,
   dice: () => { for (let i = 0; i < 9; i += 1) noise({ at: i * 0.07 + Math.random() * 0.03, dur: 0.05, gain: 0.12, freq: 1800 + Math.random() * 1500, type: 'bandpass', q: 3 }); },
   step: () => tone(520 + Math.random() * 80, { dur: 0.06, type: 'triangle', gain: 0.06 }),
   land: () => { tone(180, { dur: 0.25, type: 'sine', gain: 0.12, slide: 0.6 }); noise({ dur: 0.12, gain: 0.05, freq: 900, type: 'lowpass' }); },

@@ -186,3 +186,5 @@ export function defeatDemon(rewards) {
   });
   return got;
 }
+/** 보스 결투 등급 보상처럼 엽전을 그냥 더해요 */
+export function addCoins(n) { if (n > 0) setState((s) => ({ ...s, coins: (s.coins || 0) + n })); }

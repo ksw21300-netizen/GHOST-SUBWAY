@@ -11,6 +11,8 @@ import { TOOLS, TOOL_KEYS, MAX_TOOLS_PER_HUNT, boostEncounter } from '../game/to
 import { TOOL_IMG } from '../lib/toolImages.js';
 import { spendTools, useStore } from '../lib/store.js';
 import { DEMON, DEMON_CODE } from '../game/hell.js';
+import { isDuelBoss } from '../game/duel.js';
+import BossDuel from './BossDuel.jsx';
 
 const NO_TOOLS = {}; // 늘 같은 빈 객체 (useStore 가 매번 새 값으로 착각하지 않게)
 
@@ -22,7 +24,13 @@ const wrap = (a) => ((a + 540) % 360) - 180;
  * AR 포획. 카메라 위에 귀신을 띄우고, 화면 아래 부적을 귀신 쪽으로 밀어 던져 맞혀요.
  * 맞힐 때마다 결계가 한 겹씩 쳐지고, 필요한 만큼 맞히면 결계가 닫히며 포획.
  */
-export default function ArHunt({ encounter: base, onDone }) {
+export default function ArHunt({ encounter, onDone }) {
+  // 최종 보스 10마리와 대마왕은 부적 던지기 대신 손가락으로 싸우는 보스 결투
+  if (isDuelBoss(encounter.code)) return <BossDuel encounter={encounter} onDone={onDone} />;
+  return <ArCapture encounter={encounter} onDone={onDone} />;
+}
+
+function ArCapture({ encounter: base, onDone }) {
   const g = base.code === DEMON_CODE ? DEMON : GHOST_BY_CODE[base.code];
   // 퇴마 도구: 시작 전에 골라 쓰면 결계·부적·흔들림이 달라져요
   const owned = useStore((s) => s.tools || NO_TOOLS);

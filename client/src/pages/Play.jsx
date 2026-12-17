@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import Board, { B, tileCenter } from '../components/Board.jsx';
 import Dice3D from '../components/Dice3D.jsx';
 import ArHunt from '../components/ArHunt.jsx';
+import { isDuelBoss } from '../game/duel.js';
 import { IconBack2, IconMap, IconSound, IconCam, TalismanMini } from '../components/Icons.jsx';
 import { GHOST_BY_CODE, HELL, LINE_COLORS, LINES, boardOf, getBoard } from '../game/board.js';
 import SlotMachine from '../components/SlotMachine.jsx';
@@ -369,12 +370,12 @@ function SheetBody({ sheet, game, board, missions, badges, close, hunt, skip, tr
         <div className={`modal-body r-${g.rarity}`}>
           <p className="kicker bad">{t.name}{t.station ? '역' : ''} · {e.boss ? '👑 종점 보스 원귀' : game.log[0]?.moonLegend ? '🌕 보름달의 전설 원귀' : wander ? '떠돌이 원귀 출몰' : '상주 원귀 출몰'}</p>
           {(e.gold || e.thunder) && <p className="charm-note">{e.gold ? '📜 금부적이 결계 한 겹을 먼저 쳤어요. ' : ''}{e.thunder ? '⚡ 번개부적으로 부적을 한 장 더 던질 수 있어요.' : ''}</p>}
-          <span className="rar">{e.boss ? `👑 최종 보스 · ${tierLabel(g)}` : tierLabel(g)} · 결계 {e.hits}겹 · 부적 {e.throws}장{e.boss ? ` · 잡으면 보물 ${E.RULES.boss.treasure}점 · 퇴마 점수 +${TIERS[10].points + E.RULES.boss.points}` : ` · 퇴마 점수 +${TIERS[e.tier || 1].points}`}</span>
+          <span className="rar">{e.boss ? `👑 최종 보스 · ${tierLabel(g)}` : tierLabel(g)} · {isDuelBoss(e.code) ? '⚔️ 보스 결투 (손가락으로 싸워요)' : `결계 ${e.hits}겹 · 부적 ${e.throws}장`}{e.boss ? ` · 잡으면 보물 ${E.RULES.boss.treasure}점 · 퇴마 점수 +${TIERS[10].points + E.RULES.boss.points}` : ` · 퇴마 점수 +${TIERS[e.tier || 1].points}`}</span>
           <h2>{g.name}</h2>
           <Shaman code={g.code} place={`${t.name}${t.station ? '역' : ''}`} event="appear" />
           {!canVibrate && <p style={{ fontSize: '.85rem', color: 'var(--muted)' }}>이 기기는 진동을 지원하지 않아 화면 흔들림으로 알려요.</p>}
           <div className="modal-actions">
-            <button type="button" className="btn btn-hot btn-big" onClick={() => hunt(e)}><IconCam size={22} /> AR로 잡기</button>
+            <button type="button" className="btn btn-hot btn-big" onClick={() => hunt(e)}>{isDuelBoss(e.code) ? <>⚔️ 결투하기</> : <><IconCam size={22} /> AR로 잡기</>}</button>
             <button type="button" className="btn btn-ghost" onClick={skip}>그냥 보내기</button>
           </div>
         </div>

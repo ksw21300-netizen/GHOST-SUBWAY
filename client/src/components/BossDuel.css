@@ -1,0 +1,125 @@
+/* 보스 결투 화면 */
+.duel { position: fixed; inset: 0; z-index: 150; display: grid; grid-template-rows: auto auto 1fr auto; color: #fff2e6; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+  background: radial-gradient(90% 70% at 50% 45%, rgba(40,4,0,.35), rgba(6,0,0,.92)), var(--bg) center / cover no-repeat, #0b0000; }
+.duel::before { content: ''; position: absolute; inset: 0; background: inherit; filter: blur(14px) brightness(.45) saturate(1.2); transform: scale(1.1); z-index: -1; }
+
+/* 시작 화면 */
+.duel-intro { grid-row: 1 / -1; align-self: center; justify-self: center; width: min(520px, 94vw); max-height: 94vh; overflow-y: auto; display: grid; gap: 10px; justify-items: center; text-align: center;
+  padding: 18px; border-radius: 20px; background: linear-gradient(180deg, rgba(40,6,4,.88), rgba(10,2,2,.95)); border: 1px solid rgba(255,90,30,.55); box-shadow: 0 0 50px rgba(255,60,0,.35); }
+.duel-intro h2 { margin: 0; font-size: 2.2rem; color: #ff4a26; text-shadow: 0 0 10px #ff6a00, 0 0 26px rgba(255,40,0,.7); }
+.di-pic { width: 120px; aspect-ratio: 720 / 964; object-fit: cover; border-radius: 14px; border: 1px solid rgba(255,140,60,.6); box-shadow: 0 0 24px rgba(255,80,0,.5); }
+.di-rule { margin: 0; line-height: 1.6; color: #ffe0c9; font-weight: 700; }
+.di-guide { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+.di-guide li { display: grid; gap: 2px; padding: 8px; border-radius: 12px; background: rgba(255,80,20,.12); border: 1px solid rgba(255,120,40,.3); font-size: .8rem; text-align: left; }
+.di-guide b { color: #ffcc00; font-size: .86rem; } .di-guide span { color: #f3d9c8; line-height: 1.4; }
+.di-picked { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .8rem; color: #ffe7a8; text-align: left; } .di-picked b { color: #ffcc00; }
+.di-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+/* 위: 보스 체력 */
+.duel-top { display: grid; grid-template-columns: auto auto 1fr; gap: 10px; align-items: center; padding: max(10px, env(safe-area-inset-top)) 12px 6px; }
+.duel-top .x { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(0,0,0,.5); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.dt-name { display: grid; line-height: 1.15; } .dt-name b { font-size: 1.1rem; color: #ff6a3d; text-shadow: 0 0 8px rgba(255,80,0,.8); } .dt-name small { font-size: .72rem; color: #ffcf9e; }
+.hpbar { position: relative; height: 20px; border-radius: 99px; background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.25); overflow: hidden; }
+.hpbar i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; transition: width .18s; }
+.hpbar span { position: relative; display: block; text-align: center; font-size: .74rem; font-weight: 800; line-height: 18px; text-shadow: 0 1px 2px #000; }
+.hpbar.boss i { background: linear-gradient(90deg, #7a0000, #ff2e1f 60%, #ff9a3c); box-shadow: 0 0 12px #ff3b1f; }
+.hpbar.boss em { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,.45); }
+.hpbar.me { height: 16px; } .hpbar.me span { line-height: 14px; font-size: .7rem; }
+.hpbar.me i { background: linear-gradient(90deg, #0a7a3a, #22d36b); }
+.duel-hint { margin: 0 12px; padding: 6px 12px; border-radius: 12px; background: rgba(0,0,0,.55); font-size: .86rem; line-height: 1.45; text-align: center; color: #ffe9d6; min-height: 1.4em; pointer-events: none; }
+
+/* 가운데: 싸움터 */
+.duel-arena { position: relative; display: grid; place-items: center; min-height: 0; touch-action: none; cursor: crosshair; }
+.duel-box { position: relative; height: min(100%, calc((100vw - 16px) / var(--ar))); aspect-ratio: 720 / 964; max-width: calc(100vw - 16px); }
+.boss-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 18px; pointer-events: none; transition: opacity .35s, filter .3s, transform .25s;
+  box-shadow: 0 0 40px rgba(255,60,0,.45); -webkit-mask-image: radial-gradient(85% 75% at 50% 50%, #000 70%, transparent 100%); mask-image: radial-gradient(85% 75% at 50% 50%, #000 70%, transparent 100%); }
+.ph2 .boss-img { filter: saturate(1.3) contrast(1.08); animation: boss-breathe 1.4s ease-in-out infinite; }
+.ph3 .boss-img { filter: saturate(1.5) contrast(1.15) brightness(1.05) hue-rotate(-8deg); animation: boss-breathe .8s ease-in-out infinite; }
+.boss-img.hidden { opacity: .05; }
+.boss-img.under { opacity: .35; filter: blur(2px) hue-rotate(160deg) brightness(.7); }
+.boss-img.stun { animation: boss-stun .3s linear infinite; }
+.boss-img.burn { filter: sepia(.5) saturate(2) hue-rotate(-20deg) brightness(1.1); }
+.frozen .boss-img { filter: hue-rotate(160deg) saturate(.6) brightness(1.2); animation: none; }
+@keyframes boss-breathe { 50% { scale: 1.025; } }
+@keyframes boss-stun { 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
+.decoy { position: absolute; width: 25%; aspect-ratio: 720 / 964; translate: -50% -50%; pointer-events: none; animation: decoy-float 1.6s ease-in-out infinite; isolation: isolate; }
+/* 모든 분신 발밑에 옅은 안개, 진짜만 그 위에 검은 그림자가 져요 */
+.decoy::before { content: ''; position: absolute; left: -18%; right: -18%; bottom: -22%; height: 30%; border-radius: 50%; z-index: 0; background: radial-gradient(closest-side, rgba(210,225,255,.75), rgba(210,225,255,.25) 70%, transparent); }
+.decoy img { position: relative; z-index: 2; display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 12px; opacity: .72; filter: drop-shadow(0 0 8px rgba(160,200,255,.6)) saturate(.7); }
+.decoy:not(.real) img { animation: decoy-flicker 2.2s steps(2) infinite; }
+.decoy.real img { opacity: .95; filter: drop-shadow(0 0 6px rgba(160,200,255,.4)); }
+/* 진짜에게만 있는 그림자: 발밑의 검은 타원 */
+.decoy-shadow { position: absolute; z-index: 1; left: -8%; right: -8%; bottom: -19%; height: 24%; border-radius: 50%; background: radial-gradient(closest-side, #000, rgba(0,0,0,.85) 55%, transparent); box-shadow: 0 0 0 2px rgba(255,80,80,.0); animation: decoy-shadow 1.6s ease-in-out infinite; }
+@keyframes decoy-flicker { 50% { opacity: .5; } }
+@keyframes decoy-shadow { 50% { scale: .8 1; } }
+@keyframes decoy-float { 50% { translate: -50% -56%; } }
+.part { position: absolute; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none; border: 2px dashed rgba(255,210,80,.8); box-shadow: 0 0 14px rgba(255,160,0,.6), inset 0 0 18px rgba(255,120,0,.35); }
+.part i { position: absolute; left: 10%; right: 10%; bottom: -10px; height: 5px; border-radius: 3px; background: linear-gradient(90deg, #ffcc00 calc(var(--hp) * 100%), rgba(0,0,0,.6) 0); }
+.part.broken { border: 0; box-shadow: none; background: radial-gradient(circle, rgba(255,40,0,.5), transparent 65%); }
+.weak { position: absolute; width: 16%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255,255,200,.95), rgba(255,200,0,.5) 40%, transparent 70%); animation: weak 0.5s ease-in-out infinite alternate; }
+@keyframes weak { to { scale: 1.3; } }
+.salt-zone { position: absolute; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none; border: 3px solid rgba(255,255,255,.85); background: radial-gradient(circle, rgba(255,255,255,.18), rgba(255,255,255,.05)); box-shadow: 0 0 20px #fff; animation: spin 4s linear infinite; }
+.fire-zone { position: absolute; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255,240,150,.9), rgba(255,90,0,.75) 45%, rgba(255,40,0,0) 72%); animation: flame .35s ease-in-out infinite alternate; }
+@keyframes flame { to { scale: 1.1 1.18; } }
+@keyframes spin { to { rotate: 360deg; } }
+.dive { position: absolute; width: 28%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none; border: 4px solid #ff3b1f; box-shadow: 0 0 18px #ff3b1f; scale: calc(1 + var(--k) * 1.6); }
+.dive::after { content: '이 원을 쳐요!'; position: absolute; inset: 0; display: grid; place-items: center; font-weight: 900; font-size: .8rem; color: #fff; text-shadow: 0 0 6px #f00; }
+.mirror-glow { position: absolute; inset: -4%; border-radius: 26px; pointer-events: none; box-shadow: 0 0 0 4px #ffd75e, 0 0 40px 10px rgba(255,215,94,.8), inset 0 0 60px rgba(255,230,140,.6); animation: weak .6s ease-in-out infinite alternate; }
+.mirror-glow span { position: absolute; top: 4px; left: 50%; translate: -50% 0; padding: 2px 10px; border-radius: 99px; background: #ffd75e; color: #3a2000; font-weight: 900; font-size: .8rem; }
+.rope { position: absolute; inset: 20% -2%; pointer-events: none; background: repeating-linear-gradient(-20deg, transparent 0 18px, rgba(220,180,100,.95) 18px 26px, transparent 26px 50px); -webkit-mask-image: linear-gradient(transparent, #000 30% 70%, transparent); mask-image: linear-gradient(transparent, #000 30% 70%, transparent); }
+.stars { position: absolute; top: 4%; left: 50%; translate: -50% 0; font-weight: 900; color: #ffe46b; text-shadow: 0 0 8px #ff0; animation: weak .25s infinite alternate; pointer-events: none; }
+.lantern { position: absolute; inset: -10%; pointer-events: none; background: radial-gradient(circle at 50% 50%, rgba(255,220,140,.35), transparent 60%); }
+.pop { position: absolute; translate: -50% -50%; pointer-events: none; font-weight: 900; font-size: 1.15rem; color: #fff; text-shadow: 0 0 4px #000, 0 0 10px #ff6a00; animation: pop .9s ease-out forwards; }
+.pop.crit { font-size: 1.7rem; color: #ffe46b; } .pop.me { color: #ff5a5a; font-size: 1.4rem; } .pop.heal { color: #5dff9c; }
+@keyframes pop { from { opacity: 1; translate: -50% -50%; scale: 1.3; } to { opacity: 0; translate: -50% -180%; scale: 1; } }
+.tele { position: absolute; inset: 0; pointer-events: none; display: grid; align-items: end; justify-items: center; padding-bottom: 8%; }
+.tele.side { width: 50%; background: linear-gradient(90deg, rgba(255,0,0,calc(.55 - var(--k) * .3)), rgba(255,0,0,calc(.25 - var(--k) * .15))); animation: tele .25s ease-in-out infinite alternate; }
+.tele.side.L { left: 0; } .tele.side.R { left: 50%; transform: scaleX(-1); } .tele.side.R b { transform: scaleX(-1); }
+.tele.full { background: radial-gradient(circle, rgba(255,0,0,calc(.15 + (1 - var(--k)) * .35)), rgba(120,0,0,calc(.3 + (1 - var(--k)) * .35))); animation: tele .2s ease-in-out infinite alternate; align-items: center; }
+.tele b { padding: 6px 14px; border-radius: 99px; background: rgba(0,0,0,.65); color: #ffdede; font-size: .95rem; border: 1px solid #ff3b1f; }
+.tele.full b { font-size: 1.8rem; color: #fff; border-width: 2px; }
+@keyframes tele { to { opacity: .7; } }
+.judge-seal { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; pointer-events: none; background: radial-gradient(circle, rgba(160,0,0,.35), transparent 60%); }
+.judge-seal b { font-size: 2.6rem; color: #ff4a26; text-shadow: 0 0 14px #f00; padding: 10px 26px; border: 4px double #ff4a26; border-radius: 12px; background: rgba(40,0,0,.6); }
+.judge-seal small { margin-top: 6px; font-weight: 800; color: #ffd3c4; }
+.combo { position: absolute; right: 10px; top: 8px; pointer-events: none; font-weight: 900; font-size: 1.3rem; color: #ffcc00; text-shadow: 0 0 10px #ff6a00; }
+.charge { position: absolute; width: 90px; height: 90px; translate: -50% -50%; border-radius: 50%; pointer-events: none; border: 3px solid rgba(255,215,94,.9); animation: charge 1.05s .42s linear forwards; opacity: 0; }
+@keyframes charge { from { opacity: 1; scale: .3; } to { opacity: 1; scale: 1; box-shadow: 0 0 24px #ffd75e; } }
+.trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.seal-pad { position: absolute; inset: 0; width: 100%; height: 100%; background: rgba(20,0,0,.55); }
+.sp-guide { fill: none; stroke: rgba(255,210,80,.45); stroke-width: 2.4; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
+.sp-ink { fill: none; stroke: #ff3b1f; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px #ff6a00); }
+.sp-dot { fill: rgba(255,210,80,.25); stroke: #ffd75e; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.seal-pad text { fill: #fff; font-size: 4px; font-weight: 900; text-anchor: middle; }
+
+/* 아래: 내 기력 · 도구 · 막기 */
+.duel-bottom { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; gap: 8px 10px; align-items: center; padding: 6px 12px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0,0,0,.7)); }
+.duel-bottom .hpbar.me { grid-column: 1; }
+.duel-tools { grid-column: 1; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.dtool { position: relative; display: grid; justify-items: center; width: 58px; padding: 3px; border-radius: 10px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,200,120,.35); }
+.dtool img { width: 34px; height: 34px; object-fit: contain; } .dtool small { font-size: .56rem; line-height: 1.15; text-align: center; color: #ffdcb8; }
+.dtool.cooling img { filter: grayscale(1) brightness(.5); }
+.dtool em { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: 1.1rem; color: #fff; text-shadow: 0 0 4px #000; }
+.dbtn { padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(255,200,120,.5); background: rgba(60,20,0,.75); color: #ffe7c4; font-weight: 800; font-size: .8rem; cursor: pointer; }
+.dbtn.devil { border-color: #ff2e88; background: linear-gradient(135deg, #5a0030, #2a0040); box-shadow: 0 0 12px rgba(255,46,136,.6); color: #ffd0ea; }
+.dbtn:disabled { opacity: .45; }
+.guard { grid-column: 2; grid-row: 1 / span 2; width: 82px; height: 82px; border-radius: 50%; border: 3px solid #9fe8ff; background: radial-gradient(circle, #1a4a6a, #06182a); color: #fff; font-size: 1.8rem; display: grid; place-items: center; align-content: center; cursor: pointer; box-shadow: 0 0 20px rgba(120,220,255,.6); touch-action: manipulation; }
+.guard small { font-size: .8rem; font-weight: 900; }
+.guard.cross { border-color: #ffe9a8; background: radial-gradient(circle, #6a5a1a, #2a1e06); box-shadow: 0 0 22px rgba(255,230,150,.7); }
+.guard.cooling { opacity: .45; } .guard:active { scale: .94; }
+
+/* 효과 */
+.duel.fx-ouch::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 120px 30px rgba(255,0,0,.75); }
+.duel.fx-parry::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle, rgba(255,255,220,.65), transparent 60%); }
+.duel.fx-aurora::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(120deg, rgba(0,255,170,.25), rgba(120,80,255,.3), rgba(255,60,200,.25)); animation: tele 1s ease-in-out infinite alternate; }
+.duel.fx-ouch .duel-arena { animation: boss-stun .12s linear 3; }
+
+/* 결과 */
+.duel-over { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; align-content: center; gap: 10px; padding: 20px; text-align: center; background: rgba(8,0,0,.82); }
+.duel-over h2 { margin: 0; font-size: 2rem; color: #ff6a3d; }
+.duel-over .grade { font-size: 6rem; line-height: 1; color: #ffcc00; text-shadow: 0 0 20px #ff6a00, 0 0 50px rgba(255,120,0,.7); }
+.grade.gS { color: #fff26b; } .grade.gC { color: #c9b8a8; text-shadow: none; }
+.duel-over p { margin: 0; color: #ffe0c9; line-height: 1.6; }
+
+@media (min-width: 900px) { .duel-box { height: min(100%, 72vh); } }
+@media (prefers-reduced-motion: reduce) { .boss-img, .decoy, .weak, .salt-zone, .fire-zone, .tele { animation: none !important; } }

@@ -3,6 +3,8 @@ import GHOSTS from '../data/ghosts.json';
 import ArHunt from '../components/ArHunt.jsx';
 import { makeEncounter, newGame } from '../game/engine.js';
 import { ghostImg } from '../lib/route.js';
+import { DUEL_CODES, DUEL_BOSSES, STYLE_NAME } from '../game/duel.js';
+import { DEMON_CODE, makeDemonEncounter } from '../game/hell.js';
 // 카메라·진동·부적 던지기만 따로 시험하는 곳
 export default function ArTest() {
   const [enc, setEnc] = useState(null);
@@ -15,6 +17,14 @@ export default function ArTest() {
         {picks.map((g) => (
           <button key={g.code} type="button" className={`gcard r-${g.rarity}`} onClick={() => setEnc(makeEncounter(g.code, 0, { ...newGame(), talismans: 9 }))}>
             <img src={ghostImg(g.code, true)} alt="" /><span className="gc-info"><small>{g.rarity === 'legend' ? '전설' : g.rarity === 'rare' ? '희귀' : '보통'}</small><b>{g.name} 잡기</b></span>
+          </button>
+        ))}
+      </div>
+      <div className="dex-head" style={{ marginTop: 24 }}><div style={{ display: 'grid', gap: 10 }}><h2>보스 결투 시험장</h2><p style={{ color: 'var(--muted)', maxWidth: '40em', lineHeight: 1.7 }}>최종 보스 10마리와 대마왕은 손가락으로 싸워요. 보스마다 싸움 방식이 달라요.</p></div></div>
+      <div className="dex-grid">
+        {DUEL_CODES.map((c) => (
+          <button key={c} type="button" className="gcard r-legend" onClick={() => setEnc(c === DEMON_CODE ? makeDemonEncounter() : makeEncounter(c, 0, { ...newGame(), talismans: 9 }))}>
+            <img src={ghostImg(c, true)} alt="" /><span className="gc-info"><small>{STYLE_NAME[DUEL_BOSSES[c].special]}</small><b>{DUEL_BOSSES[c].name} 결투</b></span>
           </button>
         ))}
       </div>
