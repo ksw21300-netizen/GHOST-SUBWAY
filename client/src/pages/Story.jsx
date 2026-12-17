@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MOVIE, CAST, RULES, GAGS, ACTS, SEQS, SCENES, TOTAL_SEC, CLIPS, CUT_SEC } from '../data/movie.js';
+import { MOVIE, CAST, RULES, GAGS, ACTS, SEQS, SCENES, TOTAL_SEC, CLIPS, CUT_SEC, SCENE_VIDEOS } from '../data/movie.js';
 import './Story.css';
 
 // 영화 기획 화면: 「뽀뽀와 타니: 막차의 수호견」 스토리와 스토리보드 (30분 · 120컷 확정본)
@@ -25,8 +25,16 @@ function Scene({ s, at }) {
   return (
     <li className="sb-card" id={`scene-${s.n}`}>
       <figure className="sb-pic">
-        <Pic name={s.img} scene={s.n} alt={`장면 ${s.n} 그림: ${s.title}`} />
-        <figcaption><b>#{s.n}</b><span>{clock(at)} · {s.sec}초</span></figcaption>
+        <div className="sb-frame">
+          <Pic name={s.img} scene={s.n} alt={`장면 ${s.n} 그림: ${s.title}`} />
+          <div className="sb-cap"><b>#{s.n}</b><span>{clock(at)} · {s.sec}초</span></div>
+        </div>
+        {SCENE_VIDEOS[s.n] && (
+          <div className="sb-video">
+            <p><b>완성 영상</b> 시험 장면 · {s.sec}초 · 소리 있음</p>
+            <video controls playsInline preload="none" poster={`${import.meta.env.BASE_URL}movie/${SCENE_VIDEOS[s.n]}.jpg`} src={`${import.meta.env.BASE_URL}movie/${SCENE_VIDEOS[s.n]}.mp4`} aria-label={`장면 ${s.n} ${s.title} 영상`} />
+          </div>
+        )}
       </figure>
       <div className="sb-body">
         <p className="sb-meta">{SEQS[s.seq]} · {s.place}</p>
@@ -62,7 +70,7 @@ export default function Story() {
           <li><b>제작 단위</b>{CUT_SEC}초 컷 {CLIPS}개</li>
           <li><b>결말</b>희생 뒤 되살아나는 행복한 결말</li>
         </ul>
-        <p className="mv-note">영상은 아직 만들지 않았어요. 아래 컷 목록(컷 1~{CLIPS})이 그대로 영상 제작 순서예요.</p>
+        <p className="mv-note">시험 장면으로 장면 9 「금단의 비밀」(1분)을 먼저 영상으로 만들었어요. <a href="#scene-9" onClick={(e) => { e.preventDefault(); document.getElementById('scene-9')?.scrollIntoView({ behavior: 'smooth' }); }}>장면 9 보러 가기</a> · 나머지는 확인 뒤에 컷 순서대로 만들어요.</p>
         <nav className="mv-jump" aria-label="이 화면 안에서 이동">
           <a href="#mv-cast" onClick={(e) => { e.preventDefault(); document.getElementById('mv-cast')?.scrollIntoView({ behavior: 'smooth' }); }}>등장인물</a>
           <a href="#mv-rules" onClick={(e) => { e.preventDefault(); document.getElementById('mv-rules')?.scrollIntoView({ behavior: 'smooth' }); }}>규칙과 웃음</a>

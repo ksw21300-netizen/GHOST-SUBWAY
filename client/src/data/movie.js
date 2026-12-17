@@ -283,5 +283,8 @@ export const SCENES = [
     '암전 뒤 자막. 「뽀뽀와 타니는 돌아옵니다. (식단 조절 후)」'),
 ];
 
+// 영상으로 만든 장면 (public/movie/sceneNN.mp4 · 첫 화면 sceneNN.jpg). 시험 장면부터 하나씩 늘어나요
+export const SCENE_VIDEOS = { 9: 'scene09' };
+
 export const TOTAL_SEC = SCENES.reduce((a, s) => a + s.sec, 0);
 export const CLIPS = TOTAL_SEC / CUT_SEC; // 15초 컷 수 (30분 = 120컷)

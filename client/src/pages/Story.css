@@ -55,9 +55,10 @@
 @media (max-width: 820px) { .sb-card { grid-template-columns: 1fr; } }
 .sb-pic { position: relative; margin: 0; align-self: start; border-radius: 14px; overflow: hidden; background: #0b0418; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
 .sb-pic img, .sb-pic .mv-sprite { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
-.sb-pic figcaption { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: end; padding: 22px 12px 8px; background: linear-gradient(transparent, rgba(0, 0, 0, .8)); font-weight: 700; }
-.sb-pic figcaption b { font-family: var(--serif); font-weight: 400; font-size: 1.7rem; color: #ffd34d; line-height: 1; }
-.sb-pic figcaption span { font-size: .85rem; color: #fff; font-variant-numeric: tabular-nums; }
+.sb-frame { position: relative; }
+.sb-pic .sb-cap { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: end; padding: 22px 12px 8px; background: linear-gradient(transparent, rgba(0, 0, 0, .8)); font-weight: 700; }
+.sb-pic .sb-cap b { font-family: var(--serif); font-weight: 400; font-size: 1.7rem; color: #ffd34d; line-height: 1; }
+.sb-pic .sb-cap span { font-size: .85rem; color: #fff; font-variant-numeric: tabular-nums; }
 .sb-body { display: grid; gap: 8px; align-content: start; }
 .sb-meta { color: #7ff3ff; font-weight: 700; font-size: .82rem; letter-spacing: .04em; }
 .sb-body h3 { font-size: clamp(1.4rem, 2.8vw, 1.9rem); color: #fff; line-height: 1.15; }
@@ -76,3 +77,10 @@
 .mv-next ul { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; line-height: 1.7; }
 .mv-next ul + h2 { margin-top: 26px; }
 .mv-next li b { color: #7ff3ff; }
+/* 완성된 장면 영상 */
+.sb-pic { display: grid; }
+.sb-video { position: relative; padding: 10px; background: #0b0418; display: grid; gap: 6px; }
+.sb-video p { font-size: .85rem; color: #e7dcff; }
+.sb-video p b { margin-right: 8px; padding: 1px 8px; border-radius: 999px; background: #00d68f; color: #04140e; font-size: .78rem; }
+.sb-video video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: #000; }
+.mv-note a { color: #fff; font-weight: 800; }
