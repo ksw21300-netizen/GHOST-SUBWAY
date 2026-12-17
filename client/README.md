@@ -1,6 +1,6 @@
 # Ghost Subway (고스트 서브웨이) · 화면 (client/)
 
-> 12월 17일 (30): 위 메뉴에 **영화**(`#/story`, `pages/Story.jsx`·`Story.css`). 장편 기획 「뽀뽀와 타니: 막차의 수호견」의 줄거리·등장인물·세계관 규칙·웃음 장치·3막 8시퀀스 구조와 **스토리보드 40장면**(약 39분 30초, 15초 컷 158개). 자료는 `data/movie.js`, 장면 그림은 `public/movie/s01~s40.webp`·인물 그림 `cast_*.webp`(힉스필드, 기존 영상의 뽀뽀·타니·퇴마사 모습을 참고 그림으로 넣어 맞춤). 영상은 스토리보드 확인 뒤에 만들어요. 시험 `test/movie.test.mjs`.
+> 12월 17일 (30): 위 메뉴에 **영화**(`#/story`, `pages/Story.jsx`·`Story.css`). 장편 기획 「뽀뽀와 타니: 막차의 수호견」의 줄거리·등장인물·세계관 규칙·웃음 장치·3막 8시퀀스 구조와 **스토리보드 40장면**(약 39분 30초, 15초 컷 158개). 자료는 `data/movie.js`, 장면 그림은 `public/movie/s01~s40.webp`·인물 그림 `cast_*.webp`(힉스필드, 기존 영상의 뽀뽀·타니·퇴마사 모습을 참고 그림으로 넣어 맞춤). 영상은 스토리보드 확인 뒤에 만들어요. 시험 `test/movie.test.mjs`. 파일 개수가 제한된 미리보기는 `VITE_MOVIE_SHEETS=1` 로 빌드해 모음 그림 5장(`tools/movie/make_sheets.py`)을 써요.
 >
 > 12월 17일 (29): 메인 페이지의 흘러내리는 피 효과를 모두 지웠어요(붉은 글씨·큰 글씨는 그대로, `BloodText` 의 `drips={false}`). 위 메뉴의 '테스트'는 관리자에게만 보이고, `#/test` 화면도 관리자 전용(`App.jsx` 의 `ADMIN`). 왼쪽 위 로고는 실사 부적 그림(`assets/boards/talisman.webp`) + 큰 대문자 'GHOST SUBWAY', 아래 한글은 지웠어요.
 >
