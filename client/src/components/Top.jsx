@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Logo } from './Icons.jsx';
+import TALISMAN_IMG from '../assets/boards/talisman.webp';
 import { useAuth } from '../context/AuthContext.jsx';
 import { go } from '../lib/route.js';
 
-const LINKS = [['/', '홈'], ['/games', '게임'], ['/dex', '도감'], ['/fortune', '운세'], ['/madang', '놀이 마당'], ['/arcade', '오락실'], ['/shop', '상점'], ['/ranking', '순위판'], ['/stations', '역 안내도'], ['/test', '테스트']];
+const LINKS = [['/', '홈'], ['/games', '게임'], ['/dex', '도감'], ['/fortune', '운세'], ['/madang', '놀이 마당'], ['/arcade', '오락실'], ['/shop', '상점'], ['/ranking', '순위판'], ['/stations', '역 안내도'], ['/test', '테스트', 'admin']];
 
 export default function Top({ route }) {
   const { user, isAdmin, logout } = useAuth();
@@ -23,10 +23,10 @@ export default function Top({ route }) {
   const cur = (p) => (route === p ? 'page' : undefined);
   return (
     <header className={`top${solid || route !== '/' ? ' solid' : ''}${menu ? ' open' : ''}`}>
-      <a className="brand" href="#/" aria-label="Ghost Subway 홈"><Logo /><span>Ghost Subway<small>고스트 서브웨이</small></span></a>
+      <a className="brand" href="#/" aria-label="Ghost Subway 홈"><img className="brand-tal" src={TALISMAN_IMG} alt="" draggable="false" /><span>GHOST SUBWAY</span></a>
       <nav className="nav" aria-label="주 메뉴">
         <span className="nav-links" id="nav-links">
-          {LINKS.map(([p, t]) => <a key={p} href={`#${p}`} aria-current={cur(p)}>{t}</a>)}
+          {LINKS.filter(([, , only]) => !only || isAdmin).map(([p, t]) => <a key={p} href={`#${p}`} aria-current={cur(p)}>{t}</a>)}
           {!user && <a className="nav-m" href="#/login" aria-current={cur('/login')}>로그인</a>}
           {user && <a className="nav-m" href="#/me" aria-current={cur('/me')}>내 기록</a>}
           {isAdmin && <a className="nav-m" href="#/admin" aria-current={cur('/admin')}>관리자</a>}

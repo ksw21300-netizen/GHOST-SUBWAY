@@ -27,11 +27,11 @@ import AdminDashboard from './pages/admin/AdminDashboard.jsx';
 
 // 화면 주소 목록 (#/주소). member() 는 로그인이 필요한 화면, admin() 은 관리자 전용
 const PAGES = {
-  '/': Home, '/dex': Dex, '/ar-test': ArTest, '/games': Games, '/test': TestCenter, '/stations': Stations, '/check': VideoCheck, '/fortune': FortunePage, '/lines': LinePick, '/ranking': Ranking, '/madang': Madang, '/shop': Shop, '/arcade': Arcade, '/hell': Hell,
+  '/': Home, '/dex': Dex, '/ar-test': ArTest, '/games': Games, '/stations': Stations, '/check': VideoCheck, '/fortune': FortunePage, '/lines': LinePick, '/ranking': Ranking, '/madang': Madang, '/shop': Shop, '/arcade': Arcade, '/hell': Hell,
   '/login': Login, '/signup': Signup,
 };
 const MEMBER = { '/me': MyPage };
-const ADMIN = { '/admin': AdminDashboard };
+const ADMIN = { '/admin': AdminDashboard, '/test': TestCenter }; // 테스트 화면도 관리자만
 const FULLSCREEN = { '/play': Play, '/yut': Yut, '/ladder': Ladder }; // 게임 화면은 위 메뉴 없이
 
 function Guard({ need, path, children }) {

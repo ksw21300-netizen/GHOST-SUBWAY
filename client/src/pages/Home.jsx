@@ -196,7 +196,7 @@ export default function Home() {
       <Film />
       <Modes />
       <section className="sec fortune-teaser">
-        <div className="sec-head"><h2>잡으면 열리는<br /><span className="accent">오늘의 운세</span></h2><BloodText text="미래를 보는 창" className="blood-xl" /></div>
+        <div className="sec-head"><h2>잡으면 열리는<br /><span className="accent">오늘의 운세</span></h2><BloodText text="미래를 보는 창" className="blood-xl" drips={false} /></div>
         <a className="btn btn-hot btn-big" href="#/fortune">운세 카드 모음 보기</a>
       </section>
       <section className="sec how">
