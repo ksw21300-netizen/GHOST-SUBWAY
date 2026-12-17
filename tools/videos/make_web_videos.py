@@ -7,6 +7,7 @@
   2026-12-16 에 원본 폴더의 이름을 내용에 맞게 바로잡았어요 (`귀신자료/_이름정리_기록.csv`).
   그래서 이제 번호 = 원귀 번호예요. 예전처럼 IMAGE_FROM 표로 번호를 바꿀 필요가 없어요.
 - `NNN_이름_2.mp4` (두 번째 영상), `_20초` 처럼 이름 뒤에 덧붙인 파일은 건너뛰어요.
+- 최종보스 10종(BOSS_KEEP)은 2026-12-17 에 힉스필드로 새로 만든 15초 영상이라 덮어쓰지 않아요.
 - 결과: client/public/ghosts/video/gNNN.mp4 (540×960, H.264, 약 0.5~1MB), client/src/data/ghostVideos.json
 """
 import json
@@ -19,6 +20,9 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'client', 'public', 'ghosts', 'video')
 LIST = os.path.join(ROOT, 'client', 'src', 'data', 'ghostVideos.json')
 GHOSTS = os.path.join(ROOT, 'client', 'src', 'data', 'ghosts.json')
+
+# 최종보스 10종: 15초 실사 영상(힉스필드 생성)을 그대로 두기 — 다시 돌려도 덮어쓰지 않아요
+BOSS_KEEP = {'g118', 'g103', 'g130', 'g018', 'g152', 'g077', 'g087', 'g002', 'g088', 'g042'}
 
 FFMPEG = ['ffmpeg', '-v', 'error', '-y', '-i', None, '-vf', 'scale=540:960:flags=lanczos', '-c:v', 'libx264', '-preset', 'veryfast',
           '-crf', '29', '-maxrate', '1400k', '-bufsize', '2800k', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '64k', '-ac', '2', '-movflags', '+faststart']
@@ -48,6 +52,9 @@ def main(src_root):
     os.makedirs(OUT, exist_ok=True)
     codes, problems = [], [f'번호가 겹치는 영상: {f}' for f in dup]
     for code in codes_all:
+        if code in BOSS_KEEP and os.path.exists(os.path.join(OUT, f'{code}.mp4')):
+            codes.append(code)
+            continue
         path = src.get(int(code[1:]))
         if not path:
             problems.append(f'{code}: 영상 없음')

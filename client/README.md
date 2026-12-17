@@ -1,5 +1,7 @@
 # Ghost Subway (고스트 서브웨이) · 화면 (client/)
 
+> 12월 17일 (17): 최종보스 10종(10단계) 잡기 영상을 15초 실사 공포 영상으로 새로 만들었어요(힉스필드 Seedance 2.5, 무서운 효과음 포함). `public/ghosts/video/` 의 g002·g018·g042·g077·g087·g088·g103·g118·g130·g152. `tools/videos/make_web_videos.py` 를 다시 돌려도 이 10개는 덮어쓰지 않아요(`BOSS_KEEP`).
+>
 > 12월 17일 (16): 악마의 부적(`game/tools.js` 의 `devil`, 그림 `assets/tools/devil.webp`), 쓰는 순간의 오로라(`.aurora-burst`)와 음악(`lib/sound.js` 의 `sfx.aurora`), 얼어붙은 귀신(`.spirit.frozen`).
 >
 > 12월 17일 (15): 오락실 100엽전 판, 건 엽전에 따라 커지는 잭팟 보너스·도구, 대박·초대박 잭팟, 잭팟 보상 미리보기(`game/arcade.js`, `pages/Arcade.jsx`).
