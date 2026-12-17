@@ -14,7 +14,7 @@ const TABLE = [['pouch', '보물 점수', '셋 +3 · 둘 +1'], ['dokkaebi', '도
 const muted = () => { try { return localStorage.getItem('ghost-subway-muted') === '1'; } catch { return false; } };
 const titleOf = (p) => (p.kind === 'miss' ? '꽝!' : p.kind === 'reaper' ? '앗, 저승사자!' : p.jackpot ? '대박!' : '당첨!');
 
-export default function SlotMachine({ spin, close }) {
+export default function SlotMachine({ spin, close, table = TABLE, closeLabel = '판으로 돌아가기' }) {
   const [done, setDone] = useState(null);      // { reels, prize }
   const [spinning, setSpinning] = useState(false);
   const [broken, setBroken] = useState(false); // 기계를 못 불러오면 버튼으로 결과만 보여 줘요 (게임이 막히지 않게)
@@ -53,12 +53,12 @@ export default function SlotMachine({ spin, close }) {
         {done && <span className="sr-only"> (나온 그림: {done.reels.map((k) => SLOT_SYMBOLS[k].name).join(', ')})</span>}
       </p>
       {done ? (
-        <div className="modal-actions"><button type="button" className="btn btn-hot" onClick={close}>판으로 돌아가기</button></div>
+        <div className="modal-actions"><button type="button" className="btn btn-hot" onClick={close}>{closeLabel}</button></div>
       ) : (
         <>
           {broken && <div className="modal-actions"><button type="button" className="btn btn-hot btn-big" onClick={plain}>레버 당기기</button></div>}
           <ul className="lucky-table" aria-label="상품표">
-            {TABLE.map(([k, name, text]) => (
+            {table.map(([k, name, text]) => (
               <li key={k} className={k === 'reaper' ? 'bad' : undefined}>
                 <i aria-hidden="true" style={{ backgroundImage: `url("${BASE}symbols.webp")`, backgroundPosition: `${KEYS.indexOf(k) * 20}% 0` }} />
                 <span>{name}<small>{text}</small></span>

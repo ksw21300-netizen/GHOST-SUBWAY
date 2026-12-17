@@ -16,6 +16,21 @@ import FortuneSheet from '../components/Fortune.jsx';
 import Puppy, { BREEDS, breedOf } from '../components/Puppy.jsx';
 import RankSubmit from '../components/RankSubmit.jsx';
 import { runScore } from '../lib/ranking.js';
+import MiniGame from '../components/MiniGame.jsx';
+import SlotMachine from '../components/SlotMachine.jsx';
+import { AI_MINI_WIN, gameInfo } from '../game/minigames.js';
+import { IconSlot } from '../components/Icons.jsx';
+import F_DDAKJI from '../assets/folk/ddakji_red.webp';
+import F_GONGGI from '../assets/folk/gonggi.webp';
+import F_JEGI from '../assets/folk/jegi.webp';
+import F_TUHO from '../assets/folk/tuho_pot.webp';
+import F_BISEOK from '../assets/folk/biseok.webp';
+import F_PAENGI from '../assets/folk/paengi.webp';
+import F_MUK from '../assets/minigames/paper.webp';
+
+const FOLK_IMG = { ddakji: F_DDAKJI, gonggi: F_GONGGI, jegi: F_JEGI, mukjjippa: F_MUK, tuho: F_TUHO, biseok: F_BISEOK, paengi: F_PAENGI };
+// 사다리 판 슬롯 상품표 (그림 이름, 상품, 설명)
+const LADDER_TABLE = [['pouch', '복주머니', '셋 6칸 · 둘 3칸 앞으로'], ['dokkaebi', '도깨비', '셋 구슬+3칸 · 둘 승천 구슬'], ['talisman', '부적', '셋 2칸+한 번 더 · 둘 한 번 더'], ['ticket', '승차권', '셋 4칸 · 둘 1칸 앞으로'], ['reaper', '저승사자', '둘 3칸 · 셋 6칸 뒤로']];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const center = (n) => { if (n <= 0) return { x: -5, y: 95 }; const c = L.cell(n); return { x: c.col * 10 + 5, y: c.row * 10 + 5 }; };
@@ -56,6 +71,9 @@ export default function Ladder() {
   const [busy, setBusy] = useState(!!saved?.haunt); // 원귀 포획 중에 나갔으면 그 창부터 다시
   const [haunt, setHaunt] = useState(saved?.haunt ?? null); const [hunt, setHunt] = useState(null);
   const [fortune, setFortune] = useState(null); // 포획하면 보여 줄 오늘의 운세 (원귀 코드)
+  const [mini, setMini] = useState(null);   // 놀이 칸 { key, sq }
+  const [slot, setSlot] = useState(null);   // 행운 슬롯 칸 { sq }
+  const slotRes = useRef(null);
   const gRef = useRef(g); gRef.current = g;
   const [bubble, setBubble] = useState(null); // AI 강아지 말풍선 { id, text }
   const bubbleT = useRef(0);
@@ -79,20 +97,65 @@ export default function Ladder() {
     setShown((s) => s.map((v, i) => (i === pi ? ev.to : v)));
   }
 
+  // 놀이·슬롯으로 칸을 옮긴 뒤: 그 자리에 원귀가 있으면 포획 (사람은 AR, AI는 확률)
+  async function afterShift(pi, rr, isHuman) {
+    if (rr.ev) await moveVisual(pi, rr.ev);
+    let ng = rr.game;
+    if (rr.ev?.ghost && !rr.ev.win) {
+      if (isHuman) { setG(ng); buzz('appear'); sfx.apparition(); setHaunt({ code: rr.ev.ghost, sq: rr.ev.to }); return { ng, wait: true }; }
+      const ok = Math.random() < aiCatchChance[GHOST_BY_CODE[rr.ev.ghost].rarity];
+      const r2 = L.resolveGhost(ng, ok); ng = r2.game; if (r2.ev) await moveVisual(pi, { path: [], ...r2.ev });
+    }
+    return { ng, wait: false };
+  }
+
   async function turnFor(pi) {
     const cur = gRef.current; const r = L.roll(cur);
     setDice([r.ev.roll, r.ev.roll]); setSpinKey((k) => k + 1); setDiceOn(true); sfx.dice(); buzz('dice');
     await sleep(1150); setDiceOn(false);
     await moveVisual(pi, r.ev);
-    let ng = r.game;
+    let ng = r.game; const me = human(cur, pi);
     if (r.ev.ghost && !r.ev.win) {
-      if (human(cur, pi)) { setG(ng); buzz('appear'); sfx.apparition(); setHaunt({ code: r.ev.ghost, sq: r.ev.to }); return 'wait'; }
+      if (me) { setG(ng); buzz('appear'); sfx.apparition(); setHaunt({ code: r.ev.ghost, sq: r.ev.to }); return 'wait'; }
       const ok = Math.random() < aiCatchChance[GHOST_BY_CODE[r.ev.ghost].rarity];
       const rr = L.resolveGhost(ng, ok); ng = rr.game; if (rr.ev) await moveVisual(pi, { path: [], ...rr.ev });
       talk(cur.players[pi], ok ? 'rivalCatch' : 'rivalMiss');
-    } else if (!human(cur, pi)) talk(cur.players[pi], r.ev.ladder ? 'ladder' : r.ev.serpent ? 'serpent' : '');
+    } else if (r.ev.mini && !r.ev.win) {
+      // 놀이 칸: 사람은 직접 한 판, AI는 확률로 겨뤄요
+      if (me) { setG(ng); buzz('near'); sfx.good(); setMini({ key: r.ev.mini, sq: r.ev.to }); return 'wait'; }
+      await sleep(500);
+      const win = Math.random() < (AI_MINI_WIN[r.ev.mini] ?? 0.4);
+      const res = await afterShift(pi, L.resolveMini(ng, win), false); ng = res.ng;
+      talk(cur.players[pi], win ? 'rivalCatch' : 'rivalMiss');
+    } else if (r.ev.slot && !r.ev.win) {
+      // 행운 슬롯: 사람은 슬롯머신, AI는 바로 결과만
+      if (me) { setG(ng); buzz('near'); slotRes.current = null; setSlot({ sq: r.ev.to }); return 'wait'; }
+      await sleep(500);
+      const sr = L.spinSlot(ng); sfx[sr.prize.kind === 'reaper' ? 'bad' : sr.prize.kind === 'miss' ? 'miss' : 'good']();
+      const res = await afterShift(pi, sr, false); ng = res.ng;
+      if (sr.again && !ng.winner) { setG(ng); await sleep(600); return turnFor(pi); }
+    } else if (!me) talk(cur.players[pi], r.ev.ladder ? 'ladder' : r.ev.serpent ? 'serpent' : '');
     setG(L.nextTurn(ng));
     return 'next';
+  }
+
+  // 사람의 놀이 칸 결과
+  async function afterMini(win, skip = false) {
+    setMini(null);
+    const pi = gRef.current.turn;
+    const res = await afterShift(pi, L.resolveMini(gRef.current, win, skip), true);
+    if (res.wait) return;
+    setG(L.nextTurn(res.ng)); setBusy(false);
+  }
+  // 사람의 슬롯 결과 (슬롯머신이 멈춘 뒤 '돌아가기'를 누르면 말이 움직여요)
+  async function afterSlot() {
+    const sr = slotRes.current; setSlot(null); slotRes.current = null;
+    const pi = gRef.current.turn;
+    if (!sr) { setG(L.nextTurn(gRef.current)); setBusy(false); return; }
+    const res = await afterShift(pi, sr, true);
+    if (res.wait) return;
+    if (sr.again && !res.ng.winner) { setG(res.ng); setBusy(false); return; } // 한 번 더: 차례 그대로
+    setG(L.nextTurn(res.ng)); setBusy(false);
   }
 
   async function myRoll() { if (busy || !g || !human(g) || g.winner) return; sfx.unlock(); setBusy(true); const s = await turnFor(g.turn); if (s !== 'wait') setBusy(false); }
@@ -107,7 +170,7 @@ export default function Ladder() {
   }
 
   useEffect(() => {
-    if (!g || g.winner || human(g) || haunt || fortune) return;
+    if (!g || g.winner || human(g) || haunt || fortune || mini || slot) return;
     let alive = true;
     (async () => { setBusy(true); await sleep(700); if (alive) { await turnFor(gRef.current.turn); setBusy(false); } })();
     return () => { alive = false; };
@@ -120,7 +183,7 @@ export default function Ladder() {
         <GameTop title="이무기 사다리" />
         <div className="picker">
           <h1>몇 명과 겨룰까요?</h1>
-          <p>주사위를 굴려 100칸 꼭대기로 승천하면 이겨요. 승천 사다리를 밟으면 쭉 오르고, 이무기 머리를 밟으면 꼬리까지 미끄러져요. 원귀 칸에서 원귀를 잡으면 3칸 더 앞으로.</p>
+          <p>주사위를 굴려 100칸 꼭대기로 승천하면 이겨요. 승천 사다리를 밟으면 쭉 오르고, 이무기 머리를 밟으면 꼬리까지 미끄러져요. 원귀 칸에서 원귀를 잡으면 3칸 더 앞으로. 놀이 칸 7곳에서는 도깨비와 전통 놀이 한 판(이기면 3칸 앞, 지면 2칸 뒤), 행운 슬롯 칸 4곳에서는 슬롯머신을 돌려요.</p>
           <div className="picker-grid">
             {[['careful'], ['aggressive', 'rush'], ['aggressive', 'careful', 'rush']].map((ais) => (
               <button key={ais.length} type="button" className="persona" style={{ '--pc': PERSONAS[ais[0]].color }} onClick={() => start(ais)}>
@@ -151,7 +214,9 @@ export default function Ladder() {
           {Array.from({ length: 100 }, (_, k) => {
             const n = 100 - k; const c = L.cell(n); const gc = g.ghosts[n];
             return (
-              <div key={n} className={`lcell${(c.row + c.col) % 2 ? ' alt' : ''}${L.LADDERS[n] ? ' up' : ''}${L.SERPENTS[n] ? ' down' : ''}${L.ORB_SQ.includes(n) ? ' orb' : ''}`} style={{ gridRow: c.row + 1, gridColumn: c.col + 1 }} title={L.ORB_SQ.includes(n) ? '승천 구슬: 다음 이무기 한 번을 막아 줘요' : undefined}>
+              <div key={n} className={`lcell${(c.row + c.col) % 2 ? ' alt' : ''}${L.LADDERS[n] ? ' up' : ''}${L.SERPENTS[n] ? ' down' : ''}${L.ORB_SQ.includes(n) ? ' orb' : ''}${L.FOLK_SQ[n] ? ' folk' : ''}${L.SLOT_SQ.includes(n) ? ' slot' : ''}`} style={{ gridRow: c.row + 1, gridColumn: c.col + 1 }} title={L.ORB_SQ.includes(n) ? '승천 구슬: 다음 이무기 한 번을 막아 줘요' : L.FOLK_SQ[n] ? `놀이 칸: ${gameInfo(L.FOLK_SQ[n]).name} (이기면 3칸 앞, 지면 2칸 뒤)` : L.SLOT_SQ.includes(n) ? '행운 슬롯 칸' : undefined}>
+                {L.FOLK_SQ[n] && <><img src={FOLK_IMG[L.FOLK_SQ[n]]} alt={`${gameInfo(L.FOLK_SQ[n]).name} 놀이 칸`} className="lfolk" /><small className="lsq-l">{gameInfo(L.FOLK_SQ[n]).name}</small></>}
+                {L.SLOT_SQ.includes(n) && <><i className="lslot" aria-label="행운 슬롯 칸"><IconSlot size={30} /></i><small className="lsq-l">슬롯</small></>}
                 {L.ORB_SQ.includes(n) && <i className="orb-gem" aria-label="승천 구슬 칸" />}
                 {gc && <img src={ghostImg(gc, true)} alt={`${GHOST_BY_CODE[gc].name} 칸${g.stations?.[n] ? ` (${g.stations[n]}역)` : ''}`} title={g.stations?.[n] ? `${g.stations[n]}역 · ${GHOST_BY_CODE[gc].name}` : GHOST_BY_CODE[gc].name} className={`r-${GHOST_BY_CODE[gc].rarity}`} />}
                 <span>{n}</span>
@@ -177,6 +242,19 @@ export default function Ladder() {
       {haunt && !hunt && <HauntSheet code={haunt.code} place={g.stations?.[haunt.sq] ? `사다리 ${haunt.sq}칸 · ${g.stations[haunt.sq]}역` : `사다리 ${haunt.sq}칸`} onHunt={() => setHunt(makeEncounter(haunt.code, 0, { ...newGame(), talismans: 12 }))} onSkip={() => afterHaunt(false)} />}
       {hunt && <ArHunt encounter={hunt} onDone={(r) => afterHaunt(r.hits >= hunt.hits)} />}
       {fortune && <FortuneSheet code={fortune} onClose={() => setFortune(null)} />}
+      {mini && (
+        <div className="sheet-back fixed"><div className="sheet sheet-mini" role="dialog" aria-modal="true">
+          <MiniGame game={mini.key} place={`사다리 ${mini.sq}칸`} prize={{ win: `${L.MINI_WIN_STEPS}칸 앞으로`, lose: `${L.MINI_LOSE_STEPS}칸 뒤로` }}
+            onDone={(win) => { talk(g.players.find((p) => p.ai), win ? 'myCatch' : 'myMiss'); afterMini(win); }} onSkip={() => afterMini(false, true)} />
+        </div></div>
+      )}
+      {slot && (
+        <div className="sheet-back fixed"><div className="sheet sheet-slot" role="dialog" aria-modal="true" aria-label="행운 슬롯">
+          <SlotMachine table={LADDER_TABLE} closeLabel="사다리로 돌아가기"
+            spin={() => { const r = L.spinSlot(gRef.current); slotRes.current = r; return { reels: r.reels, prize: r.prize }; }}
+            close={afterSlot} />
+        </div></div>
+      )}
       {g.winner && <Review title={g.winner === 'me' ? '승천! 100칸에 가장 먼저 올랐어요' : `${g.players.find((p) => p.id === g.winner).name}의 승천`} players={g.players} lines={summarize(g.log, g.players)} onAgain={() => start(cfg)}><RankSubmit game="ladder" run={runScore({ game: 'ladder', caught: g.players[0].ghosts, win: g.winner === g.players[0].id })} /></Review>}
     </div>
   );

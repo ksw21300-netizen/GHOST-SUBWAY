@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../lib/store.js';
-import { CARD_COUNT, dayLabel, kstDay } from '../lib/fortune.js';
+import { dayLabel, kstDay } from '../lib/fortune.js';
 import { FortuneCard } from '../components/Fortune.jsx';
 import Modal from '../components/Modal.jsx';
 import CARDS from '../data/fortunes.json';
@@ -23,9 +23,7 @@ export default function FortunePage() {
       <div className="dex-head">
         <div style={{ display: 'grid', gap: 12 }}>
           <h1>오늘의 운세</h1>
-          <p className="ft-lead">마블·윷놀이·사다리에서 원귀를 잡아야 그 원귀의 운세 카드가 열려요. 원귀 {CARD_COUNT}종마다 모두 다른 카드이고, 좋은 날과 조심할 날이 섞여 나와요. 별점과 원귀의 경고, 행운의 색·숫자·방향·역은 날마다 바뀌어요.</p>
         </div>
-        <div className="st-stat"><b>{opened}</b><span>/ {CARD_COUNT}장 운세 카드를 모았어요</span></div>
       </div>
 
       <h2 className="ft-h2">{dayLabel(today)}에 받은 운세 {list.length ? `${list.length}장` : ''}</h2>

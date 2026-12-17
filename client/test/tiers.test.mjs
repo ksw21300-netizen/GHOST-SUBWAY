@@ -100,3 +100,29 @@ test('순위판 점수: 마블은 모은 퇴마 점수, 윷·사다리는 단계
   assert.equal(y.score, TIERS[tierOf('g043')].points + TIERS[10].points + 50); assert.equal(y.finals, 1);
   assert.equal(runScore({ game: 'ladder', caught: [], win: false }).score, 0);
 });
+
+test('이무기 사다리: 놀이 칸 7곳·행운 슬롯 4곳, 다른 칸과 겹치지 않고 결과대로 움직여요', async () => {
+  const L = await import('../src/game/ladder.js');
+  const used = new Set([...Object.keys(L.LADDERS), ...Object.values(L.LADDERS), ...Object.keys(L.SERPENTS), ...Object.values(L.SERPENTS), ...L.GHOST_SQ, ...L.ORB_SQ].map(Number));
+  assert.equal(Object.keys(L.FOLK_SQ).length, 7); assert.equal(new Set(Object.values(L.FOLK_SQ)).size, 7);
+  assert.equal(L.SLOT_SQ.length, 4);
+  for (const sq of [...Object.keys(L.FOLK_SQ).map(Number), ...L.SLOT_SQ]) assert.equal(used.has(sq), false, `${sq}칸이 겹쳐요`);
+  const at = (pos) => { const g = L.newLadder({ rng: seq(0.3) }); return { ...g, players: g.players.map((p, i) => (i ? p : { ...p, pos })) }; };
+  // 12칸에서 3 → 15칸 딱지치기 놀이 칸
+  const r = L.roll(at(12), undefined, 3); assert.equal(r.ev.mini, 'ddakji'); assert.equal(r.game.players[0].pos, 15);
+  const win = L.resolveMini(r.game, true); assert.equal(win.game.players[0].pos, 15 + L.MINI_WIN_STEPS);
+  const lose = L.resolveMini(r.game, false); assert.deepEqual(lose.ev.path, [14, 13]); assert.deepEqual(lose.ev.ladder, [13, 46], '뒤로 밀려도 사다리 칸이면 올라가요');
+  assert.equal(L.resolveMini(r.game, false, true).game.players[0].pos, 15);
+  // 16칸에서 3 → 19칸 행운 슬롯
+  const s = L.roll(at(16), undefined, 3); assert.equal(s.ev.slot, true);
+  // 슬롯: 복주머니 셋이면 6칸 앞으로 (릴 확률은 엔진과 같아요), 저승사자 둘이면 뒤로
+  let found = { up: false, down: false, again: false };
+  for (let k = 1; k < 4000 && !(found.up && found.down && found.again); k += 1) {
+    let x = k; const rng = () => { x = (x * 16807) % 2147483647; return x / 2147483647; };
+    const o = L.spinSlot(s.game, rng);
+    if (o.prize.kind === 'pouch') { found.up = true; assert.ok(o.game.players[0].pos > 19 || o.ev.ladder || o.ev.serpent); }
+    if (o.prize.kind === 'reaper') { found.down = true; assert.ok(o.ev.from > o.ev.path.at(-1)); }
+    if (o.prize.kind === 'talisman') { found.again = true; assert.equal(o.again, true); }
+  }
+  assert.ok(found.up && found.down && found.again);
+});

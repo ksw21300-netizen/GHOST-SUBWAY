@@ -399,6 +399,8 @@ export const SLOT_SYMBOLS = {
 };
 const SLOT_KEYS = Object.keys(SLOT_SYMBOLS);
 const SLOT_TOTAL = SLOT_KEYS.reduce((a, k) => a + SLOT_SYMBOLS[k].weight, 0);
+/** 슬롯 릴 세 개 (다른 판의 슬롯도 같은 확률로 돌려요) */
+export const rollReels = (rng = Math.random) => [reel(rng), reel(rng), reel(rng)];
 function reel(rng) {
   let x = rng() * SLOT_TOTAL;
   for (const k of SLOT_KEYS) { x -= SLOT_SYMBOLS[k].weight; if (x < 0) return k; }

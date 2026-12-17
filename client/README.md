@@ -1,5 +1,7 @@
 # Ghost Subway (고스트 서브웨이) · 화면 (client/)
 
+> 12월 17일 (28): **이무기 사다리에 놀이 칸 7곳·행운 슬롯 칸 4곳**(`game/ladder.js` 의 `FOLK_SQ`·`SLOT_SQ`·`LADDER_SLOT_PRIZES`·`shift`·`resolveMini`·`spinSlot`, `engine.rollReels`). 놀이는 이기면 3칸 앞·지면 2칸 뒤, 슬롯은 복주머니·승차권 앞으로, 도깨비 승천 구슬, 부적 한 번 더, 저승사자 뒤로. AI도 확률로 겨뤄요. 슬롯머신은 `SlotMachine` 의 `table`·`closeLabel` 로 사다리용 상품표를 보여 줘요. 오늘의 운세 화면 위쪽 설명 글과 '모았어요' 칸은 지웠어요.
+>
 > 12월 17일 (27): 메인 페이지 글씨를 핏빛으로(`pages/HomeBlood.css`, `<main className="home-blood">`): 모든 글씨 붉은색, 제목은 피 그러데이션에 아래로 피가 흘러내리는 애니메이션(`::after`, 움직임 줄이기 설정이면 멈춤), 글씨는 전보다 크게. 예고편 아래 '175종 원귀 · 보드게임 3종' 글씨는 지웠어요.
 >
 > 12월 17일 (26): **신비의 물약** 2가지(`game/tools.js` 의 `POTIONS`: 작은 병 🪙300 기력 +25, 큰 병 🪙800 기력 +50). 상점 맨 위에 진열(`pages/Shop.jsx`), 보스 결투의 도구 줄 맨 앞에서 눌러 마셔요(`components/ToolKit.jsx` 의 `potions`, `components/BossDuel.jsx` 의 `drinkPotion`, `game/duel.js` 의 `drink`). 도구 3개 칸과 따로이고, 기력이 가득하면 눌리지 않아요. 그림 `assets/tools/potion_s.webp`·`potion_l.webp`(힉스필드).
