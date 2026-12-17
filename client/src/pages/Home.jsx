@@ -118,13 +118,6 @@ const Film = () => (
     desc="원귀가 깨어나면 휴대폰이 떨리고, 부적을 던지는 순간 결계가 터져요. 비 내리는 한옥 골목과 깊은 숲에서 퇴마사가 부적과 칼로 다섯 요괴를 차례로 물리쳐요." />
 );
 
-// 퇴마단 영상관 바로 아래: 블랙탄 포메 타니의 15초 혈투
-const TaniFilm = () => (
-  <FilmSection id="tani-h" file="tani_vs_monster" className="tani" label="타니 대 괴물 혈투 영상" meta="15초 · 퇴마단 타니 대 괴물 혈투"
-    title={<>타니 대<br /><span className="accent">괴물 혈투</span></>}
-    desc="안개 낀 돌다리 아래, 퇴마단의 블랙탄 포메라니안 타니가 홀로 괴물들과 맞서요. 번개 눈을 번뜩이며 몸을 날리는 15초의 혈투!" />
-);
-
 const MODES = [
   { href: '#/lines', tag: '대표 게임', t: '노선별 귀신 마블', d: '노선표에서 노선을 골라 그 노선의 역 52칸 판을 돌며 AI 퇴마사와 원귀(보물)를 먼저 모으는 대결이에요. 원귀가 모자란 칸은 꽝, 행운 슬롯에서는 슬롯머신을 돌려요. 역에 내리면 진동과 함께 원귀가 깨어나고, AR 카메라로 부적을 던져 잡아요. 저승사자가 뒤를 쫓고, 전 노선 순환판에서는 환승 지름길로 판을 가로질러요.', code: '강림차사', c: 'var(--magenta)' },
   { href: '#/yut', tag: '전통 보드게임', t: '윷놀이 귀신판', d: '윷가락 네 개를 던져 말 네 개를 먼저 들여보내면 이겨요. 구미호·아랑·처녀귀신 같은 여자 귀신이 붙은 자리에 서면 포획전이 벌어지고, 성격이 다른 AI 퇴마사가 상대로 나와요.', code: '구미호', c: 'var(--gold)' },
@@ -198,7 +191,6 @@ export default function Home() {
     <main>
       <Hero onTrailer={() => setTrailer(true)} />
       <HomeTheater />
-      <TaniFilm />
       <Cast onOpen={setOpen} />
       <Film />
       <Modes />

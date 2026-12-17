@@ -618,6 +618,3 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 
 .fortune-teaser { display: grid; justify-items: start; gap: 4px; }
 .fortune-teaser .sec-head { margin-bottom: 14px; }
-/* 타니 대 괴물 혈투: 번개 눈 같은 푸른 테두리 */
-.film.tani .film-frame { box-shadow: 0 0 0 2px rgba(110,200,255,.65), 0 0 40px rgba(80,170,255,.35), 0 40px 100px rgba(0,0,0,.7); }
-.film.tani .sec-head p { color: #f3ecff; text-shadow: 0 2px 6px #000, 0 0 14px rgba(0,0,0,.85); }
