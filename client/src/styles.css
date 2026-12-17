@@ -255,14 +255,14 @@ html.quake .ar, html.quake .play:not(:has(.ar)), html.quake .hero-inner { animat
 .hud .sp { flex: 1; }
 .hud .tool { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--ink); color: var(--paper); font-size: .88rem; display: inline-flex; align-items: center; gap: 6px; }
 .stage { position: relative; overflow: hidden; perspective: 1100px; perspective-origin: 50% 40%; touch-action: none; }
-.board { position: absolute; left: 0; top: 0; width: 1300px; height: 1300px; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.3,.7,.3,1), transform-origin .45s cubic-bezier(.3,.7,.3,1); }
-.board-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 150px repeat(12, minmax(0, 1fr)) 150px; grid-template-rows: 150px repeat(12, minmax(0, 1fr)) 150px; gap: 4px; padding: 0; background: linear-gradient(135deg, #5b1fd6, #3a0f9c 50%, #6a23ff); border-radius: 18px; box-shadow: 0 0 0 6px #ff2e88, 0 0 0 10px #12061f, 0 0 80px 10px rgba(255,46,136,.45), 0 60px 120px rgba(0,0,0,.8); }
-.board-center { grid-row: 2 / 14; grid-column: 2 / 14; position: relative; margin: 10px; border-radius: 14px; overflow: hidden; background: radial-gradient(60% 60% at 50% 50%, #7a2bff, #3a0f9c 60%, #22075e); display: grid; place-items: center; }
+.board { position: absolute; left: 0; top: 0; width: 1500px; height: 1500px; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.3,.7,.3,1), transform-origin .45s cubic-bezier(.3,.7,.3,1); }
+.board-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 150px repeat(14, minmax(0, 1fr)) 150px; grid-template-rows: 150px repeat(14, minmax(0, 1fr)) 150px; gap: 4px; padding: 0; background: linear-gradient(135deg, #5b1fd6, #3a0f9c 50%, #6a23ff); border-radius: 18px; box-shadow: 0 0 0 6px #ff2e88, 0 0 0 10px #12061f, 0 0 80px 10px rgba(255,46,136,.45), 0 60px 120px rgba(0,0,0,.8); }
+.board-center { grid-row: 2 / 16; grid-column: 2 / 16; position: relative; margin: 10px; border-radius: 14px; overflow: hidden; background: radial-gradient(60% 60% at 50% 50%, #7a2bff, #3a0f9c 60%, #22075e); display: grid; place-items: center; }
 .board-center .seal-bg { position: absolute; width: 90%; opacity: .25; animation: rot 60s linear infinite; }
 @keyframes rot { to { transform: rotate(360deg); } }
 .board-center .logo { position: relative; text-align: center; font-family: var(--serif); font-size: 92px; line-height: .95; color: #fff; text-shadow: -3px 0 0 var(--magenta), 3px 0 0 var(--cyan), 0 0 50px rgba(255,46,136,.8); }
 .board-center .logo small { display: block; margin-top: 14px; font-size: 26px; color: var(--gold); letter-spacing: .3em; text-shadow: 0 0 20px rgba(255,204,0,.8); }
-.ring2, .chords { position: absolute; inset: 0; width: 1300px; height: 1300px; pointer-events: none; overflow: visible; }
+.ring2, .chords { position: absolute; inset: 0; width: 1500px; height: 1500px; pointer-events: none; overflow: visible; }
 .flow-cw { animation: flow 1.6s linear infinite; }
 .flow-ccw { animation: flow 1.6s linear infinite reverse; }
 @keyframes flow { to { stroke-dashoffset: -40; } }

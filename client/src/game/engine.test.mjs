@@ -5,14 +5,16 @@ import * as E from './engine.js';
 import { FINAL_BOSSES } from './tiers.js';
 const seq = (...xs) => { let i = 0; return () => xs[i++ % xs.length]; };
 
-test('보드 52칸, 역 43개', () => {
-  assert.equal(N, 52);
+test('보드 60칸, 역 43개, 놀이 역 7칸', () => {
+  assert.equal(N, 60);
+  assert.deepEqual(TILES.filter((t) => t.folk).map((t) => t.game), ['ddakji', 'gonggi', 'jegi', 'mukjjippa', 'tuho', 'biseok', 'paengi']);
+  assert.deepEqual([0, 15, 30, 45].map((i) => TILES[i].type), ['start', 'hell', 'shrine', 'lasttrain']);
   assert.equal(TILES.filter((t) => t.station).length, 43);
   assert.equal(TILES[HELL].type, 'hell');
   // 떠돌이 = 역에 살지 않는 원귀 (최종 보스는 떠돌지 않아요)
   assert.equal(WANDERERS.length, Object.keys(GHOST_BY_CODE).length - new Set([...TILES.filter((t) => t.ghost).map((t) => t.ghost), ...FINAL_BOSSES]).size);
   const seen = new Set(TILES.map((_, i) => { const p = gridPos(i); return p.r + ',' + p.c; }));
-  assert.equal(seen.size, 52);
+  assert.equal(seen.size, 60);
 });
 test('주사위 이동과 귀신 출몰', () => {
   const s = E.newGame();
@@ -36,9 +38,9 @@ test('함정: 부적으로 풀기 / 한 턴 쉬기', () => {
   assert.equal(c.state.pos, 4);
 });
 test('지옥행과 탈출', () => {
-  let s = { ...E.newGame(), pos: 28 };
-  const r = E.takeTurn(s, seq(0.9), [1, 2]);       // 31 → 지옥행
-  assert.equal(TILES[31].type, 'hellgo');
+  let s = { ...E.newGame(), pos: 33 };
+  const r = E.takeTurn(s, seq(0.9), [1, 2]);       // 36 → 지옥행
+  assert.equal(TILES[36].type, 'hellgo');
   assert.equal(r.state.pos, HELL);
   assert.equal(r.state.hell, 3);
   const r2 = E.takeTurn(r.state, seq(0.9), [1, 2]);
@@ -49,17 +51,17 @@ test('지옥행과 탈출', () => {
   assert.equal(out.talismans, 2);
 });
 test('본부 통과 보너스', () => {
-  const s = { ...E.newGame(), pos: 50 };
-  const r = E.takeTurn(s, seq(0.9), [1, 2]);       // 50 → 1
+  const s = { ...E.newGame(), pos: 58 };
+  const r = E.takeTurn(s, seq(0.9), [1, 2]);       // 58 → 1
   assert.equal(r.state.pos, 1);
   assert.equal(r.state.laps, 1);
   assert.equal(r.state.tickets, 10 - 1 + 2);
 });
 test('역주행은 세 칸 뒤 칸의 효과를 받음', () => {
-  const s = { ...E.newGame(), pos: 14 };
-  const r = E.takeTurn(s, seq(0.9), [1, 2]);       // 17 back → 14
-  assert.equal(TILES[17].type, 'back');
-  assert.equal(r.state.pos, 14);
+  const s = { ...E.newGame(), pos: 16 };
+  const r = E.takeTurn(s, seq(0.9), [1, 2]);       // 19 back → 16
+  assert.equal(TILES[19].type, 'back');
+  assert.equal(r.state.pos, 16);
   assert.ok(r.state.encounter);
 });
 test('포획 성공과 실패', () => {
@@ -94,17 +96,17 @@ test('내선(반시계)으로 이동하고 본부를 지나면 보너스', () =>
   s = E.setDirection(s, -1);
   assert.equal(s.dir, -1);
   assert.equal(s.tickets, 10);
-  const r = E.takeTurn(s, seq(0.9), [2, 2]); // 3 → 51
-  assert.equal(r.state.pos, 51);
+  const r = E.takeTurn(s, seq(0.9), [2, 2]); // 3 → 59
+  assert.equal(r.state.pos, 59);
   assert.equal(r.state.laps, 1);
   const paid = E.setDirection({ ...E.newGame(), pos: 4 }, -1); // 선로 함정 칸: 환승역 아님 → 승차권 1장
   assert.equal(paid.tickets, 9);
   assert.throws(() => E.setDirection({ ...E.newGame(), pos: 4, tickets: 1 }, -1));
 });
 test('역주행은 진행 방향의 반대로 세 칸', () => {
-  const s = { ...E.newGame(), pos: 20, dir: -1, reaper: 45 };
-  const r = E.takeTurn(s, seq(0.9), [1, 2]); // 20 → 17(역주행) → 20
-  assert.equal(r.state.pos, 20);
+  const s = { ...E.newGame(), pos: 22, dir: -1, reaper: 52 };
+  const r = E.takeTurn(s, seq(0.9), [1, 2]); // 22 → 19(역주행) → 22
+  assert.equal(r.state.pos, 22);
 });
 test('저승사자: 거리, 추격, 물리치기, 붙잡힘', () => {
   const s = { ...E.newGame(), pos: 10, reaper: 5 };
@@ -115,7 +117,7 @@ test('저승사자: 거리, 추격, 물리치기, 붙잡힘', () => {
   const rep = E.moveReaper(s, seq(0.9));                     // 7칸 ≥ 5 → 따라잡음, 부적 5장 → 물리침
   assert.ok(rep.repelled);
   assert.equal(rep.state.talismans, 3);
-  assert.equal(rep.state.reaper, (10 + 26) % 52);
+  assert.equal(rep.state.reaper, (10 + N / 2) % N);
   const caught = E.moveReaper({ ...s, talismans: 1 }, seq(0.9));
   assert.ok(caught.caught);
   assert.equal(caught.state.pos, HELL);
@@ -129,7 +131,7 @@ test('환승 지름길', () => {
   assert.equal(SHORTCUTS.length, 4);
   SHORTCUTS.forEach((c) => { assert.ok(c.a > 0 && c.b > 0); assert.equal(shortcutAt(c.a).to, c.b); });
   const at = SHORTCUTS[0].a;
-  const s = { ...E.newGame(), pos: at, reaper: (at + 26) % 52 };
+  const s = { ...E.newGame(), pos: at, reaper: (at + N / 2) % N };
   assert.ok(E.canShortcut(s));
   assert.equal(E.canShortcut({ ...s, pos: START }), null);
   const tunnel = E.rideShortcut(s, seq(0.1));                 // 0.1 < 0.35 → 터널 원귀

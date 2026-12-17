@@ -119,7 +119,7 @@ const Film = () => (
 );
 
 const MODES = [
-  { href: '#/lines', tag: '대표 게임', t: '노선별 귀신 마블', d: '노선표에서 노선을 골라 그 노선의 역 52칸 판을 돌며 AI 퇴마사와 원귀(보물)를 먼저 모으는 대결이에요. 원귀가 모자란 칸은 꽝, 행운 슬롯에서는 슬롯머신을 돌려요. 역에 내리면 진동과 함께 원귀가 깨어나고, AR 카메라로 부적을 던져 잡아요. 저승사자가 뒤를 쫓고, 전 노선 순환판에서는 환승 지름길로 판을 가로질러요.', code: '강림차사', c: 'var(--magenta)' },
+  { href: '#/lines', tag: '대표 게임', t: '노선별 귀신 마블', d: '노선표에서 노선을 골라 그 노선의 역 60칸 판을 돌며 AI 퇴마사와 원귀(보물)를 먼저 모으는 대결이에요. 원귀가 모자란 칸은 꽝, 행운 슬롯에서는 슬롯머신을 돌리고, 놀이 역 7칸에서는 딱지치기·공기놀이 같은 전통 놀이로 도깨비와 겨뤄요. 역에 내리면 진동과 함께 원귀가 깨어나고, AR 카메라로 부적을 던져 잡아요. 저승사자가 뒤를 쫓고, 전 노선 순환판에서는 환승 지름길로 판을 가로질러요.', code: '강림차사', c: 'var(--magenta)' },
   { href: '#/yut', tag: '전통 보드게임', t: '윷놀이 귀신판', d: '윷가락 네 개를 던져 말 네 개를 먼저 들여보내면 이겨요. 구미호·아랑·처녀귀신 같은 여자 귀신이 붙은 자리에 서면 포획전이 벌어지고, 성격이 다른 AI 퇴마사가 상대로 나와요.', code: '구미호', c: 'var(--gold)' },
   { href: '#/ladder', tag: '파티 게임', t: '이무기 사다리', d: '100칸 판에서 승천 사다리를 타고 오르고, 이무기에게 물리면 미끄러져요. AI 퇴마사 1~3명과 겨루며, 원귀 칸에서는 잡을수록 앞으로 더 갈 수 있어요.', code: '교룡', c: 'var(--cyan)' },
   { href: '#/ar-test', tag: '바로 체험', t: 'AR 포획 시험장', d: '판 없이 카메라·진동·부적 던지기만 바로 해 봐요. 휴대폰에서 https 주소로 열면 진짜 카메라가 켜져요.', code: '홍콩할매귀신', c: 'var(--jade)' },
@@ -157,7 +157,7 @@ function AiSec() {
 }
 
 const STEPS = [
-  { c: 'var(--magenta)', t: '게임 시작', d: '버튼을 누르면 서울 지하철 노선표가 나와요. 노선을 고르면 그 노선의 역으로 52칸 판이 펼쳐져요. 승차권 10장, 부적 5장을 들고 서브웨이 본부에서 출발해요.', i: <IconDice size={54} /> },
+  { c: 'var(--magenta)', t: '게임 시작', d: '버튼을 누르면 서울 지하철 노선표가 나와요. 노선을 고르면 그 노선의 역으로 60칸 판이 펼쳐져요. 승차권 10장, 부적 5장을 들고 서브웨이 본부에서 출발해요.', i: <IconDice size={54} /> },
   { c: 'var(--cyan)', t: '주사위 두 개', d: '나온 눈의 합만큼 역을 지나요. 같은 눈이 나오면 한 번 더. 함정, 역주행, 지옥행, 도우미 칸을 조심하세요.', i: <IconDice size={54} /> },
   { c: 'var(--gold)', t: '진동이 울리면', d: '역에 내리면 원귀가 깨어나요. 휴대폰이 두근두근 떨리면 카메라를 들고 주변을 둘러보세요.', i: <IconVibe size={54} /> },
   { c: 'var(--fire)', t: '부적을 던져라', d: '화면 아래 부적을 귀신 쪽으로 휙 밀어 던지세요. 맞히면 결계가 쳐지고, 결계가 닫히면 포획!', i: <svg viewBox="0 0 72 112" width="40" height="54" aria-hidden="true"><rect x="6" y="6" width="60" height="100" rx="3" fill="none" stroke="currentColor" strokeWidth="5" /><path d="M20 24 H52 M36 16 V100 M22 60 H50" stroke="currentColor" strokeWidth="5" /></svg> },
@@ -204,7 +204,7 @@ export default function Home() {
       </section>
       <AiSec />
       <section className="sec preview">
-        <div className="sec-head"><h2>전 노선<br /><span className="accent">52칸</span> 순환판</h2><p>서울역에서 시작해 17개 노선이 모두 지나는 역 43개와 특수 칸 9개를 한 바퀴. 전설 원귀 9종이 숨어 있어 예전 2호선판보다 어려워요. 본부를 지날 때마다 승차권 2장.</p></div>
+        <div className="sec-head"><h2>전 노선<br /><span className="accent">60칸</span> 순환판</h2><p>서울역에서 시작해 17개 노선이 모두 지나는 역 43개, 특수 칸 10개, 전통 놀이 역 7칸을 한 바퀴. 전설 원귀 9종이 숨어 있어 예전 2호선판보다 어려워요. 본부를 지날 때마다 승차권 2장.</p></div>
         <div className="preview-stage"><MiniBoard /></div>
       </section>
       <section className="sec" style={{ paddingLeft: 0, paddingRight: 0 }}>

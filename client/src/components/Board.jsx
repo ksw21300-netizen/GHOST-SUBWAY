@@ -1,4 +1,4 @@
-import { LINE_COLORS, LINE_SHORT, LINE_NAME, gridPos, getBoard } from '../game/board.js';
+import { LINE_COLORS, LINE_SHORT, LINE_NAME, gridPos, getBoard, SIDE_N, GRID_N } from '../game/board.js';
 import { ghostImg } from '../lib/route.js';
 import { IconExpress, IconBlank, IconSlot, IconBack, IconBells, IconHell, IconHellGo, IconHelper, IconOmen, IconRest, IconStart, IconTrain, IconTrap, Reaper, SealCircle } from './Icons.jsx';
 import Puppy, { breedOf } from './Puppy.jsx';
@@ -6,9 +6,17 @@ import { jo } from '../lib/josa.js';
 import MINI_ROCK from '../assets/minigames/rock.webp';
 import MINI_FIST from '../assets/minigames/fist.webp';
 import MINI_BOWL from '../assets/minigames/bowl.webp';
+import MINI_PAPER from '../assets/minigames/paper.webp';
+import F_DDAKJI from '../assets/folk/ddakji_red.webp';
+import F_GONGGI from '../assets/folk/gonggi.webp';
+import F_JEGI from '../assets/folk/jegi.webp';
+import F_TUHO from '../assets/folk/tuho_pot.webp';
+import F_BISEOK from '../assets/folk/biseok.webp';
+import F_PAENGI from '../assets/folk/paengi.webp';
 
-export const B = 1300; const CW = 150; const SIDE = (B - 2 * CW) / 12;
-const axis = (k) => (k === 1 ? CW / 2 : k === 14 ? B - CW / 2 : CW + (k - 2) * SIDE + SIDE / 2);
+// 판 크기: 60칸(변마다 14칸)이 되면서 1300 → 1500 으로 조금 커졌어요
+export const B = 1500; const CW = 150; const SIDE = (B - 2 * CW) / SIDE_N;
+const axis = (k) => (k === 1 ? CW / 2 : k === GRID_N ? B - CW / 2 : CW + (k - 2) * SIDE + SIDE / 2);
 export const tileCenter = (i) => { const p = gridPos(i); return { x: axis(p.c), y: axis(p.r) }; };
 // 칸 안쪽 가장자리 (지름길 선이 닿는 곳)
 const innerEdge = (i) => {
@@ -54,25 +62,26 @@ function Ring({ dir, color = '#00a84d' }) {
   );
 }
 
-const MINI_IMG = { rps: MINI_ROCK, holjjak: MINI_FIST, yabawi: MINI_BOWL };
+const MINI_IMG = { rps: MINI_ROCK, holjjak: MINI_FIST, yabawi: MINI_BOWL, ddakji: F_DDAKJI, gonggi: F_GONGGI, jegi: F_JEGI, mukjjippa: MINI_PAPER, tuho: F_TUHO, biseok: F_BISEOK, paengi: F_PAENGI };
 const ICON = { express: IconExpress, slot: IconSlot, blank: IconBlank, trap: IconTrap, back: IconBack, hellgo: IconHellGo, hell: IconHell, helper: IconHelper, shrine: IconBells, lasttrain: IconTrain, omen: IconOmen, rest: IconRest, start: IconStart };
 
 function Tile({ t, here, trail, caught, taken, pick, onPick, boss }) {
   const p = gridPos(t.index);
   const cls = ['tile', `t-${t.type}`, p.side === 'corner' ? 'corner' : `side-${p.side[0]}`];
   if (t.rarity) cls.push(`r-${t.rarity}`);
+  if (t.folk) cls.push('folk');
   if (boss) cls.push('boss');
   if (here) cls.push('here'); if (taken) cls.push('taken'); if (trail) cls.push('trail'); if (caught) cls.push('caught'); if (pick) cls.push('pick');
   const Ico = ICON[t.type];
   // 노선 표시: 많으면 셋까지만 (+n)
   const all = t.lines || [];
   const lines = all.slice(0, 3).map((l) => <i key={l} style={{ background: LINE_COLORS[l] }} title={LINE_NAME[l]}>{LINE_SHORT[l]}</i>).concat(all.length > 3 ? [<i key="more" className="more">+{all.length - 3}</i>] : []);
-  const label = t.type === 'mini' ? `${t.name}${t.station ? '역' : ''}, 미니게임 ${t.short}` : t.type === 'ghost' ? `${t.name}역, ${boss ? '종점 보스 원귀' : '귀신 출몰'}` : t.station ? `${t.name}역, ${t.type === 'omen' ? '점괘' : t.type === 'blank' ? '꽝' : '쉼터'}` : `${t.name}: ${t.desc}`;
+  const label = t.type === 'mini' ? (t.folk ? `${t.name}, 놀이 역` : `${t.name}${t.station ? '역' : ''}, 미니게임 ${t.short}`) : t.type === 'ghost' ? `${t.name}역, ${boss ? '종점 보스 원귀' : '귀신 출몰'}` : t.station ? `${t.name}역, ${t.type === 'omen' ? '점괘' : t.type === 'blank' ? '꽝' : '쉼터'}` : `${t.name}: ${t.desc}`;
   const style = { gridRow: p.r, gridColumn: p.c };
   const inner = t.type === 'mini' ? (
     <>
       <img className="pic mini-pic" src={MINI_IMG[t.game]} alt="" draggable="false" />
-      <span className="nm">{t.name}<small>{t.short}</small></span>
+      <span className="nm">{t.folk ? t.short : t.name}<small>{t.folk ? '놀이 역' : t.short}</small></span>
       {lines.length > 0 && <span className="lines" style={{ background: 'transparent' }}>{lines}</span>}
     </>
   ) : t.type === 'ghost' ? (

@@ -5,7 +5,7 @@ import GHOSTS from '../src/data/ghosts.json' with { type: 'json' };
 import { getBoard, LINES } from '../src/game/board.js';
 import * as E from '../src/game/engine.js';
 import { TIERS, FINAL_BOSSES, tierOf, tierLabel, tierPoints } from '../src/game/tiers.js';
-import { rpsResult, holjjakWin, yabawiShuffle, yabawiFinal, yabawiSlots, MINI_PRIZE } from '../src/game/minigames.js';
+import { rpsResult, holjjakWin, yabawiShuffle, yabawiFinal, yabawiSlots, MINI_PRIZE, AI_MINI_WIN } from '../src/game/minigames.js';
 import { MINI_NODES, newYut, resolveMini, HAUNT_NODES } from '../src/game/yut.js';
 import { runScore } from '../src/lib/ranking.js';
 const seq = (...xs) => { let i = 0; return () => xs[i++ % xs.length]; };
@@ -35,7 +35,7 @@ test('모든 노선판의 종점 보스는 최종 보스, 최종 보스는 떠�
 
 test('미니게임 역 세 곳: 가위바위보·홀짝·야바위, 이기면 상·지면 부적 1장', () => {
   const b = getBoard('2');
-  const minis = b.tiles.filter((t) => t.type === 'mini');
+  const minis = b.tiles.filter((t) => t.type === 'mini' && !t.folk);
   assert.deepEqual(minis.map((t) => t.game), ['rps', 'holjjak', 'yabawi']);
   const s = { ...E.newGame({ line: '2' }), talismans: 5 };
   const at = E.land(s, minis[2].index, seq(0.5));
@@ -48,6 +48,26 @@ test('미니게임 역 세 곳: 가위바위보·홀짝·야바위, 이기면 �
   // AI가 미니게임 칸에 서도 막히지 않아요
   const rv = E.moveRival({ ...s, rival: { ...s.rival, pos: minis[0].index - 2 } }, seq(0, 0, 0.1));
   assert.ok(rv.state.log[0].text.length > 0);
+});
+
+test('놀이 역 7칸: 엽전 없이 한 판, 이기면 부적·점수, 지면 부적 1장, AI도 확률로 겨뤄요', () => {
+  for (const id of ['all', '2', '8']) {
+    const b = getBoard(id); const folk = b.tiles.filter((t) => t.folk);
+    assert.equal(folk.length, 7, id);
+    assert.equal(new Set(folk.map((t) => t.game)).size, 7, id);
+    for (const t of folk) { assert.ok(MINI_PRIZE[t.game] && AI_MINI_WIN[t.game] > 0 && AI_MINI_WIN[t.game] < 1, t.game); assert.ok(t.name.endsWith(' 역')); }
+  }
+  const b = getBoard('2'); const t = b.tiles.find((x) => x.game === 'gonggi');
+  const s = { ...E.newGame({ line: '2' }), talismans: 5, coins: 0 };
+  const at = E.land(s, t.index, seq(0.5));
+  assert.deepEqual(at.mini, { game: 'gonggi', tile: t.index });
+  assert.ok(at.log[0].text.includes('공기놀이'));
+  const win = E.finishMini(at, { win: true });
+  assert.equal(win.talismans, 5 + MINI_PRIZE.gonggi.win.talismans); assert.equal(win.points, MINI_PRIZE.gonggi.win.points);
+  assert.equal(win.coins, at.coins, '판 위 놀이는 엽전을 쓰지 않아요');
+  assert.equal(E.finishMini(at, { win: false }).talismans, 4);
+  const rv = E.moveRival({ ...s, rival: { ...s.rival, pos: t.index - 2 } }, seq(0, 0, 0.1));
+  assert.ok(rv.state.log.some((l) => l.text.includes('공기놀이')));
 });
 
 test('가위바위보·홀짝·야바위 규칙', () => {

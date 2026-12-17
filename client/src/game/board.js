@@ -1,9 +1,11 @@
-// 서울 전 노선 순환판 52칸: 17개 노선이 모두 지나는 역 43개 + 특수 칸 9개 (모서리 4 + 변 5)
+// 서울 전 노선 순환판 60칸: 17개 노선이 모두 지나는 역 43개 + 특수 칸 10개 (모서리 4 + 변 6) + 놀이 역 7칸
+// 놀이 역: 놀이 마당의 전통 놀이 7가지(딱지치기·공기놀이·제기차기·묵찌빠·투호·비석치기·팽이치기)가 한 칸씩
 // 역과 그 역에 사는 원귀는 역 안내도(data/metro.json)와 같아요. 전설 9·희귀 13·보통 17 원귀가 살아서 예전 2호선판보다 어려워요.
 import GHOSTS from '../data/ghosts.json';
 import METRO from '../data/metro.json';
 import { FINAL_BOSSES, MAX_TIER, tierOf } from './tiers.js';
 import { MINIS, MINI_KEYS } from './minigames.js';
+import { FOLK } from './folk.js';
 
 export const LINE_COLORS = Object.fromEntries(METRO.lines.map((l) => [l.id, l.color]));
 export const LINE_SHORT = Object.fromEntries(METRO.lines.map((l) => [l.id, l.short]));
@@ -39,36 +41,43 @@ export const SPECIALS = {
   helper: { name: '떠돌이 퇴마사', short: '도우미', desc: '도우미 카드 한 장' },
 };
 
-// 칸 순서 (시계 방향). 숫자 = STATIONS 번호
-const SEQ = ['start', 0, 1, 2, 'trap', 3, 4, 5, 6, 7, 8, 9, 10, 'hell', 11, 12, 13, 'back', 14, 15, 16, 17, 18, 'helper', 19, 20,
-  'shrine', 21, 22, 23, 24, 'hellgo', 25, 26, 27, 28, 29, 30, 31, 'lasttrain', 32, 33, 34, 35, 'trap', 36, 37, 38, 39, 40, 41, 42];
+// 칸 순서 (시계 방향). 숫자 = STATIONS 번호, 'f:놀이' = 놀이 역. 모서리(0·15·30·45) 사이 변마다 14칸
+const SEQ = ['start', 0, 1, 2, 'trap', 3, 4, 'f:ddakji', 5, 6, 7, 8, 'f:gonggi', 9, 10,
+  'hell', 11, 12, 13, 'back', 'f:jegi', 14, 15, 16, 17, 18, 'helper', 'f:mukjjippa', 19, 20,
+  'shrine', 21, 22, 23, 'f:tuho', 24, 'hellgo', 25, 26, 27, 'f:biseok', 28, 29, 30, 31,
+  'lasttrain', 32, 33, 'f:paengi', 34, 35, 'trap', 36, 37, 38, 'helper', 39, 40, 41, 42];
+
+/** 놀이 역 칸: 그 자리에 서면 놀이 마당의 놀이를 한 판 해요 (엽전은 내지 않고, 판 안의 부적·퇴마 점수를 걸어요) */
+export const folkTile = (index, key) => ({ index, type: 'mini', game: key, folk: true, name: `${FOLK[key].name} 역`, short: FOLK[key].name, desc: FOLK[key].desc });
+const specialTile = (s, index) => (s.startsWith('f:') ? folkTile(index, s.slice(2)) : { index, type: s, ...SPECIALS[s] });
 
 export const TILES = SEQ.map((s, index) => {
-  if (typeof s === 'string') return { index, type: s, ...SPECIALS[s] };
+  if (typeof s === 'string') return specialTile(s, index);
   const [name, lines, who, why] = STATIONS[s];
   if (who === 'omen') return { index, type: 'omen', name, lines, station: true };
   if (who === 'rest') return { index, type: 'rest', name, lines, station: true };
   if (!GHOST_BY_CODE[who]) throw new Error('unknown ghost ' + who);
   return { index, type: 'ghost', name, lines, station: true, ghost: who, why, rarity: GHOST_BY_CODE[who].rarity };
 });
-export const N = TILES.length; // 52
+export const N = TILES.length; // 60
 export const HELL = TILES.findIndex((t) => t.type === 'hell');
 export const START = 0;
 
 const fixed = new Set(TILES.filter((t) => t.ghost).map((t) => t.ghost));
 export const WANDERERS = GHOSTS.map((g) => g.code).filter((c) => !fixed.has(c) && !FINAL_BOSSES.includes(c)); // 역에 상주하지 않는 떠돌이 귀신
 
-// 14x14 격자 위치 (모서리 포함 변마다 14칸)
+// 16x16 격자 위치 (모서리 사이 변마다 14칸)
+export const SIDE_N = 14; export const GRID_N = SIDE_N + 2;
 export function gridPos(i) {
-  const s = 12;
+  const s = SIDE_N; const g = GRID_N;
   if (i === 0) return { r: 1, c: 1, side: 'corner' };
   if (i <= s) return { r: 1, c: i + 1, side: 'top' };
-  if (i === s + 1) return { r: 1, c: 14, side: 'corner' };
-  if (i <= 2 * s + 1) return { r: i - s, c: 14, side: 'right' };
-  if (i === 2 * s + 2) return { r: 14, c: 14, side: 'corner' };
-  if (i <= 3 * s + 2) return { r: 14, c: 14 - (i - (2 * s + 2)), side: 'bottom' };
-  if (i === 3 * s + 3) return { r: 14, c: 1, side: 'corner' };
-  return { r: 14 - (i - (3 * s + 3)), c: 1, side: 'left' };
+  if (i === s + 1) return { r: 1, c: g, side: 'corner' };
+  if (i <= 2 * s + 1) return { r: i - s, c: g, side: 'right' };
+  if (i === 2 * s + 2) return { r: g, c: g, side: 'corner' };
+  if (i <= 3 * s + 2) return { r: g, c: g - (i - (2 * s + 2)), side: 'bottom' };
+  if (i === 3 * s + 3) return { r: g, c: 1, side: 'corner' };
+  return { r: g - (i - (3 * s + 3)), c: 1, side: 'left' };
 }
 
 // 환승 지름길: 판을 가로지르는 실제 노선 (두 역 모두 그 노선이 지나요)
@@ -87,7 +96,7 @@ export function shortcutAt(i) {
 export const isTransfer = (i) => (TILES[i].lines || []).length > 1 || !!TILES[i].corner;
 
 // ─────────────────────────────────────────────
-// 노선별 판: 고른 노선의 역으로 52칸을 채워요. 판 모양(모서리·특수 칸·저승 위치)은 전 노선판과 같아요.
+// 노선별 판: 고른 노선의 역으로 60칸을 채워요. 판 모양(모서리·특수 칸·저승 위치)은 전 노선판과 같아요.
 // - 역 칸: 그 노선의 역을 노선 순서대로. 역에 사는 원귀가 있으면 원귀 칸, 점괘·쉼터 역은 그대로
 // - 원귀가 모자라면 (역이 적거나, 같은 원귀가 두 역에 살면) 그 칸은 꽝
 // - 행운 슬롯 4칸: 슬롯머신으로 상품을 받아요
@@ -128,7 +137,7 @@ function makeLineTiles(id) {
   const slots = spread(lineStations(id), STATION_SLOTS);
   const used = new Set(); let k = 0;
   return SEQ.map((x, index) => {
-    if (typeof x === 'string') return { index, type: x, ...SPECIALS[x] };
+    if (typeof x === 'string') return specialTile(x, index);
     if (SLOT_AT.has(x)) return { index, type: 'slot', ...SPECIALS.slot };
     if (EXPRESS_AT.has(x)) return { index, type: 'express', ...SPECIALS.express };
     const name = slots[k]; k += 1;
@@ -160,7 +169,7 @@ function markBoss(tiles, key) {
 
 // 미니게임 역 세 곳 (가위바위보 · 홀짝 · 야바위): 판 세 변에 하나씩.
 // 꽝 칸을 먼저 쓰고, 없으면 쉼터·점괘 역, 그래도 없으면 가장 낮은 단계 원귀 역을 미니게임 역으로 바꿔요.
-const MINI_AT = [9, 27, 44];
+const MINI_AT = [10, 31, 51];
 function placeMinis(tiles) {
   const rank = (t) => (t.boss ? 99 : t.type === 'blank' ? (t.station ? 0 : 2.5) : t.type === 'rest' ? 1 : t.type === 'omen' ? 2 : t.type === 'ghost' ? 3 + tierOf(t.ghost) : 99);
   const cand = tiles.filter((t) => rank(t) < 99);
@@ -182,7 +191,7 @@ function summary(tiles) {
   const count = (r) => ghosts.filter((t) => t.rarity === r).length;
   const pts = ghosts.reduce((a, t) => a + ({ common: 1, rare: 2, legend: 3 }[t.rarity] || 1), 0);
   return { ghosts: ghosts.length, legend: count('legend'), rare: count('rare'), common: count('common'),
-    blank: tiles.filter((t) => t.type === 'blank').length, mini: tiles.filter((t) => t.type === 'mini').length, slot: tiles.filter((t) => t.type === 'slot').length,
+    blank: tiles.filter((t) => t.type === 'blank').length, mini: tiles.filter((t) => t.type === 'mini' && !t.folk).length, folk: tiles.filter((t) => t.folk).length, slot: tiles.filter((t) => t.type === 'slot').length,
     express: tiles.filter((t) => t.type === 'express').length, boss: tiles.find((t) => t.boss) || null,
     stations: tiles.filter((t) => t.station).length, pts };
 }

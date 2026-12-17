@@ -7,7 +7,7 @@ const wander = (s, rng) => { const w = boardOf(s).wanderers; return w[Math.floor
 import { PERSONAS, aiCatchChance } from './yut.js';
 import { jo } from '../lib/josa.js';
 import { TIERS, MAX_TIER, tierOf, tierRule, FINAL_BOSSES } from './tiers.js';
-import { MINIS, MINI_PRIZE, AI_MINI_WIN, prizeText } from './minigames.js';
+import { MINI_PRIZE, AI_MINI_WIN, prizeText, gameInfo } from './minigames.js';
 
 export const RULES = {
   tickets: 10, talismans: 5, passStart: 2, rest: 1, hellTurns: 3, hellBail: 3, trapTalisman: 1, backSteps: 3,
@@ -122,7 +122,7 @@ export function moveRival(s, rng = Math.random) {
     ev = { tile: rv.pos, text: win ? `AI ${jo(P.name, '이/가')} 행운 슬롯에서 보물 1점을 땄어요.` : `AI ${jo(P.name, '이/가')} 행운 슬롯을 돌렸지만 꽝!`, good: !win, rival: true };
   } else if (t.type === 'mini') {
     const win = rng() < AI_MINI_WIN[t.game];
-    ev = { tile: rv.pos, text: `AI ${jo(P.name, '이/가')} ${t.name}${t.station ? '역' : ''}에서 도깨비와 ${MINIS[t.game].name} 한 판! ${win ? '이겼어요.' : '졌어요.'}`, good: !win, rival: true };
+    ev = { tile: rv.pos, text: `AI ${jo(P.name, '이/가')} ${t.name}${t.station ? '역' : ''}에서 도깨비와 ${gameInfo(t.game).name} 한 판! ${win ? '이겼어요.' : '졌어요.'}`, good: !win, rival: true };
   } else if (t.type === 'hellgo') {
     rv.skip = 2;
     ev = { tile: rv.pos, text: `AI ${jo(P.name, '이/가')} 지옥행에 걸려 두 턴 쉬어요.`, good: true, rival: true };
@@ -228,7 +228,7 @@ export function land(s, idx, rng = Math.random) {
       return land(st, to, rng);
     }
     case 'slot': return push({ ...st, slot: true }, { ...ev, text: '행운 슬롯 칸! 슬롯머신을 돌려 보세요.', good: true });
-    case 'mini': return push({ ...st, mini: { game: t.game, tile: idx } }, { ...ev, text: `${t.name}${t.station ? '역' : ''}에 도깨비 노름판! ${MINIS[t.game].name} 한 판 해요.`, good: true, mini: t.game });
+    case 'mini': return push({ ...st, mini: { game: t.game, tile: idx } }, { ...ev, text: t.folk ? `${t.name}! 도깨비와 ${gameInfo(t.game).name} 한 판 겨뤄요.` : `${t.name}${t.station ? '역' : ''}에 도깨비 노름판! ${gameInfo(t.game).name} 한 판 해요.`, good: true, mini: t.game });
     case 'lasttrain': return push({ ...st, lastTrain: true }, { ...ev, text: '막차에 올라탔어요. 다음엔 원하는 역으로!', good: true });
     default: return st;
   }
@@ -484,7 +484,7 @@ export function transfer(s, line) {
 /** 미니게임 결과: win=true 면 상, false 면 부적 1장을 잃어요. 그냥 지나가면 skip=true */
 export function finishMini(s, { win, skip = false } = {}) {
   if (!s.mini) return s;
-  const key = s.mini.game; const name = MINIS[key].name;
+  const key = s.mini.game; const name = gameInfo(key).name;
   if (skip) return push({ ...s, mini: null }, { text: `도깨비의 ${name} 판을 그냥 지나쳤어요.` });
   const p = MINI_PRIZE[key][win ? 'win' : 'lose'];
   const st = { ...s, mini: null, talismans: Math.max(0, s.talismans + (p.talismans || 0)), points: (s.points || 0) + (p.points || 0), earned: (s.earned || 0) + (p.points || 0) };

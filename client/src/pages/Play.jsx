@@ -128,7 +128,7 @@ export default function Play() {
   } else {
     const sc = Math.min(w, h * 1.25) / B * .94;
     origin = `${B / 2}px ${B / 2}px`;
-    transform = `translate3d(${w / 2 - B / 2}px, ${h / 2 - B / 2}px, 0) rotateX(28deg) scale(${sc})`;
+    transform = `translate3d(${w / 2 - B / 2}px, ${h * .47 - B / 2}px, 0) rotateX(28deg) scale(${sc})`;
   }
   const tilt = view === 'follow' ? TILT : 28;
 

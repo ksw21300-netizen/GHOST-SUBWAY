@@ -1,18 +1,29 @@
 // 미니게임 세 가지: 가위바위보 · 홀짝 · 야바위. 역 칸(마블)과 윷판 자리에서 열려요.
 // 상대는 노름판을 차린 도깨비예요. 규칙은 순수 함수로 두고, 화면은 components/MiniGame.jsx 가 그려요.
 
+import { FOLK } from './folk.js';
 export const MINIS = {
   rps: { name: '가위바위보', short: '가위바위보', icon: '✊', desc: '도깨비와 가위바위보 한 판. 비기면 다시!' },
   holjjak: { name: '홀짝', short: '홀짝', icon: '⚪', desc: '도깨비 주먹 속 바둑돌이 홀일까 짝일까?' },
   yabawi: { name: '야바위', short: '야바위', icon: '🥣', desc: '섞이는 놋그릇 셋 가운데 여의주가 든 그릇을 찾아요' },
 };
 export const MINI_KEYS = Object.keys(MINIS);
+/** 미니게임이든 놀이 마당 놀이든 이름·설명 (마블 놀이 역과 윷판 놀이 자리에서 써요) */
+export const gameInfo = (key) => MINIS[key] || FOLK[key] || { name: key, desc: '' };
 
 // 마블 보상: 이기면 [부적, 퇴마 점수], 지면 부적을 잃어요 (야바위는 맞히기 어려워서 상이 커요)
 export const MINI_PRIZE = {
   rps: { win: { talismans: 2, points: 20 }, lose: { talismans: -1 } },
   holjjak: { win: { talismans: 2, points: 15 }, lose: { talismans: -1 } },
   yabawi: { win: { talismans: 3, points: 30 }, lose: { talismans: -1 } },
+  // 놀이 역(전통 놀이 7가지): 어려운 공기놀이·제기차기는 상이 커요
+  ddakji: { win: { talismans: 2, points: 20 }, lose: { talismans: -1 } },
+  gonggi: { win: { talismans: 3, points: 35 }, lose: { talismans: -1 } },
+  jegi: { win: { talismans: 3, points: 30 }, lose: { talismans: -1 } },
+  mukjjippa: { win: { talismans: 2, points: 20 }, lose: { talismans: -1 } },
+  tuho: { win: { talismans: 2, points: 25 }, lose: { talismans: -1 } },
+  biseok: { win: { talismans: 2, points: 25 }, lose: { talismans: -1 } },
+  paengi: { win: { talismans: 2, points: 25 }, lose: { talismans: -1 } },
 };
 export const prizeText = (key, win) => {
   const p = MINI_PRIZE[key][win ? 'win' : 'lose'];
@@ -64,4 +75,4 @@ export function yabawiSlots(swaps, upto = swaps.length) {
 }
 
 // AI가 미니게임 칸에 섰을 때: 이길 확률 (가위바위보·홀짝 반반, 야바위 셋 중 하나)
-export const AI_MINI_WIN = { rps: 0.5, holjjak: 0.5, yabawi: 1 / 3 };
+export const AI_MINI_WIN = { rps: 0.5, holjjak: 0.5, yabawi: 1 / 3, ddakji: 0.45, gonggi: 0.35, jegi: 0.35, mukjjippa: 0.5, tuho: 0.4, biseok: 0.4, paengi: 0.45 };

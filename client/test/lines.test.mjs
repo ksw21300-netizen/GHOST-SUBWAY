@@ -7,7 +7,7 @@ import * as E from '../src/game/engine.js';
 
 const seq = (xs) => { let i = 0; return () => xs[i++ % xs.length]; };
 
-test('서울 안에 역이 있는 노선마다 52칸 판이 있고, 판 모양은 전 노선판과 같다', () => {
+test('서울 안에 역이 있는 노선마다 60칸 판이 있고, 판 모양은 전 노선판과 같다', () => {
   assert.equal(LINES.length, 17);
   for (const l of LINES) {
     const b = getBoard(l.id);
@@ -21,9 +21,10 @@ test('서울 안에 역이 있는 노선마다 52칸 판이 있고, 판 모양�
     // 종점을 지키러 온 최종 보스(guest)는 그 역에 사는 원귀가 아니에요
     for (const t of ghosts) { assert.ok(stations.has(t.name), `${l.id} ${t.name}`); if (!t.guest) assert.equal(METRO.stations[t.name]?.ghost ?? t.ghost, t.ghost); }
     assert.equal(new Set(ghosts.map((t) => t.ghost)).size, ghosts.length);
-    // 원귀가 모자란 칸은 꽝: 원귀·점괘·쉼터·꽝·슬롯·특수 칸이 정확히 52칸을 채운다
+    // 원귀가 모자란 칸은 꽝: 원귀·점괘·쉼터·꽝·슬롯·특수 칸이 정확히 60칸을 채운다
     assert.equal(b.stats.mini, 3, l.id);
-    assert.equal(b.stats.ghosts + b.stats.blank + b.stats.slot + b.stats.express + b.stats.mini + b.tiles.filter((t) => ['omen', 'rest'].includes(t.type)).length + 9, N);
+    assert.equal(b.stats.folk, 7, l.id); // 놀이 역 7칸은 어느 노선판에나 같은 자리에
+    assert.equal(b.stats.ghosts + b.stats.blank + b.stats.slot + b.stats.express + b.stats.mini + b.stats.folk + b.tiles.filter((t) => ['omen', 'rest'].includes(t.type)).length + 10, N);
     assert.ok(b.goal >= 5 && b.goal <= 12);
     assert.equal(b.wanderers.some((c) => ghosts.some((t) => t.ghost === c)), false);
   }
