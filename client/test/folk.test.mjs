@@ -39,8 +39,18 @@ test('엽전: 놀이마다 하루 5번까지 받고, 도구를 사고, 쓰면 �
   assert.deepEqual(getState().tools, { salt: 1, cross: 0 });
 });
 
-test('퇴마 도구 10가지: 결계·부적·흔들림·범위에 효과, 결계는 적어도 한 번은 맞혀야', () => {
-  assert.equal(TOOL_KEYS.length, 10);
+test('악마의 부적: 1000엽전, 어떤 귀신이든 얼어붙게(흔들림·빠르기 0, 피하지 못함), 바로 눈앞, 범위 1.6배', () => {
+  assert.equal(TOOLS.devil.cost, 1000); assert.equal(TOOLS.devil.best, true);
+  assert.ok(Object.values(TOOLS).every((t) => t === TOOLS.devil || t.cost < TOOLS.devil.cost), '가장 비싼 부적');
+  const fx = combineTools(['devil']);
+  assert.equal(fx.sway, 0); assert.equal(fx.speed, 0); assert.equal(fx.freeze, true); assert.equal(fx.reveal, true); assert.ok(Math.abs(fx.radius - 1.6) < 1e-9);
+  const boss = E.makeEncounter('g118', 0, { ...E.newGame(), talismans: 12 });
+  const b = boostEncounter(boss, ['devil', 'salt']);
+  assert.equal(b.fx.freeze, true); assert.ok(b.fx.radius > 2);
+});
+
+test('퇴마 도구 11가지: 결계·부적·흔들림·범위에 효과, 결계는 적어도 한 번은 맞혀야', () => {
+  assert.equal(TOOL_KEYS.length, 11);
   for (const k of ['bell', 'salt', 'cross', 'geumjul']) assert.ok(TOOLS[k]);
   const fx = combineTools(['bell', 'salt', 'beans', 'mirror']);
   assert.equal(fx.sway, 0.5); assert.ok(Math.abs(fx.radius - 1.4) < 1e-9); assert.equal(fx.throws, 2); assert.equal(fx.reveal, false, `${MAX_TOOLS_PER_HUNT}개까지만 써요`);

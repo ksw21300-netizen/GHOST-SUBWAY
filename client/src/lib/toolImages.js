@@ -9,4 +9,5 @@ import mirror from '../assets/tools/mirror.webp';
 import holy from '../assets/tools/holywater.webp';
 import mugwort from '../assets/tools/mugwort.webp';
 import sinkal from '../assets/tools/sinkal.webp';
-export const TOOL_IMG = { bell, salt, beans, cross, geumjul, peach, mirror, holy, mugwort, sinkal };
+import devil from '../assets/tools/devil.webp';
+export const TOOL_IMG = { bell, salt, beans, cross, geumjul, peach, mirror, holy, mugwort, sinkal, devil };

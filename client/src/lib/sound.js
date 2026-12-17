@@ -164,7 +164,35 @@ function bell(freq, { at = 0, dur = 1.4, gain = 0.08 } = {}) {
   [1, 2.76, 5.4].forEach((m, i) => tone(freq * m, { at, dur: dur / (i + 1), type: 'sine', gain: gain / (i + 1) }));
 }
 
+// 느리게 차오르는 화음 (악마의 부적 오로라 음악)
+function pad(freq, { at = 0, dur = 2, gain = 0.04, type = 'triangle', detune = 7 } = {}) {
+  const ac = audio();
+  if (!ac) return;
+  const t = ac.currentTime + at;
+  for (const d of [-detune, 0, detune]) {
+    const osc = ac.createOscillator(); const g = ac.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, t); osc.detune.setValueAtTime(d, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + dur * 0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g).connect(ac.destination); osc.start(t); osc.stop(t + dur + 0.05);
+  }
+}
+
+/** 악마의 부적: 오로라가 피어오르며 흐르는 5초짜리 신비로운 음악 (직접 만든 화음) */
+function aurora() {
+  // 화음 진행: Am → F → C → G 위로 반짝이는 아르페지오
+  const chords = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 261.6, 329.6], [196, 246.9, 293.7]];
+  chords.forEach((c, i) => c.forEach((f) => pad(f, { at: i * 1.1, dur: 1.9, gain: 0.035 })));
+  pad(55, { at: 0, dur: 5, gain: 0.05, type: 'sine', detune: 3 });
+  const arp = [880, 1047, 1319, 1760, 1319, 1047, 1175, 1397, 1760, 2093, 1760, 1397, 1568, 1976, 2349, 2637];
+  arp.forEach((f, i) => bell(f, { at: 0.15 + i * 0.27, dur: 1.1, gain: 0.025 }));
+  noise({ at: 0, dur: 2.6, gain: 0.05, freq: 5200, type: 'bandpass', q: 0.3 });
+  [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, { at: 4.2 + i * 0.06, dur: 0.9, type: 'triangle', gain: 0.05 }));
+}
+
 export const sfx = {
+  aurora,
   dice: () => { for (let i = 0; i < 9; i += 1) noise({ at: i * 0.07 + Math.random() * 0.03, dur: 0.05, gain: 0.12, freq: 1800 + Math.random() * 1500, type: 'bandpass', q: 3 }); },
   step: () => tone(520 + Math.random() * 80, { dur: 0.06, type: 'triangle', gain: 0.06 }),
   land: () => { tone(180, { dur: 0.25, type: 'sine', gain: 0.12, slide: 0.6 }); noise({ dur: 0.12, gain: 0.05, freq: 900, type: 'lowpass' }); },

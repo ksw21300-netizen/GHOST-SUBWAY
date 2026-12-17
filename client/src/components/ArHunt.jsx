@@ -33,7 +33,7 @@ export default function ArHunt({ encounter: base, onDone }) {
   const T0 = TIERS[encounter.boss ? 10 : encounter.tier || tierOf(g)];
   const T = { ...T0, sway: T0.sway * tfx.sway, speed: T0.speed * tfx.speed, radius: T0.radius * tfx.radius };
   // 매 프레임 함수가 늘 지금 값을 보도록 (도구를 쓰면 값이 바뀌어요)
-  const B = useRef({}); B.current = { need, T, throws: encounter.throws, preset: encounter.preset || 0, free: encounter.free || 0 };
+  const B = useRef({}); B.current = { need, T, throws: encounter.throws, preset: encounter.preset || 0, free: encounter.free || 0, freeze: !!tfx.freeze };
   const [phase, setPhase] = useState('intro');       // intro → search → fight → won | lost
   const [cam, setCam] = useState(null);              // true | false | null
   const [hits, setHits] = useState(0);
@@ -41,6 +41,7 @@ export default function ArHunt({ encounter: base, onDone }) {
   const [hint, setHint] = useState('');
   const [fx, setFx] = useState([]);                  // 불타는 부적 효과
   const [flash, setFlash] = useState(false);
+  const [aurora, setAurora] = useState(false); // 악마의 부적을 쓰는 순간의 오로라
   const [hitAnim, setHitAnim] = useState(false);
   const [dragging, setDragging] = useState(false);
 
@@ -82,10 +83,10 @@ export default function ArHunt({ encounter: base, onDone }) {
     if (used.length) {
       const e2 = boostEncounter(base, used); setEncounter(e2);
       if (e2.fx.reveal) { S.current.gy = S.current.vy; S.current.gp = S.current.vp + 4; } // 명두: 귀신이 바로 눈앞에
-      sfx.seal(1);
+      if (used.includes('devil')) { setAurora(true); sfx.aurora(); buzz('caught'); setTimeout(() => setAurora(false), 5400); } else sfx.seal(1);
     }
     setPhase('search');
-    setHint(used.length ? `${jo(used.map((k) => TOOLS[k].name).join('·'), '을/를')} 썼어요! 천천히 둘러보세요.` : '휴대폰을 들고 천천히 둘러보세요. 화면 가장자리 화살표가 귀신 쪽이에요.');
+    setHint(used.includes('devil') ? '악마의 부적이 깨어났어요! 오로라 속에서 귀신이 꼼짝 못 하게 얼어붙었어요.' : used.length ? `${jo(used.map((k) => TOOLS[k].name).join('·'), '을/를')} 썼어요! 천천히 둘러보세요.` : '휴대폰을 들고 천천히 둘러보세요. 화면 가장자리 화살표가 귀신 쪽이에요.');
   };
 
   // 매 프레임: 귀신·결계 위치, 날아가는 부적
@@ -115,7 +116,7 @@ export default function ArHunt({ encounter: base, onDone }) {
       }
       if (inView && !s.seen && live.current.phase === 'search') {
         s.seen = true; setPhase('fight'); buzz('appear'); sfx.apparition();
-        setHint(<><b>{g.name}</b> 발견! 아래 부적을 귀신 쪽으로 휙 밀어 던지세요.</>);
+        setHint(B.current.freeze ? <><b>{g.name}</b>{jo(g.name, '이/가').slice(g.name.length)} 악마의 부적에 얼어붙어 꼼짝 못 해요! 부적을 휙 밀어 던지세요.</> : <><b>{g.name}</b> 발견! 아래 부적을 귀신 쪽으로 휙 밀어 던지세요.</>);
       }
       // 날아가는 부적
       const f = s.fly;
@@ -144,7 +145,7 @@ export default function ArHunt({ encounter: base, onDone }) {
     if (d < R && L.phase === 'fight') {
       const h = L.hits + 1; L.hits = h; setHits(h);
       sfx.seal(h); buzz('hit'); setHitAnim(true); setTimeout(() => setHitAnim(false), 450);
-      s.gy += (Math.random() < .5 ? -1 : 1) * 5;
+      if (!B.current.freeze) s.gy += (Math.random() < .5 ? -1 : 1) * 5; // 얼어붙은 귀신은 피하지 못해요
       if (h >= need) {
         L.phase = 'won'; setPhase('won'); setHint('결계가 닫힙니다…');
         setTimeout(() => { setFlash(true); sfx.fanfare(g.rarity); buzz('caught'); celebrate({ rarity: g.rarity, title: '포획!', subtitle: `${tierLabel(g)} ${g.name}` }); }, 1100);
@@ -153,11 +154,11 @@ export default function ArHunt({ encounter: base, onDone }) {
     } else {
       setFx((a) => [...a, { id: Math.random(), x: tx, y: ty }]); setTimeout(() => setFx((a) => a.slice(1)), 700);
       sfx.miss(); buzz('miss');
-      s.gy += (Math.random() < .5 ? -1 : 1) * (8 + Math.random() * 8);
+      if (!B.current.freeze) s.gy += (Math.random() < .5 ? -1 : 1) * (8 + Math.random() * 8);
       if (used2 >= throws && L.hits < need) {
         L.phase = 'lost'; setPhase('lost'); setHint(`${jo(g.name, '이/가')} 어둠 속으로 사라졌어요.`); sfx.lose();
         finish({ hits: L.hits + preset, used: Math.max(0, used2 - free) }, 2200);
-      } else setHint('빗나갔어요! 귀신이 자리를 옮겼어요.');
+      } else setHint(B.current.freeze ? '빗나갔어요! 귀신은 얼어붙어 그대로예요. 다시 던지세요.' : '빗나갔어요! 귀신이 자리를 옮겼어요.');
     }
   }
 
@@ -206,9 +207,18 @@ export default function ArHunt({ encounter: base, onDone }) {
       <video ref={video} className="cam" playsInline muted style={{ display: cam ? 'block' : 'none' }} />
       {!cam && <div className="fake-cam" aria-hidden="true" />}
       <div className="scan" aria-hidden="true" />
-      <div ref={spirit} className={`spirit r-${g.rarity}${cam ? '' : ' cam-off'}${hitAnim ? ' hit' : ''}${phase === 'won' ? ' bound' : ''}${phase === 'lost' ? ' fled' : ''}`} style={{ visibility: phase === 'intro' ? 'hidden' : 'visible' }}>
+      <div ref={spirit} className={`spirit r-${g.rarity}${cam ? '' : ' cam-off'}${hitAnim ? ' hit' : ''}${phase === 'won' ? ' bound' : ''}${phase === 'lost' ? ' fled' : ''}${tfx.freeze ? ' frozen' : ''}`} style={{ visibility: phase === 'intro' ? 'hidden' : 'visible' }}>
         <div className="aura" /><img src={ghostImg(g.code)} alt={g.name} draggable="false" />
+        {tfx.freeze && <><i className="frost" aria-hidden="true" /><img className="frozen-seal" src={TOOL_IMG.devil} alt="" aria-hidden="true" /></>}
       </div>
+      {aurora && (
+        <div className="aurora-burst" aria-hidden="true">
+          <i className="ab1" /><i className="ab2" /><i className="ab3" /><i className="ab4" />
+          <img src={TOOL_IMG.devil} alt="" className="ab-tal" />
+          <b className="ab-text">악마의 부적</b>
+          {Array.from({ length: 24 }, (_, i) => <s key={i} style={{ '--x': `${(i * 37) % 100}%`, '--d': `${(i % 8) * 0.18}s`, '--h': `${(i * 47) % 360}deg` }} />)}
+        </div>
+      )}
       {hits + (encounter.preset || 0) > 0 && (
         <div ref={seal} className={`seal${phase === 'won' ? ' closing' : ''}`}><SealCircle level={hits + (encounter.preset || 0)} color={color} /></div>
       )}
@@ -237,7 +247,7 @@ export default function ArHunt({ encounter: base, onDone }) {
                     {TOOL_KEYS.filter((k) => owned[k] > 0).map((k) => {
                       const on = pick.includes(k);
                       return (
-                        <button key={k} type="button" className={`ar-tool${on ? ' on' : ''}`} aria-pressed={on} title={TOOLS[k].desc}
+                        <button key={k} type="button" className={`ar-tool${on ? ' on' : ''}${TOOLS[k].best ? ' best' : ''}`} aria-pressed={on} title={TOOLS[k].desc}
                           onClick={() => setPick((p) => (on ? p.filter((x) => x !== k) : p.length < MAX_TOOLS_PER_HUNT ? [...p, k] : p))}>
                           <img src={TOOL_IMG[k]} alt="" /><b>{TOOLS[k].name}</b><small>×{owned[k]}</small>
                         </button>

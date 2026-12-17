@@ -220,3 +220,32 @@
 .ar-tool.on { border-color: #ffd23a; box-shadow: 0 0 0 2px #ffd23a, 0 0 16px rgba(255,210,58,.5); background: rgba(60,30,0,.6); }
 .ar-tool-fx { margin: 0; font-size: .8rem; color: #ffe7a8; line-height: 1.45; }
 .ar-tool-tip { margin: 0 0 8px; font-size: .85rem; color: var(--muted); } .ar-tool-tip a { color: #9fe8ff; }
+
+/* 악마의 부적: 오로라와 얼어붙은 귀신 */
+.aurora-burst { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; animation: ab-life 5.4s ease forwards; }
+@keyframes ab-life { 0% { opacity: 0; } 8% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
+.aurora-burst > i { position: absolute; left: -30%; right: -30%; height: 46%; border-radius: 50%; filter: blur(38px); mix-blend-mode: screen; opacity: .85; }
+.aurora-burst .ab1 { top: -6%; background: linear-gradient(90deg, transparent, #00ffa3, #00e1ff, #7a2bff, transparent); animation: ab-wave 3.2s ease-in-out infinite alternate; }
+.aurora-burst .ab2 { top: 14%; background: linear-gradient(90deg, transparent, #ff2e88, #b14dff, #00ffd0, transparent); animation: ab-wave 2.6s ease-in-out infinite alternate-reverse; }
+.aurora-burst .ab3 { top: 34%; height: 34%; background: linear-gradient(90deg, transparent, #ffe066, #ff5e9c, #6a5cff, transparent); animation: ab-wave 3.8s ease-in-out infinite alternate; opacity: .6; }
+.aurora-burst .ab4 { inset: 0; height: auto; border-radius: 0; filter: none; background: radial-gradient(circle at 50% 44%, rgba(180,80,255,.35), rgba(10,0,30,.55) 70%); mix-blend-mode: normal; animation: none; }
+@keyframes ab-wave { from { transform: translateX(-12%) skewY(-6deg) scaleY(.8); } to { transform: translateX(12%) skewY(6deg) scaleY(1.25); } }
+.aurora-burst .ab-tal { position: absolute; left: 50%; top: 42%; width: min(36vw, 190px); translate: -50% -50%; filter: drop-shadow(0 0 30px #ff2e88) drop-shadow(0 0 60px #7a2bff); animation: ab-tal 5.4s cubic-bezier(.2,.8,.3,1) forwards; }
+@keyframes ab-tal { 0% { transform: scale(.2) rotate(-30deg); opacity: 0; } 18% { transform: scale(1.15) rotate(4deg); opacity: 1; } 30% { transform: scale(1) rotate(0); } 75% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(2.4); opacity: 0; } }
+.aurora-burst .ab-text { position: absolute; left: 0; right: 0; top: 68%; text-align: center; font-size: clamp(1.8rem, 7vw, 3.2rem); font-weight: 900; letter-spacing: .12em; color: #fff;
+  text-shadow: 0 0 12px #ff2e88, 0 0 28px #7a2bff, 0 0 50px #00e1ff; animation: ab-txt 5.4s ease forwards; }
+@keyframes ab-txt { 0%, 15% { opacity: 0; transform: translateY(20px); } 28% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
+.aurora-burst s { position: absolute; left: var(--x); bottom: -20px; width: 6px; height: 6px; border-radius: 50%; background: hsl(var(--h) 100% 75%); box-shadow: 0 0 12px hsl(var(--h) 100% 70%); text-decoration: none; animation: ab-rise 3.2s var(--d) ease-out infinite; }
+@keyframes ab-rise { from { transform: translateY(0) scale(1); opacity: 1; } to { transform: translateY(-110vh) scale(.3); opacity: 0; } }
+.spirit.frozen img:not(.frozen-seal) { filter: saturate(.4) brightness(1.15) hue-rotate(160deg) drop-shadow(0 0 18px #9ff4ff) drop-shadow(0 0 40px #b14dff); animation: none !important; }
+.spirit.frozen .frost { position: absolute; inset: -6%; border-radius: 50%; background: radial-gradient(circle, rgba(170,240,255,.0) 40%, rgba(170,240,255,.35) 62%, rgba(177,77,255,.0) 75%); box-shadow: 0 0 40px rgba(159,244,255,.6), inset 0 0 40px rgba(177,77,255,.5); animation: frost-pulse 1.6s ease-in-out infinite; pointer-events: none; }
+@keyframes frost-pulse { 50% { transform: scale(1.06); opacity: .7; } }
+.spirit.frozen .frozen-seal { position: absolute; left: 50%; top: 8%; width: 26%; translate: -50% 0; filter: drop-shadow(0 0 14px #ff2e88); animation: frost-pulse 1.6s ease-in-out infinite; pointer-events: none; }
+.ts-item.best { border: 1px solid #ff2e88; box-shadow: 0 0 0 1px rgba(255,46,136,.4), 0 0 28px rgba(177,77,255,.45); background: linear-gradient(135deg, rgba(60,0,40,.85), rgba(20,0,50,.92)), url('./assets/scenes/palace.webp') center / cover; position: relative; overflow: hidden; }
+.ts-item.best::before { content: ''; position: absolute; inset: -40% -10%; background: linear-gradient(100deg, transparent 30%, rgba(0,255,190,.18), rgba(255,46,136,.18), rgba(122,43,255,.2), transparent 70%); animation: ab-wave 4s ease-in-out infinite alternate; pointer-events: none; }
+.ts-item.best > * { position: relative; }
+.ts-item.best b::after { content: ' 최고의 부적'; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: linear-gradient(90deg, #ff2e88, #7a2bff); color: #fff; font-size: .7rem; vertical-align: middle; }
+.ts-item.best .ts-pic { width: 76px; height: 96px; } .ts-item.best .ts-pic img { max-height: 92px; }
+.ar-tool.best { border-color: #ff2e88; box-shadow: 0 0 14px rgba(255,46,136,.5); }
+@media (prefers-reduced-motion: reduce) { .aurora-burst i, .aurora-burst s, .ts-item.best::before { animation: none; } }
+.ts-item.best { grid-column: 1 / -1; grid-template-columns: 96px 1fr auto; } .ts-item.best .ts-pic { width: 96px; height: 116px; } .ts-item.best .ts-pic img { max-width: 90px; max-height: 112px; } .ts-item.best b { font-size: 1.2rem; } @media (max-width: 480px) { .ts-item.best { grid-template-columns: 80px 1fr; } }

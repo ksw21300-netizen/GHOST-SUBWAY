@@ -22,10 +22,10 @@ export function ToolShop({ compact = false }) {
       <div className="md-wallet"><span>내 퇴마 엽전</span><b>🪙 {coins.toLocaleString()}</b><a className="btn btn-ghost" href="#/madang">놀이 마당에서 벌기</a></div>
       {msg && <p className={`md-toast${msg.bad ? ' bad' : ''}`} role="status">{msg.text}</p>}
       <ul className="ts-grid">
-        {TOOL_KEYS.map((k) => {
+        {[...TOOL_KEYS].sort((a, b) => (TOOLS[b].best ? 1 : 0) - (TOOLS[a].best ? 1 : 0)).map((k) => {
           const t = TOOLS[k]; const n = tools[k] || 0;
           return (
-            <li key={k} className="ts-item">
+            <li key={k} className={`ts-item${t.best ? ' best' : ''}`}>
               <span className="ts-pic"><img src={TOOL_IMG[k]} alt="" loading="lazy" />{n > 0 && <i>×{n}</i>}</span>
               <div><b>{t.name}</b><small>{t.desc}</small></div>
               <button type="button" className="btn btn-hot" disabled={coins < t.cost} onClick={() => buy(k)}>🪙 {t.cost}</button>
