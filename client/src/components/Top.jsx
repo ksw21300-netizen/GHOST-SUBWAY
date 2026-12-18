@@ -26,6 +26,7 @@ export default function Top({ route }) {
       <a className="brand" href="#/" aria-label="Ghost Subway 홈"><img className="brand-tal" src={TALISMAN_IMG} alt="" draggable="false" /><span>GHOST SUBWAY</span></a>
       <nav className="nav" aria-label="주 메뉴">
         <span className="nav-links" id="nav-links">
+          <a className="nav-m nav-start" href="#/lines">게임 시작</a>
           {LINKS.filter(([, , only]) => !only || isAdmin).map(([p, t]) => <a key={p} href={`#${p}`} aria-current={cur(p)}>{t}</a>)}
           {!user && <a className="nav-m" href="#/login" aria-current={cur('/login')}>로그인</a>}
           {user && <a className="nav-m" href="#/me" aria-current={cur('/me')}>내 기록</a>}
