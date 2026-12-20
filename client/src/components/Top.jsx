@@ -3,7 +3,7 @@ import TALISMAN_IMG from '../assets/boards/talisman.webp';
 import { useAuth } from '../context/AuthContext.jsx';
 import { go } from '../lib/route.js';
 
-const LINKS = [['/', '홈'], ['/games', '게임'], ['/dex', '도감'], ['/fortune', '운세'], ['/story', '영화'], ['/madang', '놀이 마당'], ['/arcade', '오락실'], ['/shop', '상점'], ['/ranking', '순위판'], ['/stations', '역 안내도'], ['/test', '테스트', 'admin']];
+const LINKS = [['/', '홈'], ['/games', '게임'], ['/dex', '도감'], ['/fortune', '운세'], ['/story', '영화'], ['/videos', '영상'], ['/madang', '놀이 마당'], ['/arcade', '오락실'], ['/shop', '상점'], ['/ranking', '순위판'], ['/stations', '역 안내도'], ['/test', '테스트', 'admin']];
 
 export default function Top({ route }) {
   const { user, isAdmin, logout } = useAuth();
