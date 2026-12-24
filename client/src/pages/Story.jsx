@@ -31,7 +31,7 @@ function Scene({ s, at }) {
         </div>
         {SCENE_VIDEOS[s.n] && (
           <div className="sb-video">
-            <p><b>완성 영상</b> 시험 장면 · {s.sec}초 · 소리 있음</p>
+            <p><b>완성 영상</b> {s.sec}초 · 소리 있음 · 한글 자막</p>
             <video controls playsInline preload="none" poster={`${import.meta.env.BASE_URL}movie/${SCENE_VIDEOS[s.n]}.jpg`} src={`${import.meta.env.BASE_URL}movie/${SCENE_VIDEOS[s.n]}.mp4`} aria-label={`장면 ${s.n} ${s.title} 영상`} />
           </div>
         )}
@@ -70,7 +70,11 @@ export default function Story() {
           <li><b>제작 단위</b>{CUT_SEC}초 컷 {CLIPS}개</li>
           <li><b>결말</b>희생 뒤 되살아나는 행복한 결말</li>
         </ul>
-        <p className="mv-note">시험 장면으로 장면 9 「금단의 비밀」(1분)을 먼저 영상으로 만들었어요. <a href="#scene-9" onClick={(e) => { e.preventDefault(); document.getElementById('scene-9')?.scrollIntoView({ behavior: 'smooth' }); }}>장면 9 보러 가기</a> · 나머지는 확인 뒤에 컷 순서대로 만들어요.</p>
+        <p className="mv-note">영상으로 완성한 장면 {Object.keys(SCENE_VIDEOS).length}개:{' '}
+          {Object.keys(SCENE_VIDEOS).map((n, i) => {
+            const sc = SCENES.find((x) => x.n === Number(n));
+            return <span key={n}>{i > 0 && ' · '}<a href={`#scene-${n}`} onClick={(e) => { e.preventDefault(); document.getElementById(`scene-${n}`)?.scrollIntoView({ behavior: 'smooth' }); }}>장면 {n} 「{sc.title}」</a></span>;
+          })}. 나머지는 확인 뒤에 차례로 만들어요.</p>
         <nav className="mv-jump" aria-label="이 화면 안에서 이동">
           <a href="#mv-cast" onClick={(e) => { e.preventDefault(); document.getElementById('mv-cast')?.scrollIntoView({ behavior: 'smooth' }); }}>등장인물</a>
           <a href="#mv-rules" onClick={(e) => { e.preventDefault(); document.getElementById('mv-rules')?.scrollIntoView({ behavior: 'smooth' }); }}>규칙과 웃음</a>

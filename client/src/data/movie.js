@@ -284,7 +284,7 @@ export const SCENES = [
 ];
 
 // 영상으로 만든 장면 (public/movie/sceneNN.mp4 · 첫 화면 sceneNN.jpg). 시험 장면부터 하나씩 늘어나요
-export const SCENE_VIDEOS = { 9: 'scene09' };
+export const SCENE_VIDEOS = { 9: 'scene09', 34: 'scene34' };
 
 export const TOTAL_SEC = SCENES.reduce((a, s) => a + s.sec, 0);
 export const CLIPS = TOTAL_SEC / CUT_SEC; // 15초 컷 수 (30분 = 120컷)
