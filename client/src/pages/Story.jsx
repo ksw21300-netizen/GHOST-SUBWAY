@@ -1,19 +1,9 @@
 import { useState } from 'react';
 import { MOVIE, CAST, RULES, GAGS, ACTS, SEQS, SCENES, TOTAL_SEC, CLIPS, CUT_SEC, SCENE_VIDEOS } from '../data/movie.js';
+import { Pic, SHEETS } from '../components/MoviePic.jsx';
 import './Story.css';
 
 // 영화 기획 화면: 「뽀뽀와 타니: 막차의 수호견」 스토리와 스토리보드 (30분 · 120컷 확정본)
-const pic = (name) => `${import.meta.env.BASE_URL}movie/${name}.webp`;
-// 미리보기처럼 파일 개수가 제한된 곳에서는 그림 여러 장을 한 파일(모음 그림)에 담아 써요: VITE_MOVIE_SHEETS=1 로 빌드
-// 장면은 10장씩 2열 5행(sheet1~4.webp), 인물은 6장 한 줄(sheet_cast.webp). 모음 그림은 tools/movie/make_sheets.py 로 만들어요
-const SHEETS = import.meta.env.VITE_MOVIE_SHEETS === '1';
-function Pic({ name, alt, scene, cast }) {
-  if (!SHEETS) return <img src={pic(name)} alt={alt} loading="lazy" />;
-  const style = cast != null
-    ? { backgroundImage: `url(${pic('sheet_cast')})`, backgroundSize: '600% 100%', backgroundPosition: `${cast * 20}% 0` }
-    : { backgroundImage: `url(${pic(`sheet${Math.ceil(scene / 10)}`)})`, backgroundSize: '200% 500%', backgroundPosition: `${(((scene - 1) % 10) % 2) * 100}% ${Math.floor(((scene - 1) % 10) / 2) * 25}%` };
-  return <span className="mv-sprite" role="img" aria-label={alt} style={style} />;
-}
 const mmss = (s) => `${Math.floor(s / 60)}분${s % 60 ? ` ${s % 60}초` : ''}`;
 const starts = SCENES.reduce((a, s, i) => { a.push(i ? a[i - 1] + SCENES[i - 1].sec : 0); return a; }, []);
 const clock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -32,7 +22,7 @@ function Scene({ s, at }) {
         {SCENE_VIDEOS[s.n] && (
           <div className="sb-video">
             <p><b>완성 영상</b> {s.sec}초 · 소리 있음 · 한글 자막</p>
-            <video controls playsInline preload="none" poster={`${import.meta.env.BASE_URL}movie/${SCENE_VIDEOS[s.n]}.jpg`} src={`${import.meta.env.BASE_URL}movie/${SCENE_VIDEOS[s.n]}.mp4`} aria-label={`장면 ${s.n} ${s.title} 영상`} />
+            <video controls playsInline preload={SHEETS ? 'metadata' : 'none'} poster={SHEETS ? undefined : `${import.meta.env.BASE_URL}movie/${SCENE_VIDEOS[s.n]}.jpg`} src={`${import.meta.env.BASE_URL}movie/${SCENE_VIDEOS[s.n]}.mp4`} aria-label={`장면 ${s.n} ${s.title} 영상`} />
           </div>
         )}
       </figure>

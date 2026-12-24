@@ -21,7 +21,7 @@ const BY_CODE = Object.fromEntries(GHOSTS.map((g) => [g.code, g]));
 const movie = Object.entries(SCENE_VIDEOS).map(([n, file]) => {
   const s = SCENES.find((x) => x.n === Number(n));
   return {
-    key: `movie-${n}`, group: 'movie', src: `movie/${file}.mp4`, poster: `movie/${file}.jpg`,
+    key: `movie-${n}`, group: 'movie', scene: Number(n), src: `movie/${file}.mp4`, poster: `movie/${file}.jpg`,
     t: `장면 ${n} 「${s.title}」`, tag: `${MOVIE.title} · ${s.act}막`, len: len(s.sec), d: s.story, link: `#/story`, wide: true,
   };
 });

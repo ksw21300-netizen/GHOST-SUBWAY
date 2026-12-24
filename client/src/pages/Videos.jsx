@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Modal from '../components/Modal.jsx';
+import { Pic, SHEETS } from '../components/MoviePic.jsx';
 import { ghostImg } from '../lib/route.js';
 import { GROUPS, ALL_VIDEOS } from '../data/videos.js';
 import { TIERS, MAX_TIER } from '../game/tiers.js';
@@ -14,7 +15,7 @@ function Card({ v, onPlay }) {
     <li className={`vd-card${v.wide ? ' wide' : ''}`}>
       <button type="button" onClick={onPlay} aria-label={`${v.t} 영상 보기`}>
         <span className="vd-thumb">
-          <img src={thumb(v)} alt="" loading="lazy" />
+          {v.scene && SHEETS ? <Pic scene={v.scene} alt="" /> : <img src={thumb(v)} alt="" loading="lazy" />}
           <span className="vd-play" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M7 4 L20 12 L7 20 Z" fill="#fff" /></svg></span>
           {v.len && <i>{v.len}</i>}
         </span>
@@ -36,7 +37,7 @@ function Player({ list, at, onMove, onClose }) {
   return (
     <Modal onClose={onClose} label={`${v.t} 영상`} wide>
       <div className="vd-player">
-        <video key={v.key} ref={ref} src={v.src} poster={v.poster} controls playsInline preload="auto" loop={!!v.loop}
+        <video key={v.key} ref={ref} src={v.src} poster={v.scene && SHEETS ? undefined : v.poster} controls playsInline preload="auto" loop={!!v.loop}
           onEnded={() => many && onMove(1)} aria-label={`${v.t} 영상`} />
         <div className="vd-info">
           <small>{v.tag}{v.len ? ` · ${v.len}` : ''}</small>
