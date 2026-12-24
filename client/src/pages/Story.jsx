@@ -134,7 +134,7 @@ export default function Story() {
       <section className="mv-sec mv-next" aria-labelledby="mv-next-h">
         <h2 id="mv-next-h">확정한 것</h2>
         <ul>
-          <li>퇴마사 이름은 「강우기」, 고향 별은 「포메라 성」</li>
+          <li>퇴마사 이름은 「상우기」, 고향 별은 「포메라 성」</li>
           <li>큰 흐름과 결말 그대로: 희생 → 마지막 황금똥 한 덩이 → 되살아남</li>
           <li>황금똥은 숨기지 않고 귀엽게 그대로 보여 줘요 (돌돌 말린 금빛, 별빛 반짝이)</li>
           <li>길이는 정확히 {mmss(TOTAL_SEC)}: {CUT_SEC}초 컷 {CLIPS}개</li>

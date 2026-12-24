@@ -28,7 +28,7 @@ test('장면마다 줄거리·컷·포인트가 있고, 막과 시퀀스가 순�
 test('장면 그림과 인물 그림 파일이 모두 있어요', () => {
   for (const s of SCENES) assert.ok(existsSync(new URL(`../public/movie/${s.img}.webp`, import.meta.url)), s.img);
   for (const c of CAST) assert.ok(existsSync(new URL(`../public/movie/${c.img}.webp`, import.meta.url)), c.img);
-  assert.ok(CAST.some((c) => c.name === '뽀뽀') && CAST.some((c) => c.name === '타니') && CAST.some((c) => c.name === '강우기'));
+  assert.ok(CAST.some((c) => c.name === '뽀뽀') && CAST.some((c) => c.name === '타니') && CAST.some((c) => c.name === '상우기'));
   assert.ok(RULES.some(([t]) => t === '황금똥'), '황금똥을 그대로 보여 주는 규칙');
 });
 
